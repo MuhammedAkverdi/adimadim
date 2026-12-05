@@ -81,6 +81,7 @@ export const ODAK_MOLA_GRUP_BOYUTU = 2;
 export interface MatematikAkisiProps {
   odev: Odev;
   baslangicSoruIndeks?: number;
+  baslangicCozulenler?: readonly number[];
   demoModu?: boolean;
   onOlay?: (olay: OturumOlayi) => void;
   onBitir?: () => void;
@@ -156,6 +157,7 @@ function IpucuBalonu({
 export function MatematikAkisi({
   odev,
   baslangicSoruIndeks = 0,
+  baslangicCozulenler,
   demoModu,
   onOlay,
   onBitir,
@@ -163,8 +165,13 @@ export function MatematikAkisi({
   const [durum, dispatch] = useReducer(
     (onceki: Parameters<typeof akisReducer>[0], eylem: Parameters<typeof akisReducer>[1]) =>
       akisReducer(onceki, eylem),
-    { sorular: odev.sorular, baslangic: baslangicSoruIndeks },
-    ({ sorular, baslangic }) => akisBaslat(sorular, baslangic),
+    {
+      sorular: odev.sorular,
+      baslangic: baslangicSoruIndeks,
+      cozulenler: baslangicCozulenler,
+    },
+    ({ sorular, baslangic, cozulenler }) =>
+      akisBaslat(sorular, baslangic, cozulenler),
   );
   const [girdi, setGirdi] = useState("");
   const [molaSayacAnahtari, setMolaSayacAnahtari] = useState(0);
