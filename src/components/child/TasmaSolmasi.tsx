@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 const ALTTAN_ESIK_PX = 8;
+const EN_AZ_YUKSEKLIK_PX = 120;
 
 function altTasmaVarMi(el: HTMLElement): boolean {
   if (el.clientHeight <= 0) return false;
@@ -26,10 +27,26 @@ export function TasmaSolmasi({
   sifirlamaAnahtari,
   children,
 }: TasmaSolmasiProps) {
+  const disRef = useRef<HTMLDivElement>(null);
   const kutuRef = useRef<HTMLDivElement>(null);
   const [altTasma, setAltTasma] = useState(false);
 
   const olcumuGuncelle = useCallback(() => {
+    const el = kutuRef.current;
+    if (!el) return;
+    const dis = disRef.current;
+    el.style.minHeight = "";
+    if (dis) dis.style.minHeight = "";
+    const icerikYuksekligi = el.scrollHeight;
+    if (icerikYuksekligi > 0) {
+      const minYukseklik = `${Math.min(icerikYuksekligi, EN_AZ_YUKSEKLIK_PX)}px`;
+      el.style.minHeight = minYukseklik;
+      if (dis) dis.style.minHeight = minYukseklik;
+    }
+    setAltTasma(altTasmaVarMi(el));
+  }, []);
+
+  const kaydirmaGuncelle = useCallback(() => {
     const el = kutuRef.current;
     if (!el) return;
     setAltTasma(altTasmaVarMi(el));
@@ -70,14 +87,14 @@ export function TasmaSolmasi({
   }, [olcumuGuncelle, sifirlamaAnahtari]);
 
   return (
-    <div className="relative flex min-h-0 shrink flex-col">
+    <div ref={disRef} className="relative flex min-h-0 shrink flex-col">
       <div
         ref={kutuRef}
         data-testid="soru-metni-alani"
         data-uzun-soru={uzunSoru ? "true" : "false"}
-        onScroll={olcumuGuncelle}
+        onScroll={kaydirmaGuncelle}
         onLoadCapture={olcumuGuncelle}
-        className="min-h-0 shrink overflow-y-auto pb-2"
+        className="min-h-0 shrink overflow-y-auto pt-1 pb-2"
       >
         {children}
       </div>

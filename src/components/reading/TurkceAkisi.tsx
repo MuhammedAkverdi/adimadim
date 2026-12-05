@@ -259,7 +259,7 @@ export function TurkceAkisi({
           )}
         </div>
 
-        <main className="mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col items-center justify-center gap-8 overflow-y-auto px-4 py-6 sm:px-6 md:flex-row">
+        <main className="mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col items-center justify-center-safe gap-8 overflow-y-auto px-4 py-6 sm:px-6 md:flex-row">
           {!odakModu ? <Mascot hal="sevincli" boyut={220} /> : null}
 
           <div className="flex max-w-[520px] flex-col items-center text-center md:items-start md:text-left">
