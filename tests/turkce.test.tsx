@@ -137,7 +137,7 @@ describe("/cocuk/turkce", () => {
     expect(screen.getByRole("button", { name: "Sonraki soru" })).toBeTruthy();
   });
 
-  it("sonuna kadar gidince kutlar ve oturumu bitirir", () => {
+  it("sonuna kadar gidince mola verir, kutlar ve oturumu bitirir", () => {
     render(<TurkceSayfasi />);
     sorularaGec();
     odev.sorular.forEach((soru, i) => {
@@ -148,10 +148,114 @@ describe("/cocuk/turkce", () => {
         cevapla(soru.dogru_cevap!);
       }
       tikla(i === odev.sorular.length - 1 ? "Bitir" : "Sonraki soru");
+      if (i === 2) {
+        expect(screen.getByRole("heading", { name: "Mola zamanı!" })).toBeTruthy();
+        tikla("Hazırım, devam");
+      }
     });
     expect(pushMock).toHaveBeenCalledWith("/cocuk/bitti");
     expect(aktifOturum()).toBeNull();
-    expect(oturumlariOku()[0].olaylar.at(-1)?.tip).toBe("oturum_bitti");
+    const olaylar = oturumlariOku()[0].olaylar;
+    expect(olaylar.some((o) => o.tip === "mola_basladi")).toBe(true);
+    expect(olaylar.some((o) => o.tip === "mola_bitti")).toBe(true);
+    expect(olaylar.at(-1)?.tip).toBe("oturum_bitti");
+  });
+
+  it("demo Türkçe sorusunda 1. adım yönergesi görünür; 2. adıma geçince 2. adımın ipuçları gelir", () => {
+    render(<TurkceSayfasi />);
+    sorularaGec();
+    const ilkSoru = odev.sorular[0];
+    expect(screen.getByText(ilkSoru.mikro_adimlar[0].yonerge)).toBeTruthy();
+    expect(screen.getByText("Küçük adım 1 / 2")).toBeTruthy();
+
+    tikla("İpucu al");
+    expect(screen.getByText(ilkSoru.mikro_adimlar[0].sokratik_ipuclari[0])).toBeTruthy();
+
+    tikla("Bu adımı yaptım, sıradaki küçük adım");
+    expect(screen.getByText("Küçük adım 2 / 2")).toBeTruthy();
+    expect(screen.getByText(ilkSoru.mikro_adimlar[1].yonerge)).toBeTruthy();
+    expect(screen.queryByTestId("ipucu-alani")).toBeNull();
+
+    tikla("İpucu al");
+    expect(screen.getByText(ilkSoru.mikro_adimlar[1].sokratik_ipuclari[0])).toBeTruthy();
+  });
+
+  it("3 sorudan sonra mola ekranı gelir ve oturum olayları yazılır", () => {
+    render(<TurkceSayfasi />);
+    sorularaGec();
+    for (let i = 0; i < 3; i += 1) {
+      cevapla(odev.sorular[i].dogru_cevap!);
+      tikla("Sonraki soru");
+    }
+    expect(screen.getByRole("heading", { name: "Mola zamanı!" })).toBeTruthy();
+    expect(aktifOturum()?.olaylar.at(-1)?.tip).toBe("mola_basladi");
+
+    tikla("Hazırım, devam");
+    expect(screen.getByText(odev.sorular[3].govde)).toBeTruthy();
+    expect(aktifOturum()?.olaylar.some((o) => o.tip === "mola_bitti")).toBe(true);
+  });
+
+  it("2 soruluk ödevde mola ekranı açılmaz (negatif)", () => {
+    sorgu = "";
+    const ikiSoruluk = { ...fixture, sorular: fixture.sorular.slice(0, 2) };
+    window.localStorage.setItem("adimadim.odev.aktif", JSON.stringify(ikiSoruluk));
+    render(<TurkceSayfasi />);
+    sorularaGec();
+
+    cevapla(odev.sorular[0].dogru_cevap!);
+    tikla("Sonraki soru");
+    expect(screen.queryByRole("heading", { name: "Mola zamanı!" })).toBeNull();
+
+    cevapla(odev.sorular[1].dogru_cevap!);
+    tikla("Bitir");
+    expect(screen.queryByRole("heading", { name: "Mola zamanı!" })).toBeNull();
+    expect(oturumlariOku()[0].olaylar.some((o) => o.tip === "mola_basladi")).toBe(false);
+  });
+
+  it("SpeechSynthesisUtterance yokken Sesli Oku düğmeleri görünmez (negatif)", () => {
+    vi.stubGlobal("speechSynthesis", { speak: vi.fn(), cancel: vi.fn() });
+    vi.stubGlobal("SpeechSynthesisUtterance", undefined);
+    render(<TurkceSayfasi />);
+    sorularaGec();
+    expect(screen.queryByRole("button", { name: /sesli oku/i })).toBeNull();
+    tikla("İpucu al");
+    expect(screen.queryByRole("button", { name: /sesli oku/i })).toBeNull();
+  });
+
+  it("SpeechSynthesisUtterance varken soru kökü ve ipucu sesli okunur", () => {
+    const speak = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak, cancel: vi.fn() });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        lang = "";
+        rate = 1;
+        constructor(public text: string) {}
+      },
+    );
+    render(<TurkceSayfasi />);
+    sorularaGec();
+
+    tikla("Sesli Oku");
+    expect(speak.mock.calls[0][0]).toMatchObject({
+      lang: "tr-TR",
+      text: odev.sorular[0].govde,
+    });
+
+    tikla("İpucu al");
+    tikla("İpucunu sesli oku");
+    expect(speak.mock.calls[1][0]).toMatchObject({
+      lang: "tr-TR",
+      text: odev.sorular[0].mikro_adimlar[0].sokratik_ipuclari[0],
+    });
+  });
+
+  it("doğru cevapta StarBurst <p> etiketi içinde değildir", () => {
+    render(<TurkceSayfasi />);
+    sorularaGec();
+    cevapla("cumartesi");
+    const burst = screen.getByTestId("star-burst");
+    expect(burst.closest("p")).toBeNull();
   });
 
   it.each([
