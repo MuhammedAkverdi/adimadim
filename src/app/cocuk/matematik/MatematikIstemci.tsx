@@ -8,6 +8,12 @@ import { useBitinceSifirla } from "@/components/child/useBitinceSifirla";
 import { Button, Card, Mascot, OdakToggle, TopBar } from "@/components/ui";
 import { odevDogrula } from "@/lib/schema";
 import {
+  devamDurumuOku,
+  odevImzasiOlustur,
+  oturumMetaOku,
+  oturumMetaYaz,
+} from "@/lib/session/devam";
+import {
   AKTIF_OTURUM_ANAHTARI,
   aktifOturum,
   olayEkle,
@@ -61,121 +67,7 @@ function depodanOdevYukle(ham: string | null): Odev | null {
   }
 }
 
-function odevImzasiOlustur(odev: Odev, demoModu: boolean): string {
-  const soruIdleri = odev.sorular.map((s) => s.id).join(",");
-  return `${demoModu ? "demo" : "gercek"}:${odev.ders}:${odev.baslik}:${odev.sorular.length}:${soruIdleri}`;
-}
-
-interface OturumMeta {
-  odevImzasi?: string;
-  soruIndeks?: number;
-}
-
-function oturumMetaOku(): OturumMeta | null {
-  try {
-    if (typeof window === "undefined" || !window.localStorage) return null;
-    const ham = window.localStorage.getItem(OTURUM_STORAGE_KEY);
-    if (!ham) return null;
-    const veri: unknown = JSON.parse(ham);
-    if (!veri || typeof veri !== "object") return null;
-    const kayit = veri as Record<string, unknown>;
-    return {
-      odevImzasi:
-        typeof kayit.odevImzasi === "string" ? kayit.odevImzasi : undefined,
-      soruIndeks:
-        typeof kayit.soruIndeks === "number" ? kayit.soruIndeks : undefined,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function oturumMetaYaz(odevImzasi: string, soruIndeks: number): void {
-  try {
-    if (typeof window === "undefined" || !window.localStorage) return;
-    const ham = window.localStorage.getItem(OTURUM_STORAGE_KEY);
-    if (!ham) return;
-    const veri: unknown = JSON.parse(ham);
-    if (!veri || typeof veri !== "object") return;
-    window.localStorage.setItem(
-      OTURUM_STORAGE_KEY,
-      JSON.stringify({
-        ...(veri as Record<string, unknown>),
-        odevImzasi,
-        soruIndeks,
-      }),
-    );
-  } catch {
-    // Depo yazılamıyorsa sessizce geç
-  }
-}
-
-export function devamDurumuOku(
-  odev: Odev,
-  demoModu: boolean,
-): { oturumId: string | null; soruIndeks: number; cozulenler: number[] } {
-  if (typeof window === "undefined") {
-    return { oturumId: null, soruIndeks: 0, cozulenler: [] };
-  }
-  const aktif = aktifOturum();
-  if (!aktif || aktif.ders !== "matematik") {
-    return { oturumId: null, soruIndeks: 0, cozulenler: [] };
-  }
-
-  const imza = odevImzasiOlustur(odev, demoModu);
-  const meta = oturumMetaOku();
-  const soruIndeksHaritasi = new Map(odev.sorular.map((s, i) => [s.id, i]));
-
-  let eslesti = false;
-  if (meta?.odevImzasi !== undefined) {
-    eslesti = meta.odevImzasi === imza;
-  } else {
-    const soruOlaylari = aktif.olaylar.filter(
-      (o): o is Extract<OturumOlayi, { soru_id: string }> => "soru_id" in o,
-    );
-    eslesti =
-      soruOlaylari.length > 0 &&
-      soruOlaylari.every((o) => soruIndeksHaritasi.has(o.soru_id));
-  }
-
-  if (!eslesti) {
-    return { oturumId: null, soruIndeks: 0, cozulenler: [] };
-  }
-
-  const cozulenKume = new Set<number>();
-  for (const olay of aktif.olaylar) {
-    if (
-      (olay.tip === "cevap_verildi" && olay.dogru) ||
-      olay.tip === "kendin_isaretledi"
-    ) {
-      const idx = soruIndeksHaritasi.get(olay.soru_id);
-      if (idx !== undefined) {
-        cozulenKume.add(idx);
-      }
-    }
-  }
-  const cozulenler = Array.from(cozulenKume).sort((a, b) => a - b);
-
-  if (
-    meta?.soruIndeks !== undefined &&
-    Number.isInteger(meta.soruIndeks) &&
-    meta.soruIndeks >= 0 &&
-    meta.soruIndeks < odev.sorular.length
-  ) {
-    return { oturumId: aktif.id, soruIndeks: meta.soruIndeks, cozulenler };
-  }
-
-  let sonIndeks = 0;
-  for (const olay of aktif.olaylar) {
-    if ("soru_id" in olay) {
-      const idx = soruIndeksHaritasi.get(olay.soru_id);
-      if (idx !== undefined) {
-        sonIndeks = idx;
-      }
-    }
-  }
-  return { oturumId: aktif.id, soruIndeks: sonIndeks, cozulenler };
-}
+export { devamDurumuOku };
 
 export function MatematikIstemci() {
   const searchParams = useSearchParams();

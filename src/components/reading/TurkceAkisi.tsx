@@ -7,7 +7,19 @@ import { Button, Card, Chip, Mascot, OdakToggle, StepTrack, TopBar } from "@/com
 import { useOdak } from "@/components/ui/useOdak";
 import { MOLA_GRUP_BOYUTU } from "@/lib/check";
 import { dersEtiketi } from "@/lib/ders";
-import { olayEkle, olayEkleSimdi, oturumBaslat, oturumuBitir } from "@/lib/session/oturum";
+import {
+  aktifOturumKartBasladiMi,
+  devamDurumuOku,
+  odevImzasiOlustur,
+  oturumMetaYaz,
+} from "@/lib/session/devam";
+import {
+  aktifOturum,
+  olayEkle,
+  olayEkleSimdi,
+  oturumBaslat,
+  oturumuBitir,
+} from "@/lib/session/oturum";
 import type { Odev } from "@/lib/types";
 import { OkumaPaneli } from "./OkumaPaneli";
 import { sesiDurdur } from "./sesliOku";
@@ -28,6 +40,8 @@ function sureBicimle(saniye: number): string {
 export interface TurkceAkisiProps {
   /** `odevDogrula`'dan geçmiş ödev (Türkçe, Fen Bilimleri veya Sosyal Bilgiler). */
   odev: Odev;
+  /** Demo ödevi (`?demo=1`) gerçek ödev oturumundan ayrı imzayla ayrılır. */
+  demoModu?: boolean;
   /** Son soru bitip oturum kapatıldıktan sonra çağrılır. */
   onBitir?: () => void;
 }
@@ -38,12 +52,24 @@ type Asama =
   | { ad: "mola"; sonrakiSira: number; molaSayisi: number }
   | { ad: "bitti" };
 
-export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
-  const [asama, setAsama] = useState<Asama>(
-    odev.metin ? { ad: "okuma" } : { ad: "soru", sira: 0 },
-  );
+export function TurkceAkisi({
+  odev,
+  demoModu = false,
+  onBitir,
+}: TurkceAkisiProps) {
+  const [baslangic] = useState(() => {
+    const devam = devamDurumuOku(odev, demoModu);
+    const kartBasladi = aktifOturumKartBasladiMi(odev, devam.oturumId);
+    return { ...devam, kartBasladi };
+  });
+  const [asama, setAsama] = useState<Asama>(() => {
+    if (baslangic.oturumId && baslangic.kartBasladi) {
+      return { ad: "soru", sira: baslangic.soruIndeks };
+    }
+    return odev.metin ? { ad: "okuma" } : { ad: "soru", sira: 0 };
+  });
   const [cozulenSoruIndeksleri, setCozulenSoruIndeksleri] = useState<number[]>(
-    [],
+    () => (baslangic.oturumId ? baslangic.cozulenler : []),
   );
   const [cozulenCevaplar, setCozulenCevaplar] = useState<
     Record<number, CozulenCevap>
@@ -52,12 +78,40 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
   const molaSuresiSn = odakModu ? ODAK_MOLA_SURESI_SN : MOLA_SURESI_SN;
 
   useEffect(() => {
+    const imza = odevImzasiOlustur(odev, demoModu);
+    const devam = devamDurumuOku(odev, demoModu);
+    const mevcutAktif = aktifOturum();
+
+    if (devam.oturumId && mevcutAktif?.id === devam.oturumId) {
+      if (aktifOturumKartBasladiMi(odev, devam.oturumId)) {
+        oturumMetaYaz(imza, devam.soruIndeks);
+      } else {
+        oturumMetaYaz(imza);
+        if (!odev.metin) {
+          olayEkle({
+            tip: "kart_basladi",
+            soru_id: odev.sorular[0].id,
+            zaman: Date.now(),
+          });
+          oturumMetaYaz(imza, 0);
+        }
+      }
+      return;
+    }
+
     oturumBaslat(odev.ders, Date.now());
     // Okuma metni yoksa ilk soru hemen açılır.
     if (!odev.metin) {
-      olayEkle({ tip: "kart_basladi", soru_id: odev.sorular[0].id, zaman: Date.now() });
+      olayEkle({
+        tip: "kart_basladi",
+        soru_id: odev.sorular[0].id,
+        zaman: Date.now(),
+      });
+      oturumMetaYaz(imza, 0);
+    } else {
+      oturumMetaYaz(imza);
     }
-  }, [odev]);
+  }, [odev, demoModu]);
 
   useEffect(() => {
     return () => {
@@ -67,10 +121,15 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
 
   const soruyaGec = useCallback(
     (sira: number) => {
-      olayEkle({ tip: "kart_basladi", soru_id: odev.sorular[sira].id, zaman: Date.now() });
+      olayEkle({
+        tip: "kart_basladi",
+        soru_id: odev.sorular[sira].id,
+        zaman: Date.now(),
+      });
+      oturumMetaYaz(odevImzasiOlustur(odev, demoModu), sira);
       setAsama({ ad: "soru", sira });
     },
-    [odev.sorular],
+    [odev, demoModu],
   );
 
   const molaSonrakiSira = asama.ad === "mola" ? asama.sonrakiSira : null;
@@ -143,6 +202,7 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
     if (sonrakiSira < odev.sorular.length) {
       if (sonrakiSira % molaGrupBoyutu === 0) {
         olayEkleSimdi({ tip: "mola_basladi" });
+        oturumMetaYaz(odevImzasiOlustur(odev, demoModu), sonrakiSira);
         setAsama({
           ad: "mola",
           sonrakiSira,

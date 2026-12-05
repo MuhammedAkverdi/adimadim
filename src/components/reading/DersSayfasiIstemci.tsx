@@ -84,6 +84,7 @@ function DersIcerik({ ders, demoOdev }: DersSayfasiIstemciProps) {
     <TurkceAkisi
       key={`${ders}:${tur}:${demo ? "demo" : ham}`}
       odev={odev}
+      demoModu={demo}
       onBitir={() => {
         if (!demo) {
           try {
