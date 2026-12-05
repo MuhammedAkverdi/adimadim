@@ -86,7 +86,15 @@ describe("Defterimi göster (DefterKamera + MatematikAkisi)", () => {
       screen.queryByRole("button", { name: "Defterimi göster" }),
     ).toBeNull();
 
+    // Yardım bölümü açıkken de ilk yanlıştan önce görünmemeli
+    fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
+    expect(
+      screen.queryByRole("button", { name: "Defterimi göster" }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Kapat" }));
+
     birYanlisYap();
+    fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
 
     const defterBtn = await screen.findByRole("button", {
       name: "Defterimi göster",
@@ -142,6 +150,7 @@ describe("Defterimi göster (DefterKamera + MatematikAkisi)", () => {
 
     render(<MatematikAkisi odev={DEMO_ODEV} />);
     birYanlisYap();
+    fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
     await screen.findByRole("button", { name: "Defterimi göster" });
 
     defterFotoYukle();
@@ -168,6 +177,7 @@ describe("Defterimi göster (DefterKamera + MatematikAkisi)", () => {
 
     render(<MatematikAkisi odev={DEMO_ODEV} />);
     birYanlisYap();
+    fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
     await screen.findByRole("button", { name: "Defterimi göster" });
 
     defterFotoYukle();
