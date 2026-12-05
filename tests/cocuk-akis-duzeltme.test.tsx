@@ -312,7 +312,7 @@ describe("T12: yenileyince kaldığı yerden devam", () => {
 });
 
 describe("T12: 3 yanlıştan sonra kilit, şıklı boş kontrol, Sesli Oku, mola", () => {
-  it("negatif: 3 yanlıştan sonra cevap kutusu, Kontrol et ve İpucu iste pasif; Sonraki soru aktif; cevap sızmaz", () => {
+  it("negatif: 3 yanlıştan sonra cevap kutusu, Kontrol et ve Yardım iste pasif; Sonraki soru aktif; cevap sızmaz", () => {
     const ilkSoru = DEMO_MAT.sorular[0];
     const dogru = ilkSoru.dogru_cevap ?? "9";
     render(<MatematikAkisi odev={DEMO_MAT} />);
@@ -333,7 +333,7 @@ describe("T12: 3 yanlıştan sonra kilit, şıklı boş kontrol, Sesli Oku, mola
     expect(kutu.disabled).toBe(true);
     expect(kontrolBtn.disabled).toBe(true);
     expect(
-      (screen.getByRole("button", { name: "İpucu iste" }) as HTMLButtonElement)
+      (screen.getByRole("button", { name: "Yardım iste" }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
     expect(
@@ -348,7 +348,7 @@ describe("T12: 3 yanlıştan sonra kilit, şıklı boş kontrol, Sesli Oku, mola
     );
   });
 
-  it("negatif: şıklı soruda 3 yanlıştan sonra şıklar, Kontrol et ve İpucu iste pasif olur", () => {
+  it("negatif: şıklı soruda 3 yanlıştan sonra şıklar, Kontrol et ve Yardım iste pasif olur", () => {
     render(<MatematikAkisi odev={SECENEKLI_ODEV} />);
 
     for (let i = 0; i < 3; i++) {
@@ -372,7 +372,7 @@ describe("T12: 3 yanlıştan sonra kilit, şıklı boş kontrol, Sesli Oku, mola
         .disabled,
     ).toBe(true);
     expect(
-      (screen.getByRole("button", { name: "İpucu iste" }) as HTMLButtonElement)
+      (screen.getByRole("button", { name: "Yardım iste" }) as HTMLButtonElement)
         .disabled,
     ).toBe(true);
     expect(

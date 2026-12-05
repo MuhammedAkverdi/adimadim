@@ -101,7 +101,7 @@ export function OdevSayfasi() {
         ref={acBtnRef}
         type="button"
         onClick={() => setAcik(true)}
-        className="inline-flex min-h-[42px] cursor-pointer items-center rounded-[18px] border-2 border-cizgi bg-zemin px-4 py-1.5 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+        className="inline-flex min-h-[44px] cursor-pointer items-center rounded-[18px] border-2 border-cizgi bg-zemin px-4 py-1.5 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
       >
         Ödev sayfana bak
       </button>

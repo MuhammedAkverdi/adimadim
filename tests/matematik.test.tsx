@@ -61,15 +61,17 @@ describe("MatematikAkisi bileşeni", () => {
     render(<MatematikAkisi odev={DEMO_ODEV} onOlay={(o) => olaylar.push(o)} />);
 
     expect(screen.getByText(ilkSoru.govde)).toBeTruthy();
-    expect(
-      screen.getByText(ilkSoru.mikro_adimlar[0].yonerge),
-    ).toBeTruthy();
+    expect(screen.queryByText(ilkSoru.mikro_adimlar[0].yonerge)).toBeNull();
     expect(
       cevabiIceriyorMu(document.body.textContent ?? "", dogruCevap),
     ).toBe(false);
 
-    // İpucu 1
-    fireEvent.click(screen.getByRole("button", { name: "İpucu iste" }));
+    // Yardım bölümünü aç -> yönerge görünür, sonra İpucu 1
+    fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
+    expect(
+      screen.getByText(ilkSoru.mikro_adimlar[0].yonerge),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "İpucu al" }));
     expect(screen.getByText("İpucu 1 / 3")).toBeTruthy();
     expect(
       screen.getByText(ilkSoru.mikro_adimlar[0].sokratik_ipuclari[0]),
