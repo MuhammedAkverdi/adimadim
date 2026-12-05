@@ -1,0 +1,257 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   AdımAdım — Option C Tasarım Sistemi (Tailwind v4 Drop-in)
+   - :root                 → Standart Mod (Canlı Duolingo / Khan Academy Kids enerjisi)
+   - html[data-mod="odak"] → Odak / DEHB Modu (Sakin Pok Pok el yapımı kâğıt dinginliği)
+   ========================================================================== */
+
+:root {
+  /* Yüzeyler ve çizgiler */
+  --bg-zemin: #FFF7E0;
+  --bg-kart: #FFFFFF;
+  --bg-kart-yumusak: #FFF0CC;
+  --bg-defter: #FFFDF7;
+  --cizgi: #EED9B0;
+  --cizgi-guclu: #DFC28C;
+
+  /* Metinler */
+  --metin-ana: #2B2A4C;
+  --metin-ikincil: #5E5D7E;
+  --metin-ters: #FFFFFF;
+
+  /* Marka ve vurgu renkleri */
+  --yesil: #1FBF84;
+  --yesil-koyu: #139565;
+  --yesil-acik: #D6F7E8;
+
+  --sari: #FFB82E;
+  --sari-koyu: #D98E0C;
+  --sari-acik: #FFF0BE;
+
+  --mavi: #38A8F5;
+  --mavi-acik: #D8EFFF;
+
+  --mercan: #FF8B70;
+  --mercan-acik: #FFE5DE;
+
+  --lila: #8468F0;
+  --lila-acik: #EDE7FF;
+
+  /* Derinlik, parlaklık ve arka plan yoğunluğu */
+  --btn-gloss: inset 0 3px 0 rgba(255, 255, 255, 0.45);
+  --card-shadow: 0 12px 0 #E9D4AA, 0 24px 48px rgba(43, 42, 76, 0.10);
+  --backdrop-opacity: 1;
+}
+
+html[data-mod="odak"] {
+  /* Yüzeyler ve çizgiler — sıcak el yapımı kâğıt */
+  --bg-zemin: #F4F1E7;
+  --bg-kart: #FCFBF5;
+  --bg-kart-yumusak: #EFECE0;
+  --bg-defter: #FAF8F0;
+  --cizgi: #E0DAC7;
+  --cizgi-guclu: #CBC4AE;
+
+  /* Metinler */
+  --metin-ana: #2B2A4C;
+  --metin-ikincil: #5A5A72;
+  --metin-ters: #FCFBF5;
+
+  /* Sakinleştirilmiş, düşük uyarımlı marka ve vurgu renkleri */
+  --yesil: #3F927B;
+  --yesil-koyu: #2C7360;
+  --yesil-acik: #E0EFE9;
+
+  --sari: #E6BF63;
+  --sari-koyu: #C2993D;
+  --sari-acik: #F7EED2;
+
+  --mavi: #6FAFD8;
+  --mavi-acik: #E5F0F7;
+
+  --mercan: #E89D8A;
+  --mercan-acik: #FAECE7;
+
+  --lila: #7B6AC7;
+  --lila-acik: #ECE8F7;
+
+  /* Yumuşatılmış derinlik ve sakin arka plan */
+  --btn-gloss: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --card-shadow: 0 8px 0 #E0DAC7, 0 16px 32px rgba(43, 42, 76, 0.05);
+  --backdrop-opacity: 0.24;
+}
+
+@theme inline {
+  --color-bg-zemin: var(--bg-zemin);
+  --color-bg-kart: var(--bg-kart);
+  --color-cizgi: var(--cizgi);
+  --color-metin-ana: var(--metin-ana);
+  --color-metin-ikincil: var(--metin-ikincil);
+  --color-metin-ters: var(--metin-ters);
+  --color-yesil: var(--yesil);
+  --color-yesil-koyu: var(--yesil-koyu);
+  --color-yesil-acik: var(--yesil-acik);
+  --color-sari: var(--sari);
+  --color-sari-acik: var(--sari-acik);
+  --color-mavi: var(--mavi);
+  --color-mavi-acik: var(--mavi-acik);
+  --color-mercan: var(--mercan);
+  --color-mercan-acik: var(--mercan-acik);
+  --color-lila: var(--lila);
+  --color-lila-acik: var(--lila-acik);
+
+  --font-display: 'Baloo 2', 'Nunito', cursive, sans-serif;
+  --font-body: 'Nunito', system-ui, -apple-system, sans-serif;
+  --font-reader: 'Andika', 'Nunito', sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-zemin);
+    color: var(--metin-ana);
+    font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 350ms ease, color 240ms ease;
+  }
+
+  ::selection {
+    background-color: var(--sari-acik);
+    color: var(--metin-ana);
+  }
+}
+
+/* Kaydırmasız tek ekran kapsayıcısı (100dvh) */
+.ekran-sigdir {
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* Tipografi yardımcı sınıfları */
+.font-display {
+  font-family: 'Baloo 2', 'Nunito', cursive, sans-serif;
+}
+
+.font-body {
+  font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+}
+
+.font-reader {
+  font-family: 'Andika', 'Nunito', sans-serif;
+}
+
+/* Dokunsal kil-kart (claymorphism) yüzeyi */
+.clay-card {
+  background-color: var(--bg-kart);
+  border: 3px solid var(--cizgi);
+  border-radius: 32px;
+  box-shadow: var(--card-shadow);
+  transition: background-color 350ms ease, border-color 350ms ease, box-shadow 350ms ease;
+}
+
+.clay-card-soft {
+  background-color: var(--bg-kart-yumusak);
+  border: 2.5px solid var(--cizgi);
+  border-radius: 24px;
+  box-shadow: 0 6px 0 var(--cizgi);
+  transition: background-color 350ms ease, border-color 350ms ease, box-shadow 350ms ease;
+}
+
+/* Odak modunda aktif görev kartını öne çıkaran yumuşak hale */
+html[data-mod="odak"] .focus-spotlight {
+  box-shadow: 0 0 0 4px rgba(123, 106, 199, 0.16), var(--card-shadow);
+}
+
+/* Türkçe dersi okuma cetveli */
+.reading-ruler {
+  border-left: 6px solid var(--lila);
+  background-color: var(--sari-acik);
+  box-shadow: 0 6px 18px rgba(43, 42, 76, 0.06);
+}
+
+/* Defterimi Göster / çizgili defter yüzeyi */
+.notebook-paper {
+  background-color: var(--bg-defter);
+  background-image:
+    linear-gradient(to right, rgba(255, 148, 120, 0.22) 1px, transparent 1px),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 31px,
+      rgba(90, 182, 240, 0.16) 31px,
+      rgba(90, 182, 240, 0.16) 32px
+    );
+  background-position: 36px 0, 0 10px;
+  background-size: 100% 100%, 100% 32px;
+  background-repeat: no-repeat, repeat;
+}
+
+/* Dokunsal 3B buton */
+.clay-btn {
+  box-shadow: var(--btn-gloss);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease, filter 150ms ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.clay-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.clay-btn:active:not(:disabled) {
+  transform: translateY(3px);
+}
+
+.clay-btn:focus-visible {
+  outline: 3px solid var(--lila);
+  outline-offset: 3px;
+}
+
+/* Yumuşak mikro animasyonlar */
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes float-gentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-pop-in {
+  animation: pop-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-float-gentle {
+  animation: float-gentle 4.2s ease-in-out infinite;
+}
+
+/* Erişilebilirlik: Hareket azaltma tercihi */
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body,
+  .clay-card,
+  .clay-card-soft,
+  .clay-btn {
+    transition: none !important;
+  }
+
+  .animate-pop-in,
+  .animate-float-gentle {
+    animation: none !important;
+  }
+}

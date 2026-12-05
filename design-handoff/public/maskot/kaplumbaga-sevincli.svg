@@ -1,0 +1,63 @@
+<svg width="160" height="160" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Adım kaplumbağa maskotu — sevinçli">
+  <defs>
+    <radialGradient id="turtle-sevincli-shell" cx="42%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#6BE0A8" />
+      <stop offset="52%" stop-color="#2EB886" />
+      <stop offset="100%" stop-color="#1D8A62" />
+    </radialGradient>
+    <linearGradient id="turtle-sevincli-skin" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#94ECC0" />
+      <stop offset="100%" stop-color="#4BC68F" />
+    </linearGradient>
+    <linearGradient id="turtle-sevincli-belly" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFF0BD" />
+      <stop offset="100%" stop-color="#F4C765" />
+    </linearGradient>
+    <radialGradient id="turtle-sevincli-shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2B2A4C" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#2B2A4C" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <ellipse cx="78" cy="142" rx="52" ry="11" fill="url(#turtle-sevincli-shadow)" />
+
+  <path d="M28 112C19 112 14 107 17 101C20 96 28 100 32 106Z" fill="#4BC68F" stroke="#1E9469" stroke-width="2.5" stroke-linejoin="round" />
+
+  <ellipse cx="46" cy="128" rx="13" ry="11" fill="url(#turtle-sevincli-skin)" stroke="#1E9469" stroke-width="2.8" />
+  <path d="M40 135C41 132 43 132 44 135M47 136C48 133 50 133 51 136" stroke="#1E9469" stroke-width="2" stroke-linecap="round" />
+
+  <ellipse cx="94" cy="129" rx="14" ry="11" fill="url(#turtle-sevincli-skin)" stroke="#1E9469" stroke-width="2.8" />
+  <path d="M92 136C93 133 95 133 96 136M99 135C100 132 102 132 103 135" stroke="#1E9469" stroke-width="2" stroke-linecap="round" />
+
+  <path d="M30 112C30 123 50 130 72 130C94 130 109 123 110 112C99 116 42 117 30 112Z" fill="url(#turtle-sevincli-belly)" stroke="#D49E32" stroke-width="2.8" stroke-linejoin="round" />
+  <path d="M49 121C58 124 82 124 91 121" stroke="#E4AF44" stroke-width="2" stroke-linecap="round" />
+
+  <path d="M24 109C23 71 45 45 71 45C98 45 117 72 115 109C100 116 40 116 24 109Z" fill="url(#turtle-sevincli-shell)" stroke="#177452" stroke-width="3.2" stroke-linejoin="round" />
+
+  <path d="M61 61C65 56 77 56 81 61L86 73C87 77 84 82 79 83H63C58 82 55 77 56 73L61 61Z" fill="#249D71" fill-opacity="0.65" stroke="#177452" stroke-opacity="0.45" stroke-width="2" />
+  <path d="M36 77C39 71 48 70 52 75L54 88C54 93 50 97 45 97H34C30 96 29 90 31 85L36 77Z" fill="#39C792" fill-opacity="0.55" stroke="#177452" stroke-opacity="0.4" stroke-width="2" />
+  <path d="M90 75C94 70 103 72 106 78L108 88C109 93 105 97 100 97H91C86 96 84 91 86 86L90 75Z" fill="#39C792" fill-opacity="0.55" stroke="#177452" stroke-opacity="0.4" stroke-width="2" />
+
+  <ellipse cx="54" cy="63" rx="13" ry="5.5" transform="rotate(-24 54 63)" fill="#FFFFFF" fill-opacity="0.34" />
+
+  <path d="M23 107C33 114 48 115 62 114C78 115 98 114 116 107" stroke="#E4AF44" stroke-width="4.2" stroke-linecap="round" />
+
+  <path d="M71 67L72.6 70.6L76.5 71L73.5 73.6L74.4 77.4L71 75.3L67.6 77.4L68.5 73.6L65.5 71L69.4 70.6Z" fill="#FFE07D" stroke="#D49E32" stroke-width="1" stroke-linejoin="round" />
+
+  <path d="M100 97C106 95 111 90 113 84C116 74 126 67 137 70C147 73 151 85 147 96C143 107 130 113 117 110C110 109 104 106 100 102Z" fill="url(#turtle-sevincli-skin)" stroke="#1E9469" stroke-width="3" stroke-linejoin="round" />
+
+  <path d="M103 101C109 108 118 111 124 109C121 114 115 117 109 116C106 113 104 107 103 101Z" fill="#FF8B70" stroke="#D9654B" stroke-width="2" stroke-linejoin="round" />
+  <path d="M106 103C111 106 117 108 123 108" stroke="#FFE5DE" stroke-width="1.6" stroke-linecap="round" />
+
+  <ellipse cx="122" cy="96" rx="5.2" ry="3.3" fill="#FF9478" fill-opacity="0.68" />
+  <ellipse cx="141" cy="95" rx="4.2" ry="2.8" fill="#FF9478" fill-opacity="0.62" />
+
+  <path d="M119 85C121 79 127 79 129 85" stroke="#2B2A4C" stroke-width="3" stroke-linecap="round" />
+  <path d="M135 84C137 79 142 79 143 84" stroke="#2B2A4C" stroke-width="3" stroke-linecap="round" />
+
+  <path d="M127 98C130 105 137 105 139 98Z" fill="#2B2A4C" stroke="#2B2A4C" stroke-width="1.5" stroke-linejoin="round" />
+  <path d="M130 102C132 100 135 100 136 102C134 104 132 104 130 102Z" fill="#FF9478" />
+
+  <path d="M142 54L144 59L149 61L144 63L142 68L140 63L135 61L140 59Z" fill="#FFC94A" />
+  <circle cx="117" cy="59" r="3" fill="#5AB6F0" />
+</svg>
