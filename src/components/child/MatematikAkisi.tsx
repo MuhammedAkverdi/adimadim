@@ -32,6 +32,15 @@ import {
   MAKS_YANLIS_DENEME,
 } from "@/lib/check";
 import type { IpucuSeviyesi, Odev, OturumOlayi } from "@/lib/types";
+import { AdimaAnlat } from "./AdimaAnlat";
+import { AdimBalonu } from "./AdimBalonu";
+import {
+  canliIpucuIste,
+  DEFTER_OKUNAMADI_MESAJ,
+  defterKontrolIste,
+} from "./canliAi";
+import { DefterKamera } from "./DefterKamera";
+import { OdevSayfasi } from "./OdevSayfasi";
 import { useGeriSayim } from "./useGeriSayim";
 
 export const KART_SURESI_SN = 120;
@@ -149,6 +158,13 @@ export function MatematikAkisi({
   const [girdi, setGirdi] = useState("");
   const [molaSayacAnahtari, setMolaSayacAnahtari] = useState(0);
   const [kartSayacAnahtari, setKartSayacAnahtari] = useState(0);
+  const [balonMesaj, setBalonMesaj] = useState<string | null>(null);
+  const [balonAltMesaj, setBalonAltMesaj] = useState<string | null>(null);
+  const [balonYukleniyor, setBalonYukleniyor] = useState(false);
+  const [oncekiCanliIpuclari, setOncekiCanliIpuclari] = useState<string[]>([]);
+  const [adimaAnlatAcik, setAdimaAnlatAcik] = useState(false);
+
+  const canliAbortRef = useRef<AbortController | null>(null);
 
   const onOlayRef = useRef(onOlay);
   useEffect(() => {
@@ -193,11 +209,25 @@ export function MatematikAkisi({
     }
   }, [durum.asama, durum.soruIndeks, aktifSoru, olayBildir]);
 
-  // Sayfadan çıkılırken sesli okumayı durdur
+  // Sayfadan çıkılırken sesli okumayı ve devam eden canlı AI isteklerini durdur
   useEffect(() => {
     return () => {
       sesliOkumayiDurdur();
+      canliAbortRef.current?.abort();
+      canliAbortRef.current = null;
     };
+  }, []);
+
+  const canliDurumuSifirla = useCallback((tamSifirla: boolean) => {
+    canliAbortRef.current?.abort();
+    canliAbortRef.current = null;
+    setBalonMesaj(null);
+    setBalonAltMesaj(null);
+    setBalonYukleniyor(false);
+    if (tamSifirla) {
+      setOncekiCanliIpuclari([]);
+      setAdimaAnlatAcik(false);
+    }
   }, []);
 
   const kartSayaci = useGeriSayim({
@@ -210,9 +240,10 @@ export function MatematikAkisi({
     sesliOkumayiDurdur();
     olayBildir({ tip: "mola_bitti", zaman: Date.now() });
     setGirdi("");
+    canliDurumuSifirla(true);
     setKartSayacAnahtari((n) => n + 1);
     dispatch({ tip: "MOLA_BITIR" });
-  }, [olayBildir]);
+  }, [olayBildir, canliDurumuSifirla]);
 
   const molaSayaci = useGeriSayim({
     toplamSn: MOLA_SURESI_SN,
@@ -222,6 +253,15 @@ export function MatematikAkisi({
   });
 
   const kilitli = durum.yanlisSayisi >= MAKS_YANLIS_DENEME;
+  const canliAiDestekli = Boolean(aktifSoru?.dogru_cevap);
+
+  function oncekiIpuclariniTopla(): string[] {
+    const sabitAcilanlar =
+      durum.ipucuSeviyesi > 0
+        ? aktifMikroAdim.sokratik_ipuclari.slice(0, durum.ipucuSeviyesi)
+        : [];
+    return [...sabitAcilanlar, ...oncekiCanliIpuclari];
+  }
 
   function handleCevapKontrol(event?: FormEvent) {
     event?.preventDefault();
@@ -237,10 +277,124 @@ export function MatematikAkisi({
       });
     }
     dispatch({ tip: "CEVAP_SONUCU", sonuc, cevapTuru: aktifSoru.cevap_turu });
+
+    if (sonuc === "dogru") {
+      canliDurumuSifirla(true);
+      return;
+    }
+
+    if (sonuc === "yanlis") {
+      const yeniYanlis = durum.yanlisSayisi + 1;
+      if (yeniYanlis >= MAKS_YANLIS_DENEME) {
+        canliDurumuSifirla(false);
+        setAdimaAnlatAcik(false);
+        return;
+      }
+
+      if (canliAiDestekli) {
+        canliAbortRef.current?.abort();
+        const controller = new AbortController();
+        canliAbortRef.current = controller;
+
+        setBalonMesaj(null);
+        setBalonAltMesaj(null);
+        setBalonYukleniyor(true);
+
+        const oncekiIpuclari = oncekiIpuclariniTopla();
+        const girilenCevap = girdi.trim();
+
+        void canliIpucuIste({
+          soru: aktifSoru,
+          cocugunCevabi: girilenCevap,
+          oncekiIpuclari,
+          signal: controller.signal,
+        }).then((yanit) => {
+          if (controller.signal.aborted) return;
+          setBalonYukleniyor(false);
+          if (yanit) {
+            setBalonMesaj(yanit);
+            setBalonAltMesaj(null);
+            setOncekiCanliIpuclari((onceki) => [...onceki, yanit]);
+          }
+        });
+      }
+    }
+  }
+
+  async function handleAdimaAnlatGonder(anlatim: string) {
+    if (!aktifSoru || !canliAiDestekli || kilitli) return;
+
+    canliAbortRef.current?.abort();
+    const controller = new AbortController();
+    canliAbortRef.current = controller;
+
+    setBalonMesaj(null);
+    setBalonAltMesaj(null);
+    setBalonYukleniyor(true);
+
+    const oncekiIpuclari = oncekiIpuclariniTopla();
+    const yanit = await canliIpucuIste({
+      soru: aktifSoru,
+      cocugunAnlattigi: anlatim,
+      oncekiIpuclari,
+      signal: controller.signal,
+    });
+
+    if (controller.signal.aborted) return;
+    setBalonYukleniyor(false);
+
+    if (yanit) {
+      setBalonMesaj(yanit);
+      setBalonAltMesaj(null);
+      setOncekiCanliIpuclari((onceki) => [...onceki, yanit]);
+      if (sesliOkumaVar) {
+        sesliOku(yanit);
+      }
+    }
+  }
+
+  async function handleDefterDosyaSec(dosya: File) {
+    if (!aktifSoru || !canliAiDestekli || kilitli) return;
+
+    canliAbortRef.current?.abort();
+    const controller = new AbortController();
+    canliAbortRef.current = controller;
+
+    setBalonMesaj(null);
+    setBalonAltMesaj(null);
+    setBalonYukleniyor(true);
+
+    const sonuc = await defterKontrolIste({
+      soru: aktifSoru,
+      dosya,
+      signal: controller.signal,
+    });
+
+    if (controller.signal.aborted) return;
+    setBalonYukleniyor(false);
+
+    if (!sonuc.tamam) {
+      setBalonMesaj(sonuc.mesaj);
+      setBalonAltMesaj(null);
+      return;
+    }
+
+    const { yanit } = sonuc;
+    if (yanit.durum === "okunamadi") {
+      setBalonMesaj(DEFTER_OKUNAMADI_MESAJ);
+      setBalonAltMesaj(null);
+    } else if (yanit.durum === "hata_bulundu") {
+      setBalonMesaj(`Şu adıma bir daha bak: ${yanit.adim_aciklamasi}`);
+      setBalonAltMesaj(yanit.sokratik_soru);
+    } else {
+      setBalonMesaj(yanit.tesvik);
+      setBalonAltMesaj(yanit.sokratik_soru);
+    }
   }
 
   function handleKendinIsaretle() {
     if (!aktifSoru || durum.asama !== "kart") return;
+    canliDurumuSifirla(true);
     olayBildir({
       tip: "kendin_isaretledi",
       soru_id: aktifSoru.id,
@@ -275,6 +429,7 @@ export function MatematikAkisi({
 
   function handleMolaIste() {
     sesliOkumayiDurdur();
+    canliDurumuSifirla(false);
     setMolaSayacAnahtari((n) => n + 1);
     olayBildir({ tip: "mola_basladi", zaman: Date.now() });
     dispatch({ tip: "MOLA_ISTE" });
@@ -282,6 +437,7 @@ export function MatematikAkisi({
 
   function handleSonrakiKart() {
     sesliOkumayiDurdur();
+    canliDurumuSifirla(true);
     const sonSoruMu = durum.soruIndeks >= durum.toplamSoru - 1;
     const mevcutGrupBoyutu = durum.grupBoyutlari[durum.grupIndeks] ?? 3;
     const grupBittiMi = durum.grupIciIndeks >= mevcutGrupBoyutu - 1;
@@ -593,7 +749,10 @@ export function MatematikAkisi({
         >
           <Card className="w-full">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Chip renk="mavi">{`Soru ${aktifSoru.no} · Matematik`}</Chip>
+              <div className="flex flex-wrap items-center gap-3">
+                <Chip renk="mavi">{`Soru ${aktifSoru.no} · Matematik`}</Chip>
+                <OdevSayfasi />
+              </div>
               {cokluMikroAdim ? (
                 <span className="font-arayuz text-[16px] font-bold text-metin-ikincil">
                   {`Küçük adım ${durum.mikroAdimIndeks + 1} / ${aktifSoru.mikro_adimlar.length}`}
@@ -763,6 +922,45 @@ export function MatematikAkisi({
                       </Button>
                     ) : null}
                   </div>
+                ) : null}
+
+                <AdimBalonu
+                  mesaj={balonMesaj}
+                  altMesaj={balonAltMesaj}
+                  yukleniyor={balonYukleniyor}
+                  onSesliOku={sesliOkumaVar ? sesliOku : null}
+                />
+
+                {canliAiDestekli && !kilitli ? (
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
+                    {!adimaAnlatAcik ? (
+                      <AdimaAnlat
+                        acik={false}
+                        onAcikDegis={setAdimaAnlatAcik}
+                        onGonder={handleAdimaAnlatGonder}
+                        yukleniyor={balonYukleniyor}
+                        disabled={kilitli}
+                      />
+                    ) : null}
+
+                    {durum.yanlisSayisi >= 1 ? (
+                      <DefterKamera
+                        onDosyaSec={handleDefterDosyaSec}
+                        yukleniyor={balonYukleniyor}
+                        disabled={kilitli}
+                      />
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {canliAiDestekli && !kilitli && adimaAnlatAcik ? (
+                  <AdimaAnlat
+                    acik={true}
+                    onAcikDegis={setAdimaAnlatAcik}
+                    onGonder={handleAdimaAnlatGonder}
+                    yukleniyor={balonYukleniyor}
+                    disabled={kilitli}
+                  />
                 ) : null}
 
                 {kartSayaci.sureBitti ? (
