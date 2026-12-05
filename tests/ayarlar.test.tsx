@@ -199,7 +199,7 @@ describe("ProfilDugmesi ve AyarlarPaneli", () => {
     ).toBeTruthy();
   });
 
-  it("Dinle düğmesi 'Dinle' ve 'Dinleniyor…' durumlarında aynı sabit genişlik sınıfına sahiptir", () => {
+  it("Dinle düğmesi 'Dinle' ve 'Dinleniyor…' durumlarında aynı sabit genişlik sınıfına ve whitespace-nowrap'a sahiptir", () => {
     mockOkunanMetin = null;
     const { rerender } = render(
       <AyarlarPaneli acik onKapat={vi.fn()} kapsam="cocuk" />,
@@ -207,7 +207,9 @@ describe("ProfilDugmesi ve AyarlarPaneli", () => {
 
     const dinleDugmesi = screen.getByRole("button", { name: "Dinle" });
     expect(dinleDugmesi.getAttribute("aria-pressed")).toBe("false");
-    expect(dinleDugmesi.className).toContain("w-[168px]");
+    expect(dinleDugmesi.className).toContain("w-[132px]");
+    expect(dinleDugmesi.className).not.toContain("w-[168px]");
+    expect(dinleDugmesi.className).toContain("whitespace-nowrap");
     expect(dinleDugmesi.className).toContain("justify-center");
     const baslangicSinifi = dinleDugmesi.className;
 
@@ -219,6 +221,37 @@ describe("ProfilDugmesi ve AyarlarPaneli", () => {
     });
     expect(dinleniyorDugmesi.getAttribute("aria-pressed")).toBe("true");
     expect(dinleniyorDugmesi.className).toBe(baslangicSinifi);
+  });
+
+  it("ses satırı tek satırdır (flex-nowrap), radiogroup ile Dinle aynı kapsayıcının doğrudan çocuklarıdır ve Dinle sağdadır; eski flex-col düzeni yoktur", () => {
+    render(<AyarlarPaneli acik onKapat={vi.fn()} kapsam="cocuk" />);
+
+    const radiogroup = screen.getByRole("radiogroup", { name: "Adım'ın sesi" });
+    const dinleDugmesi = screen.getByRole("button", { name: "Dinle" });
+    const kapsayici = radiogroup.parentElement;
+
+    expect(kapsayici).not.toBeNull();
+    expect(dinleDugmesi.parentElement).toBe(kapsayici);
+    expect(kapsayici?.className).toContain("flex-nowrap");
+    expect(kapsayici?.className).not.toContain("flex-col");
+    expect(radiogroup.className).toContain("flex-nowrap");
+    expect(radiogroup.className).not.toContain("flex-wrap");
+
+    const cocuklar = Array.from(kapsayici?.children ?? []);
+    expect(cocuklar).toEqual([radiogroup, dinleDugmesi]);
+    expect(cocuklar.indexOf(dinleDugmesi)).toBeGreaterThan(
+      cocuklar.indexOf(radiogroup),
+    );
+  });
+
+  it("sesHazir false olduğunda Dinle düğmesi render edilmez, ses satırı tek satır kapsayıcısını korur", () => {
+    mockSesHazir = false;
+    render(<AyarlarPaneli acik onKapat={vi.fn()} kapsam="cocuk" />);
+
+    const radiogroup = screen.getByRole("radiogroup", { name: "Adım'ın sesi" });
+    expect(screen.queryByRole("button", { name: "Dinle" })).toBeNull();
+    expect(radiogroup.parentElement?.className).toContain("flex-nowrap");
+    expect(radiogroup.parentElement?.className).not.toContain("flex-col");
   });
 
   it("avatar seçimi ve ad girişi localStorage'a yazılır; /cocuk başlığı adı gösterir, boşken eski başlık", () => {
