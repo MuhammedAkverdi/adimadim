@@ -450,13 +450,14 @@ export function SoruKarti({
                 placeholder="Yaz"
                 disabled={bitti || defterYukleniyor}
                 maxLength={200}
-                className="h-[52px] w-full max-w-[420px] text-[22px] sm:h-[64px] sm:text-[28px] [@media(max-height:760px)]:h-[52px] [@media(max-height:760px)]:text-[22px]"
+                className="!h-[76px] w-full max-w-[420px] !text-[28px] [@media(max-height:700px)]:!h-[60px] [@media(max-height:700px)]:!text-[22px]"
               />
               <Button
                 type="submit"
+                boyut="kisa-ekran"
                 ikon="/ikon/onay.svg"
                 disabled={bitti || defterYukleniyor}
-                className="max-w-full min-h-[50px] text-[19px] sm:min-h-[60px] sm:text-[23px] [@media(max-height:760px)]:min-h-[50px] [@media(max-height:760px)]:text-[20px]"
+                className="max-w-full"
               >
                 Kontrol et
               </Button>
@@ -506,13 +507,14 @@ export function SoruKarti({
               inputMode={soru.cevap_turu === "sayi" ? "numeric" : "text"}
               placeholder="Yaz"
               disabled={bitti}
-              className="h-[52px] w-full max-w-[420px] text-[22px] sm:h-[64px] sm:text-[28px] [@media(max-height:760px)]:h-[52px] [@media(max-height:760px)]:text-[22px]"
+              className="!h-[76px] w-full max-w-[420px] !text-[28px] [@media(max-height:700px)]:!h-[60px] [@media(max-height:700px)]:!text-[22px]"
             />
             <Button
               type="submit"
+              boyut="kisa-ekran"
               ikon="/ikon/onay.svg"
               disabled={bitti}
-              className="max-w-full min-h-[50px] text-[19px] sm:min-h-[60px] sm:text-[23px] [@media(max-height:760px)]:min-h-[50px] [@media(max-height:760px)]:text-[20px]"
+              className="max-w-full"
             >
               Kontrol et
             </Button>
