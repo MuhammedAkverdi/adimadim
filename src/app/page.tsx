@@ -45,13 +45,13 @@ export default function AnaSayfa() {
         >
           <Link
             href="/fiyatlar"
-            className="rounded-[18px] px-4 py-2 font-arayuz text-[16px] font-extrabold text-metin-ana hover:bg-sari-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+            className="inline-flex min-h-[44px] items-center rounded-[18px] px-4 py-2font-arayuz text-[16px] font-extrabold text-metin-ana hover:bg-sari-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
           >
             Fiyatlar
           </Link>
           <Link
             href="/veli"
-            className="rounded-[18px] bg-yesil-acik px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+            className="inline-flex min-h-[44px] items-center rounded-[18px] bg-yesil-acik px-4 py-2font-arayuz text-[16px] font-extrabold text-yesil-koyu focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
           >
             Veli paneli
           </Link>

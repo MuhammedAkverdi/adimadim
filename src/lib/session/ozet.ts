@@ -74,6 +74,11 @@ export function oturumSayilari(oturum: Oturum, odev?: Odev): OturumSayilari {
   };
 }
 
+/** `oturum_bitti` olayı olmayan oturum yarım kalmıştır. */
+export function yarimMi(oturum: Oturum): boolean {
+  return !oturum.olaylar.some((o) => o.tip === "oturum_bitti");
+}
+
 /**
  * Kutlama ekranı için çocuğa dönük cümle. `oturumlar` en yeni başta gelir.
  * Bugün başlayıp tamamlanmış oturum yoksa `null`.
@@ -119,10 +124,14 @@ export function ozetCikar(
     new Date(simdi).toDateString() === new Date(oturum.baslangic).toDateString();
   const bas = bugunMu ? "Bugün" : "Bu çalışmada";
 
+  // Ödevin tamamı görülmediyse toplam sayı "üzerinde çalışıldı" diye yazılmaz.
+  const gorulen = oturumSayilari(oturum).soru;
   const cozum =
     s.kendiBasina > 0
       ? `${bas} ${s.soru} sorudan ${sayiyaEk(s.kendiBasina)} kendi başına çözdü.`
-      : `${bas} ${s.soru} soru üzerinde çalıştı.`;
+      : gorulen < s.soru
+        ? `${bas} ${s.soru} sorudan ${gorulen} tanesi üzerinde çalıştı.`
+        : `${bas} ${s.soru} soru üzerinde çalıştı.`;
   const ipucu = s.enCokIpucu
     ? `En çok ipucu istediği soru: ${s.enCokIpucu.soruNo}. soru (${s.enCokIpucu.adet} ipucu).`
     : "Hiç ipucu istemedi.";

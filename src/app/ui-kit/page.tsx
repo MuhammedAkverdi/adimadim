@@ -1,5 +1,6 @@
 "use client";
 
+import { notFound } from "next/navigation";
 import { useState } from "react";
 import {
   AnswerBox,
@@ -40,6 +41,9 @@ const RENK_TOKENLARI = [
 export default function UiKitPage() {
   const [cevap, setCevap] = useState("23");
   const [odulSayaci, setOdulSayaci] = useState(0);
+
+  // Tasarım vitrini yalnız geliştirme içindir.
+  if (process.env.NODE_ENV === "production") notFound();
 
   return (
     <div className="min-h-screen bg-zemin pb-20 text-metin-ana">

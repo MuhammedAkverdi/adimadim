@@ -1,9 +1,12 @@
-import { oturumOlayiSemasi, oturumSemasi } from "@/lib/schema";
-import type { Ders, Oturum, OturumOlayi } from "@/lib/types";
+import { odevSemasi, oturumOlayiSemasi, oturumSemasi } from "@/lib/schema";
+import type { Ders, Odev, Oturum, OturumOlayi } from "@/lib/types";
 
 export const AKTIF_OTURUM_ANAHTARI = "adimadim.oturum.aktif";
 export const OTURUMLAR_ANAHTARI = "adimadim.oturumlar";
 export const EN_FAZLA_OTURUM = 30;
+const AKTIF_ODEV_ANAHTARI = "adimadim.odev.aktif";
+/** Oturum kimliği → ödev başlığı. Oturum kaydının şekli değişmesin diye ayrı tutulur. */
+const ODEV_BASLIKLARI_ANAHTARI = "adimadim.oturum.basliklar";
 
 /** Yalnız localStorage yazılamadığında dolar; `null` "silindi" demektir. */
 const bellek = new Map<string, string | null>();
@@ -60,6 +63,36 @@ function arsivle(oturum: Oturum): void {
   hamYaz(OTURUMLAR_ANAHTARI, JSON.stringify(liste));
 }
 
+function aktifOdev(): Odev | null {
+  const sonuc = odevSemasi.safeParse(jsonOku(AKTIF_ODEV_ANAHTARI));
+  return sonuc.success ? sonuc.data : null;
+}
+
+function basliklariOku(): Record<string, unknown> {
+  const veri = jsonOku(ODEV_BASLIKLARI_ANAHTARI);
+  return veri && typeof veri === "object" && !Array.isArray(veri)
+    ? (veri as Record<string, unknown>)
+    : {};
+}
+
+function basligiKaydet(oturum: Oturum): void {
+  const odev = aktifOdev();
+  if (!odev || odev.ders !== oturum.ders) return;
+  const kayitlar = [...Object.entries(basliklariOku()), [oturum.id, odev.baslik]];
+  // Geçmiş + aktif oturumdan fazlası tutulmaz.
+  hamYaz(
+    ODEV_BASLIKLARI_ANAHTARI,
+    JSON.stringify(Object.fromEntries(kayitlar.slice(-(EN_FAZLA_OTURUM + 1)))),
+  );
+}
+
+/** Oturumun ödevi hâlâ aktif ödevse (başlık + ders) onu döndürür; emin değilse `undefined`. */
+export function oturumunOdevi(oturum: Oturum): Odev | undefined {
+  const odev = aktifOdev();
+  if (!odev || odev.ders !== oturum.ders) return undefined;
+  return basliklariOku()[oturum.id] === odev.baslik ? odev : undefined;
+}
+
 /**
  * Yeni aktif oturum açar. Yarım kalmış ve içinde gerçek bir çalışma
  * (yalnız `kart_basladi` değil) olan oturum kaybolmaması için geçmişe taşınır.
@@ -75,6 +108,7 @@ export function oturumBaslat(ders: Ders, simdi: number): Oturum {
     olaylar: [],
   };
   hamYaz(AKTIF_OTURUM_ANAHTARI, JSON.stringify(oturum));
+  basligiKaydet(oturum);
   return oturum;
 }
 

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
-import { Card, Chip, TopBar } from "@/components/ui";
-import { aktifOturum, oturumlariOku } from "@/lib/session/oturum";
-import { oturumSayilari, ozetCikar } from "@/lib/session/ozet";
+import { useSyncExternalStore } from "react";
+import { Card, Chip, OdakToggle, TopBar } from "@/components/ui";
+import { aktifOturum, oturumlariOku, oturumunOdevi } from "@/lib/session/oturum";
+import { oturumSayilari, ozetCikar, yarimMi } from "@/lib/session/ozet";
+import type { Odev, Oturum } from "@/lib/types";
 
 const GOSTERILEN = 7;
 const DERS_ADI = { matematik: "Matematik", turkce: "Türkçe" } as const;
@@ -21,7 +22,14 @@ function tarihYaz(zaman: number): string {
   }).format(tarih);
 }
 
-function oturumlariTopla() {
+interface Veri {
+  kayitlar: { oturum: Oturum; yarim: boolean; odev?: Odev }[];
+  /** Bugünün başlangıcı. */
+  simdi: number;
+}
+
+/** Dize döner: veri değişmedikçe `useSyncExternalStore` için aynı değer kalır. */
+function veriAnlik(): string {
   const gecmis = oturumlariOku();
   const aktif = aktifOturum();
   // Yarım kalan çalışma da gösterilir (henüz hiçbir şey yapılmadıysa gösterilmez).
@@ -29,15 +37,32 @@ function oturumlariTopla() {
     aktif && aktif.olaylar.length > 0 && !gecmis.some((o) => o.id === aktif.id)
       ? [aktif, ...gecmis]
       : gecmis;
-  return {
-    oturumlar: [...hepsi].sort((a, b) => b.baslangic - a.baslangic).slice(0, GOSTERILEN),
-    simdi: Date.now(),
+  const veri: Veri = {
+    kayitlar: [...hepsi]
+      .sort((a, b) => b.baslangic - a.baslangic)
+      .slice(0, GOSTERILEN)
+      .map((oturum) => {
+        const yarim = yarimMi(oturum);
+        return { oturum, yarim, odev: yarim ? oturumunOdevi(oturum) : undefined };
+      }),
+    simdi: new Date().setHours(0, 0, 0, 0),
+  };
+  return JSON.stringify(veri);
+}
+
+function veriyeAboneOl(degisti: () => void): () => void {
+  window.addEventListener("storage", degisti);
+  window.addEventListener("focus", degisti);
+  document.addEventListener("visibilitychange", degisti);
+  return () => {
+    window.removeEventListener("storage", degisti);
+    window.removeEventListener("focus", degisti);
+    document.removeEventListener("visibilitychange", degisti);
   };
 }
 
-function OzetIcerik() {
-  const [{ oturumlar, simdi }] = useState(oturumlariTopla);
-  const son = oturumlar[0];
+function OzetIcerik({ veri: { kayitlar, simdi } }: { veri: Veri }) {
+  const son = kayitlar[0];
 
   if (!son) {
     return (
@@ -55,10 +80,11 @@ function OzetIcerik() {
       <Card>
         <div className="mb-6 flex flex-wrap items-center gap-4">
           <h2 className="font-baslik text-[30px] font-extrabold">Son çalışma</h2>
-          <Chip renk="mavi">{`${DERS_ADI[son.ders]} · ${tarihYaz(son.baslangic)}`}</Chip>
+          <Chip renk="mavi">{`${DERS_ADI[son.oturum.ders]} · ${tarihYaz(son.oturum.baslangic)}`}</Chip>
+          {son.yarim ? <Chip renk="sari">Yarım kaldı</Chip> : null}
         </div>
         <ul aria-label="Son çalışma özeti" className="flex flex-col gap-4">
-          {ozetCikar(son, undefined, simdi).map((satir, i) => (
+          {ozetCikar(son.oturum, son.odev, simdi).map((satir, i) => (
             <li key={satir} className={`rounded-[20px] px-5 py-4 text-[20px] font-extrabold ${SATIR_RENGI[i]}`}>
               {satir}
             </li>
@@ -69,8 +95,8 @@ function OzetIcerik() {
       <Card>
         <h2 className="mb-4 font-baslik text-[26px] font-extrabold">Son çalışmalar</h2>
         <ul aria-label="Son çalışmalar" className="flex flex-col">
-          {oturumlar.map((oturum) => {
-            const sayilar = oturumSayilari(oturum);
+          {kayitlar.map(({ oturum, yarim, odev }) => {
+            const sayilar = oturumSayilari(oturum, odev);
             return (
               <li
                 key={oturum.id}
@@ -78,7 +104,7 @@ function OzetIcerik() {
               >
                 <span>{tarihYaz(oturum.baslangic)}</span>
                 <span>{DERS_ADI[oturum.ders]}</span>
-                <span>{`${sayilar.dogru} / ${sayilar.soru} doğru`}</span>
+                <span>{`${sayilar.dogru} / ${sayilar.soru} doğru${yarim ? " · yarım kaldı" : ""}`}</span>
               </li>
             );
           })}
@@ -92,21 +118,28 @@ function OzetIcerik() {
   );
 }
 
-function aboneYok(): () => void {
-  return () => {};
-}
-
 export default function OzetSayfasi() {
-  const tarayicida = useSyncExternalStore(aboneYok, () => true, () => false);
+  // Sunucuda `null`: depo yalnız tarayıcıda okunur.
+  const anlik = useSyncExternalStore(veriyeAboneOl, veriAnlik, () => null);
 
   return (
     <>
       <TopBar>
-        <Chip renk="yesil">Veli paneli</Chip>
+        <Link
+          href="/veli"
+          className="inline-flex min-h-[44px] items-center rounded-[18px] bg-yesil-acik px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+        >
+          Veli paneli
+        </Link>
+        <OdakToggle />
       </TopBar>
       <main className="mx-auto flex w-full max-w-[800px] flex-col gap-8 px-6 py-8">
         <h1 className="font-baslik text-[44px] font-extrabold">Çalışma özeti</h1>
-        {tarayicida ? <OzetIcerik /> : <p className="text-[20px] font-bold">Hazırlanıyor…</p>}
+        {anlik !== null ? (
+          <OzetIcerik veri={JSON.parse(anlik) as Veri} />
+        ) : (
+          <p className="text-[20px] font-bold">Hazırlanıyor…</p>
+        )}
       </main>
     </>
   );
