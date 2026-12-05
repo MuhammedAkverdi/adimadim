@@ -294,7 +294,7 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
         </main>
       ) : asama.ad === "soru" ? (
         <>
-          <div className="mx-auto flex w-full max-w-[820px] shrink-0 items-center px-3 pt-0.5 pb-0.5 sm:px-6 sm:pt-1 sm:pb-1">
+          <div className="mx-auto flex w-full max-w-[960px] shrink-0 items-center px-3 pt-0.5 pb-0.5 sm:px-6 sm:pt-1 sm:pb-1">
             <KartGezinme
               geriMumkun={asama.sira > 0 || Boolean(odev.metin)}
               ileriMumkun={asama.sira < odev.sorular.length - 1}
@@ -320,7 +320,7 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
               }
             />
           </div>
-          <main className="mx-auto flex min-h-0 w-full max-w-[820px] flex-1 flex-col items-center px-3 pt-1 pb-2 sm:px-6 sm:pt-1.5 sm:pb-3">
+          <main className="mx-auto flex min-h-0 w-full max-w-[960px] flex-1 flex-col items-center px-3 pt-1 pb-2 sm:px-6 sm:pt-1.5 sm:pb-3">
             <div className="flex min-h-0 w-full flex-1 flex-col pb-1.5 sm:pb-2">
               <SoruKarti
                 key={`${asama.sira}:${odev.sorular[asama.sira].id}`}

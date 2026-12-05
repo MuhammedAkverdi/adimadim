@@ -16,15 +16,31 @@ export function kaydirmaHedefiHesapla(
   bosluk = TAS_BOSLUK_PX,
   gorunurSayi = GORUNUR_TAS_SAYISI,
 ): number {
-  if (toplam <= gorunurSayi) return 0;
-  const guvenliSimdiki = Math.min(Math.max(Math.floor(simdiki), 1), toplam);
-  const yari = Math.floor(gorunurSayi / 2);
-  const maxBaslangic = toplam - gorunurSayi;
-  const baslangicIndeks = Math.min(
-    Math.max(guvenliSimdiki - 1 - yari, 0),
-    maxBaslangic,
-  );
-  return baslangicIndeks * (tasGenislik + bosluk);
+  if (
+    !Number.isFinite(toplam) ||
+    !Number.isFinite(gorunurSayi) ||
+    toplam <= gorunurSayi ||
+    gorunurSayi <= 0
+  ) {
+    return 0;
+  }
+  const guvenliToplam = Math.floor(toplam);
+  const guvenliGorunur = Math.floor(gorunurSayi);
+  if (guvenliToplam <= guvenliGorunur) return 0;
+
+  const hamSimdiki = Number.isNaN(simdiki) ? 1 : Math.floor(simdiki);
+  const guvenliSimdiki = Math.min(Math.max(hamSimdiki, 1), guvenliToplam);
+  const indeks = guvenliSimdiki - 1;
+
+  const icerikGenislik =
+    guvenliToplam * tasGenislik + (guvenliToplam - 1) * bosluk;
+  const pencereGenislik =
+    guvenliGorunur * tasGenislik + (guvenliGorunur - 1) * bosluk;
+  const maksKaydirma = Math.max(0, icerikGenislik - pencereGenislik);
+
+  const tasMerkezi = indeks * (tasGenislik + bosluk) + tasGenislik / 2;
+  const hedef = tasMerkezi - pencereGenislik / 2;
+  return Math.min(Math.max(hedef, 0), maksKaydirma);
 }
 
 export interface StepTrackProps {
@@ -61,6 +77,7 @@ export function StepTrack({
   const kaydirmali = guvenliToplam > GORUNUR_TAS_SAYISI;
 
   const pencereRef = useRef<HTMLDivElement>(null);
+  const ilkRenderRef = useRef(true);
   const odakModu = useOdak();
   const azaltilmisHareket = useReducedMotion();
   const animasyonsuz = odakModu || Boolean(azaltilmisHareket);
@@ -75,20 +92,35 @@ export function StepTrack({
       const aktifTas = pencere.querySelector<HTMLElement>(
         '[aria-current="step"]',
       );
-      if (aktifTas && aktifTas.offsetWidth > 0) {
+      if (aktifTas) {
         const maksKaydirma = Math.max(
           0,
           pencere.scrollWidth - pencere.clientWidth,
         );
-        const ortali =
-          aktifTas.offsetLeft +
-          aktifTas.offsetWidth / 2 -
-          pencere.clientWidth / 2;
-        hedef = Math.min(Math.max(ortali, 0), maksKaydirma);
+        const pencereRect = pencere.getBoundingClientRect();
+        const tasRect = aktifTas.getBoundingClientRect();
+        let tasMerkezi: number | null = null;
+        if (tasRect.width > 0 && pencereRect.width > 0) {
+          const tasSol = tasRect.left - pencereRect.left + pencere.scrollLeft;
+          tasMerkezi = tasSol + tasRect.width / 2;
+        } else if (aktifTas.offsetWidth > 0) {
+          const tasSol =
+            aktifTas.offsetParent === pencere
+              ? aktifTas.offsetLeft
+              : aktifTas.offsetLeft - pencere.offsetLeft;
+          tasMerkezi = tasSol + aktifTas.offsetWidth / 2;
+        }
+        if (tasMerkezi !== null) {
+          const ortali = tasMerkezi - pencere.clientWidth / 2;
+          hedef = Math.min(Math.max(ortali, 0), maksKaydirma);
+        }
       }
     }
 
-    const behavior: ScrollBehavior = animasyonsuz ? "auto" : "smooth";
+    const ilkRender = ilkRenderRef.current;
+    ilkRenderRef.current = false;
+    const behavior: ScrollBehavior =
+      ilkRender || animasyonsuz ? "auto" : "smooth";
     if (typeof pencere.scrollTo === "function") {
       pencere.scrollTo({ left: hedef, behavior });
     } else {
@@ -151,7 +183,7 @@ export function StepTrack({
           data-testid="step-track-pencere"
           data-gorunur-tas={String(GORUNUR_TAS_SAYISI)}
           onWheel={handleWheel}
-          className="w-[304px] max-w-full overflow-x-auto px-2 py-1.5 [mask-image:linear-gradient(to_right,transparent,black_8px,black_calc(100%-8px),transparent)] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:w-[372px]"
+          className="relative w-[304px] shrink-0 overflow-x-auto px-2 py-1.5 [mask-image:linear-gradient(to_right,transparent,black_8px,black_calc(100%-8px),transparent)] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:w-[372px]"
         >
           <div
             role="list"
