@@ -39,25 +39,7 @@ export default function TanitimSayfasi() {
       <DekorLekeler />
 
       <TopBar>
-        <nav
-          aria-label="Ana gezinti"
-          className="flex flex-wrap items-center gap-3"
-        >
-          <Link
-            href="/fiyatlar"
-            className="inline-flex min-h-[44px] items-center rounded-[18px] px-4 py-2font-arayuz text-[16px] font-extrabold text-metin-ana hover:bg-sari-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
-          >
-            Fiyatlar
-          </Link>
-          <Link
-            href="/veli"
-            prefetch={false}
-            className="inline-flex min-h-[44px] items-center rounded-[18px] bg-yesil-acik px-4 py-2font-arayuz text-[16px] font-extrabold text-yesil-koyu focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
-          >
-            Veli paneli
-          </Link>
-          <OdakToggle />
-        </nav>
+        <OdakToggle />
       </TopBar>
 
       <main className="mx-auto flex w-full max-w-[1360px] flex-1 flex-col gap-12 px-6 pb-16 pt-6">
