@@ -429,9 +429,12 @@ export function SoruKarti({
     >
       <Card
         data-testid="soru-karti"
-        className="flex max-h-full min-h-0 w-full min-w-0 shrink-0 flex-col overflow-y-auto !rounded-[28px] !px-4 !py-3.5 sm:!rounded-[36px] sm:!px-8 sm:!py-5 [@media(max-height:800px)]:!py-3.5 [@media(max-height:700px)]:!py-3"
+        className="flex max-h-full min-h-0 w-full min-w-0 shrink-0 flex-col overflow-x-hidden overflow-y-auto !rounded-[28px] !px-4 !py-3.5 sm:!rounded-[36px] sm:!px-8 sm:!py-5 [@media(max-height:800px)]:!py-3.5 [@media(max-height:700px)]:!py-3"
       >
-        <TasmaSolmasi uzunSoru={uzunSoru} sifirlamaAnahtari={soru.id}>
+        <TasmaSolmasi
+          uzunSoru={uzunSoru}
+          sifirlamaAnahtari={`${soru.id}-${odakModu ? "odak" : "normal"}`}
+        >
           {odakModu ? (
             !bitti ? (
               <p

@@ -82,12 +82,19 @@ export function OkumaPaneli({
               }
               className={
                 okunan === aktifCumle.metin.trim()
-                  ? "inline-flex min-h-[56px] min-w-[56px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-yesil px-3.5 font-arayuz text-[14px] font-extrabold text-metin-ters focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                  ? "inline-flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full bg-yesil font-arayuz text-[14px] font-extrabold text-metin-ters focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 sm:h-auto sm:w-auto sm:min-h-[56px] sm:min-w-[56px] sm:px-3.5"
                   : "inline-flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full bg-yesil-acik focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
               }
             >
               {okunan === aktifCumle.metin.trim() ? (
-                "Dinleniyor…"
+                <>
+                  <span
+                    aria-hidden="true"
+                    data-testid="dinleme-durdur-ikon"
+                    className="block h-4 w-4 rounded-[3px] bg-current sm:hidden"
+                  />
+                  <span className="hidden sm:inline">Dinleniyor…</span>
+                </>
               ) : (
                 <Image
                   src="/ikon/hoparlor.svg"
@@ -182,12 +189,19 @@ export function OkumaPaneli({
                   }
                   className={
                     okunan === cumle.metin.trim()
-                      ? "inline-flex min-h-[48px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-yesil px-3.5 font-arayuz text-[14px] font-extrabold text-metin-ters focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                      ? "inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-yesil font-arayuz text-[14px] font-extrabold text-metin-ters focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 sm:h-auto sm:w-auto sm:min-h-[48px] sm:px-3.5"
                       : "inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-yesil-acik focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
                   }
                 >
                   {okunan === cumle.metin.trim() ? (
-                    "Dinleniyor…"
+                    <>
+                      <span
+                        aria-hidden="true"
+                        data-testid="dinleme-durdur-ikon"
+                        className="block h-3.5 w-3.5 rounded-[3px] bg-current sm:hidden"
+                      />
+                      <span className="hidden sm:inline">Dinleniyor…</span>
+                    </>
                   ) : (
                     <Image src="/ikon/hoparlor.svg" alt="" width={24} height={24} unoptimized />
                   )}

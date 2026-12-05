@@ -912,7 +912,7 @@ export function MatematikAkisi({
           )}
         </div>
 
-        <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col items-center justify-center gap-8 overflow-y-auto px-6 py-6 md:flex-row">
+        <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col items-center justify-center-safe gap-8 overflow-y-auto px-6 py-6 md:flex-row">
           <motion.div
             key={`mola-${molaSayacAnahtari}`}
             initial={gecisBaslangic}
@@ -1302,11 +1302,11 @@ export function MatematikAkisi({
         >
           <Card
             data-testid="soru-karti"
-            className="flex max-h-full min-h-0 w-full min-w-0 flex-col overflow-y-auto !rounded-[28px] !px-4 !py-3.5 sm:!rounded-[36px] sm:!px-8 sm:!py-5 [@media(max-height:800px)]:!py-3.5 [@media(max-height:700px)]:!py-3"
+            className="flex max-h-full min-h-0 w-full min-w-0 flex-col overflow-x-hidden overflow-y-auto !rounded-[28px] !px-4 !py-3.5 sm:!rounded-[36px] sm:!px-8 sm:!py-5 [@media(max-height:800px)]:!py-3.5 [@media(max-height:700px)]:!py-3"
           >
             <TasmaSolmasi
               uzunSoru={uzunSoru}
-              sifirlamaAnahtari={`${aktifSoru.id}-${durum.asama}`}
+              sifirlamaAnahtari={`${aktifSoru.id}-${durum.asama}-${odakModu ? "odak" : "normal"}`}
             >
               {odakModu ? (
                 durum.asama === "kart" ? (
@@ -1364,7 +1364,7 @@ export function MatematikAkisi({
                           disabled
                           aria-pressed={secili}
                           className={[
-                            "flex min-h-[52px] cursor-pointer items-center gap-3 rounded-[20px] border-[3px] px-3.5 py-2 text-left font-arayuz text-[18px] font-extrabold text-metin-ana transition-colors duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[64px] sm:gap-4 sm:rounded-[24px] sm:px-5 sm:py-2.5 sm:text-[22px] [@media(max-height:800px)]:min-h-[48px] [@media(max-height:800px)]:py-2",
+                            "flex min-h-[52px] min-w-0 cursor-pointer items-center gap-3 rounded-[20px] border-[3px] px-3.5 py-2 text-left font-arayuz text-[18px] font-extrabold text-metin-ana transition-colors duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[64px] sm:gap-4 sm:rounded-[24px] sm:px-5 sm:py-2.5 sm:text-[22px] [@media(max-height:800px)]:min-h-[48px] [@media(max-height:800px)]:py-2",
                             secili
                               ? "border-yesil bg-yesil-acik"
                               : "border-cizgi bg-kart hover:bg-zemin",
@@ -1373,7 +1373,7 @@ export function MatematikAkisi({
                           <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lila font-baslik text-[18px] font-extrabold text-metin-ters sm:h-11 sm:w-11 sm:text-[22px] [@media(max-height:800px)]:h-8 [@media(max-height:800px)]:w-8 [@media(max-height:800px)]:text-[18px]">
                             {secenek.harf}
                           </span>
-                          <span className="font-okuma text-[18px] sm:text-[22px] [@media(max-height:800px)]:text-[18px]">
+                          <span className="min-w-0 break-words font-okuma text-[18px] sm:text-[22px] [@media(max-height:800px)]:text-[18px]">
                             {secenek.metin}
                           </span>
                         </button>
@@ -1521,7 +1521,7 @@ export function MatematikAkisi({
                               setGirdi(secenek.harf);
                             }}
                             className={[
-                              "flex min-h-[52px] cursor-pointer items-center gap-3 rounded-[20px] border-[3px] px-3.5 py-2 text-left font-arayuz text-[18px] font-extrabold text-metin-ana transition-colors duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[64px] sm:gap-4 sm:rounded-[24px] sm:px-5 sm:py-2.5 sm:text-[22px] [@media(max-height:800px)]:min-h-[48px] [@media(max-height:800px)]:py-2",
+                              "flex min-h-[52px] min-w-0 cursor-pointer items-center gap-3 rounded-[20px] border-[3px] px-3.5 py-2 text-left font-arayuz text-[18px] font-extrabold text-metin-ana transition-colors duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[64px] sm:gap-4 sm:rounded-[24px] sm:px-5 sm:py-2.5 sm:text-[22px] [@media(max-height:800px)]:min-h-[48px] [@media(max-height:800px)]:py-2",
                               secili
                                 ? "border-yesil bg-yesil-acik"
                                 : "border-cizgi bg-kart hover:bg-zemin",
@@ -1530,7 +1530,7 @@ export function MatematikAkisi({
                             <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lila font-baslik text-[18px] font-extrabold text-metin-ters sm:h-11 sm:w-11 sm:text-[22px] [@media(max-height:800px)]:h-8 [@media(max-height:800px)]:w-8 [@media(max-height:800px)]:text-[18px]">
                               {secenek.harf}
                             </span>
-                            <span className="font-okuma text-[18px] sm:text-[22px] [@media(max-height:800px)]:text-[18px]">
+                            <span className="min-w-0 break-words font-okuma text-[18px] sm:text-[22px] [@media(max-height:800px)]:text-[18px]">
                               {secenek.metin}
                             </span>
                           </button>
