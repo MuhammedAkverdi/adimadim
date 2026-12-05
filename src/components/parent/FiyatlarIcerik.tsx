@@ -7,7 +7,6 @@ import {
   PLAN_BILGILERI,
   planAboneOl,
   planOku,
-  planYaz,
   type PlanTuru,
 } from "@/lib/plan";
 import { DekorLekeler } from "./DekorLekeler";
@@ -34,14 +33,16 @@ export function FiyatlarIcerik({
   const [onayBekleyenPlan, setOnayBekleyenPlan] = useState<PlanTuru | null>(
     null,
   );
-  const [simulasyonMesaji, setSimulasyonMesaji] = useState<string | null>(null);
+  const [simulasyonDurumu, setSimulasyonDurumu] = useState<{
+    mesaj: string;
+    hedef: string;
+  } | null>(null);
 
   function handlePlanSec(tur: PlanTuru) {
-    setSimulasyonMesaji(null);
+    setSimulasyonDurumu(null);
     if (tur === "ucretsiz") {
-      planYaz("ucretsiz");
       setOnayBekleyenPlan(null);
-      window.location.assign("/veli");
+      window.location.assign("/veli?plan_sec=ucretsiz");
       return;
     }
     setOnayBekleyenPlan(tur);
@@ -49,10 +50,13 @@ export function FiyatlarIcerik({
 
   function handleSimulasyonuOnayla() {
     if (!onayBekleyenPlan) return;
-    planYaz(onayBekleyenPlan);
+    const hedef = `/veli?plan_sec=${onayBekleyenPlan}`;
     setOnayBekleyenPlan(null);
-    setSimulasyonMesaji("Demo: ödeme simüle edildi");
-    window.location.assign("/veli?plan=guncellendi");
+    setSimulasyonDurumu({
+      mesaj: "Demo: ödeme simüle edildi",
+      hedef,
+    });
+    window.location.assign(hedef);
   }
 
   const bekleyenBilgi = onayBekleyenPlan
@@ -100,16 +104,16 @@ export function FiyatlarIcerik({
           <Mascot hal="mutlu" boyut={148} className="shrink-0" />
         </section>
 
-        {simulasyonMesaji ? (
+        {simulasyonDurumu ? (
           <div
             role="status"
             className="flex flex-wrap items-center justify-between gap-4 rounded-[26px] border-2 border-yesil bg-yesil-acik px-6 py-4"
           >
             <p className="font-baslik text-[22px] font-extrabold text-yesil-koyu">
-              {simulasyonMesaji}
+              {simulasyonDurumu.mesaj}
             </p>
             <Link
-              href="/veli?plan=guncellendi"
+              href={simulasyonDurumu.hedef}
               prefetch={false}
               className="inline-flex min-h-[44px] items-center font-arayuz text-[16px] font-extrabold text-yesil-koyu underline"
             >

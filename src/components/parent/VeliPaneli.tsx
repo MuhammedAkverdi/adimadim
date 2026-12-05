@@ -16,7 +16,7 @@ import { ProfilDugmesi } from "@/components/ayarlar";
 import { GirisIkonu } from "@/components/giris/GirisIkonu";
 import { Button, Card, Chip, TopBar } from "@/components/ui";
 import { cocukRotasi, dersEtiketi } from "@/lib/ders";
-import { planOku } from "@/lib/plan";
+import { planOku, planYaz, type PlanTuru } from "@/lib/plan";
 import { parseYanitiSemasi } from "@/lib/schema";
 import { durdur } from "@/lib/ses/istemci";
 import type { Odev, ParseHataKodu } from "@/lib/types";
@@ -48,10 +48,34 @@ const IZINLI_DOSYA_TURLERI: ReadonlySet<string> = new Set([
   "image/webp",
 ]);
 
+const GECERLI_PLAN_TURLERI: ReadonlySet<string> = new Set<PlanTuru>([
+  "ucretsiz",
+  "aile_aylik",
+  "aile_yillik",
+]);
+
+function gecerliPlanTuruMu(deger: string | null): deger is PlanTuru {
+  return deger !== null && GECERLI_PLAN_TURLERI.has(deger);
+}
+
+const planBandiDinleyicileri = new Set<() => void>();
+
+function planBandiDegistiBildir(): void {
+  planBandiDinleyicileri.forEach((cb) => cb());
+}
+
 function planGuncellendiAboneOl(onStoreChange: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
+  planBandiDinleyicileri.add(onStoreChange);
+  if (typeof window === "undefined") {
+    return () => {
+      planBandiDinleyicileri.delete(onStoreChange);
+    };
+  }
   window.addEventListener("popstate", onStoreChange);
-  return () => window.removeEventListener("popstate", onStoreChange);
+  return () => {
+    planBandiDinleyicileri.delete(onStoreChange);
+    window.removeEventListener("popstate", onStoreChange);
+  };
 }
 
 function planGuncellendiAnlik(): boolean {
@@ -162,6 +186,26 @@ export function VeliPaneli() {
     setSurukleniyor(false);
     dosyaAl(e.dataTransfer.files?.[0] ?? null);
   }
+
+  // Yalnız korumalı veli paneli yüklendiğinde URL'deki plan_sec uygulanır.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const arama = new URLSearchParams(window.location.search);
+    if (!arama.has("plan_sec")) return;
+
+    const hamTur = arama.get("plan_sec");
+    arama.delete("plan_sec");
+
+    if (gecerliPlanTuruMu(hamTur)) {
+      planYaz(hamTur);
+      arama.set("plan", "guncellendi");
+    }
+
+    const yeniArama = arama.toString();
+    const yeniUrl = `${window.location.pathname}${yeniArama ? `?${yeniArama}` : ""}${window.location.hash}`;
+    window.history.replaceState(window.history.state, "", yeniUrl);
+    planBandiDegistiBildir();
+  }, []);
 
   // Sayfadan ayrılınca bekleyen istek ve aktif sesli okuma durdurulur.
   useEffect(

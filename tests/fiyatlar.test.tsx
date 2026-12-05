@@ -1,7 +1,23 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { planYazMock } = vi.hoisted(() => ({
+  planYazMock: vi.fn(),
+}));
+
+vi.mock("@/lib/plan", async (importOriginal) => {
+  const gercek = await importOriginal<typeof import("@/lib/plan")>();
+  planYazMock.mockImplementation(gercek.planYaz);
+  return {
+    ...gercek,
+    planYaz: planYazMock,
+  };
+});
+
 import { FiyatlarIcerik } from "@/components/parent";
-import { planOku, planYaz } from "@/lib/plan";
+import { PLAN_STORAGE_KEY, planOku } from "@/lib/plan";
 
 const assignMock = vi.fn();
 const orijinalLocation = window.location;
@@ -9,7 +25,11 @@ const orijinalLocation = window.location;
 describe("FiyatlarIcerik — plan akışı ve düzen", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    planYaz("ucretsiz");
+    window.localStorage.setItem(
+      PLAN_STORAGE_KEY,
+      JSON.stringify({ tur: "ucretsiz" }),
+    );
+    planYazMock.mockClear();
     assignMock.mockReset();
     Object.defineProperty(window, "location", {
       value: { ...orijinalLocation, assign: assignMock },
@@ -27,7 +47,11 @@ describe("FiyatlarIcerik — plan akışı ve düzen", () => {
     });
   });
 
-  it("Ücretsiz plan seçilince /veli sayfasına yönlendirir ve 3 sütunlu ızgara kullanır", () => {
+  it("Ücretsiz plan seçilince localStorage planını değiştirmez (negatif), /veli?plan_sec=ucretsiz adresine yönlendirir ve 3 sütunlu ızgara kullanır", () => {
+    window.localStorage.setItem(
+      PLAN_STORAGE_KEY,
+      JSON.stringify({ tur: "aile_aylik" }),
+    );
     render(<FiyatlarIcerik />);
 
     const planlarBolumu = screen.getByRole("region", {
@@ -39,8 +63,39 @@ describe("FiyatlarIcerik — plan akışı ve düzen", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Ücretsiz planını seç" }),
     );
+    expect(planOku().tur).toBe("aile_aylik");
+    expect(planYazMock).not.toHaveBeenCalled();
+    expect(assignMock).toHaveBeenCalledWith("/veli?plan_sec=ucretsiz");
+  });
+
+  it("Aile ve Aile Yıllık ödeme simülasyonu onayında localStorage planı değişmez (negatif) ve doğru plan_sec URL'sine yönlendirir", () => {
+    render(<FiyatlarIcerik />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Aile planını seç" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Demo: ödemeyi simüle et" }),
+    );
     expect(planOku().tur).toBe("ucretsiz");
-    expect(assignMock).toHaveBeenCalledWith("/veli");
+    expect(planYazMock).not.toHaveBeenCalled();
+    expect(assignMock).toHaveBeenLastCalledWith("/veli?plan_sec=aile_aylik");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Aile Yıllık planını seç" }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Demo: ödemeyi simüle et" }),
+    );
+    expect(planOku().tur).toBe("ucretsiz");
+    expect(planYazMock).not.toHaveBeenCalled();
+    expect(assignMock).toHaveBeenLastCalledWith("/veli?plan_sec=aile_yillik");
+  });
+
+  it("FiyatlarIcerik kaynağı planYaz kullanmaz", () => {
+    const kaynak = readFileSync(
+      resolve(process.cwd(), "src/components/parent/FiyatlarIcerik.tsx"),
+      "utf8",
+    );
+    expect(kaynak).not.toMatch(/\bplanYaz\b/);
   });
 
   it("ödeme simülasyonunda Vazgeç tıklanınca plan değişmez (negatif)", () => {
