@@ -57,6 +57,7 @@ describe("/cocuk karşılama", () => {
     window.localStorage.setItem(ODEV, JSON.stringify(odev));
     render(<CocukKarsilamaSayfasi />);
     expect(baglanti("Ödevine başla")).toBe(rota);
+    tikla("Profil ve ayarlar");
     expect(screen.getByRole("switch", { name: "Odak modu" })).toBeTruthy();
     const erkekSes = screen.getByRole("radio", { name: "Erkek sesi" });
     fireEvent.click(erkekSes);

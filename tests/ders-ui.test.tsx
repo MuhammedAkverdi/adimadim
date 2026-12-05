@@ -144,12 +144,14 @@ describe("/cocuk yönlendirme, /veli ve /cocuk/bitti etiketleri", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const { container } = render(<VeliSayfasi />);
+    tikla("Profil ve ayarlar");
     expect(
       screen.getByRole("link", { name: "Fen örneği" }).getAttribute("href"),
     ).toBe("/cocuk/fen?demo=1");
     expect(
       screen.getByRole("link", { name: "Sosyal örneği" }).getAttribute("href"),
     ).toBe("/cocuk/sosyal?demo=1");
+    tikla("Kapat");
 
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
     fireEvent.change(input, {
