@@ -28,8 +28,9 @@ import {
   StickyNote,
 } from "@/components/ui";
 import { cevapKontrol } from "@/lib/check";
+import { dersEtiketi } from "@/lib/ders";
 import { olayEkleSimdi } from "@/lib/session/oturum";
-import type { IpucuSeviyesi, OkumaMetni, Soru } from "@/lib/types";
+import type { Ders, IpucuSeviyesi, OkumaMetni, Soru } from "@/lib/types";
 import { OkumaPaneli } from "./OkumaPaneli";
 import {
   onYukleMetin,
@@ -96,12 +97,19 @@ function IpucuBalonu({
 
 export interface SoruKartiProps {
   soru: Soru;
+  ders?: Ders;
   metin?: OkumaMetni;
   sonSoruMu: boolean;
   onSonraki: () => void;
 }
 
-export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps) {
+export function SoruKarti({
+  soru,
+  ders = "turkce",
+  metin,
+  sonSoruMu,
+  onSonraki,
+}: SoruKartiProps) {
   const [deger, setDeger] = useState("");
   const [secilen, setSecilen] = useState<string | null>(null);
   const [yanlis, setYanlis] = useState(0);
@@ -258,7 +266,7 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
     <div className="mx-auto flex w-full max-w-[820px] min-w-0 flex-col gap-6">
       <Card data-testid="soru-karti" className="w-full min-w-0 !px-5 !py-6 sm:!px-12 sm:!py-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Chip renk="lila">{`Türkçe · Soru ${soru.no}`}</Chip>
+          <Chip renk="lila">{`${dersEtiketi(ders)} · Soru ${soru.no}`}</Chip>
         </div>
 
         <h1 className="mt-5 break-words font-baslik text-[26px] font-extrabold leading-tight sm:text-[38px]">

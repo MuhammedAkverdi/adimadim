@@ -13,6 +13,13 @@ import {
 } from "@/lib/plan";
 import { DekorLekeler } from "./DekorLekeler";
 
+function ozellikMetni(ozellik: string): string {
+  return ozellik.replace(
+    "Matematik ve Türkçe",
+    "Matematik, Türkçe, Fen ve Sosyal",
+  );
+}
+
 export interface FiyatlarIcerikProps {
   varsayilanPlan?: PlanTuru;
 }
@@ -190,7 +197,7 @@ export function FiyatlarIcerik({
                           aria-hidden="true"
                           className="mt-1 inline-block h-3 w-3 shrink-0 rounded-full bg-yesil"
                         />
-                        <span>{ozellik}</span>
+                        <span>{ozellikMetni(ozellik)}</span>
                       </li>
                     ))}
                   </ul>

@@ -14,7 +14,7 @@ const UC_ADIM = [
     no: "1",
     baslik: "Fotoğrafını çek",
     aciklama:
-      "Veli, Matematik ya da Türkçe ödev sayfasının fotoğrafını yükler.",
+      "Veli, Matematik, Türkçe, Fen ya da Sosyal ödev sayfasının fotoğrafını yükler.",
     renk: "yesil" as const,
   },
   {
@@ -63,7 +63,7 @@ export default function AnaSayfa() {
         {/* Hero */}
         <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
-            <Chip renk="yesil">2–4. sınıf · Matematik ve Türkçe</Chip>
+            <Chip renk="yesil">2–4. sınıf · Matematik, Türkçe, Fen ve Sosyal</Chip>
             <h1 className="font-baslik text-[46px] font-extrabold leading-[1.08] text-metin-ana sm:text-[64px]">
               Ödev zamanı artık daha sakin.
             </h1>

@@ -4,9 +4,11 @@ import { useSyncExternalStore } from "react";
 import { BaglantiButonu } from "@/components/child/BaglantiButonu";
 import { DekorLekeler } from "@/components/parent/DekorLekeler";
 import { Mascot, OdakToggle, StickyNote, TopBar } from "@/components/ui";
+import { cocukRotasi } from "@/lib/ders";
 import { odevDogrula } from "@/lib/schema";
 import type { SesTercihi } from "@/lib/ses/ayar";
 import { useSesTercihi } from "@/lib/ses/useSes";
+import type { Ders } from "@/lib/types";
 
 const SES_SECENEKLERI: readonly { deger: SesTercihi; etiket: string }[] = [
   { deger: "kadin", etiket: "Kadın sesi" },
@@ -15,7 +17,7 @@ const SES_SECENEKLERI: readonly { deger: SesTercihi; etiket: string }[] = [
 
 const ODEV_ANAHTARI = "adimadim.odev.aktif";
 
-type Durum = "bekliyor" | "yok" | "matematik" | "turkce";
+type Durum = "bekliyor" | "yok" | Ders;
 
 function depoAboneOl(onStoreChange: () => void): () => void {
   if (typeof window === "undefined") {
@@ -112,7 +114,7 @@ export default function CocukKarsilamaSayfasi() {
                   Defterini ve kalemini yanına al.
                 </p>
               </StickyNote>
-              <BaglantiButonu href={`/cocuk/${durum}`} ikon="/ikon/ok.svg">
+              <BaglantiButonu href={cocukRotasi(durum)} ikon="/ikon/ok.svg">
                 Ödevine başla
               </BaglantiButonu>
             </>

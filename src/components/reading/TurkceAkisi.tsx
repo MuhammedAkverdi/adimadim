@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useGeriSayim } from "@/components/child/useGeriSayim";
 import { Button, Card, Chip, Mascot, OdakToggle, StepTrack, TopBar } from "@/components/ui";
 import { MOLA_GRUP_BOYUTU } from "@/lib/check";
+import { dersEtiketi } from "@/lib/ders";
 import { olayEkle, olayEkleSimdi, oturumBaslat, oturumuBitir } from "@/lib/session/oturum";
 import type { Odev } from "@/lib/types";
 import { OkumaPaneli } from "./OkumaPaneli";
@@ -20,7 +21,7 @@ function sureBicimle(saniye: number): string {
 }
 
 export interface TurkceAkisiProps {
-  /** `odevDogrula`'dan geçmiş Türkçe ödevi. */
+  /** `odevDogrula`'dan geçmiş ödev (Türkçe, Fen Bilimleri veya Sosyal Bilgiler). */
   odev: Odev;
   /** Son soru bitip oturum kapatıldıktan sonra çağrılır. */
   onBitir?: () => void;
@@ -38,7 +39,7 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
   );
 
   useEffect(() => {
-    oturumBaslat("turkce", Date.now());
+    oturumBaslat(odev.ders, Date.now());
     // Okuma metni yoksa ilk soru hemen açılır.
     if (!odev.metin) {
       olayEkle({ tip: "kart_basladi", soru_id: odev.sorular[0].id, zaman: Date.now() });
@@ -60,7 +61,10 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
   );
 
   const molaSonrakiSira = asama.ad === "mola" ? asama.sonrakiSira : null;
-  const molaAnahtar = asama.ad === "mola" ? `turkce-mola-${asama.molaSayisi}` : "turkce-mola-0";
+  const molaAnahtar =
+    asama.ad === "mola"
+      ? `${odev.ders}-mola-${asama.molaSayisi}`
+      : `${odev.ders}-mola-0`;
 
   const molaBitir = useCallback(() => {
     if (molaSonrakiSira === null) return;
@@ -189,7 +193,7 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
           <>
             <Card className="w-full max-w-[1080px] min-w-0">
               <div className="mb-5">
-                <Chip renk="lila">Türkçe · Okuduğunu anlama</Chip>
+                <Chip renk="lila">{`${dersEtiketi(odev.ders)} · Okuduğunu anlama`}</Chip>
               </div>
               <OkumaPaneli metin={odev.metin} />
             </Card>
@@ -201,6 +205,7 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
           <SoruKarti
             key={odev.sorular[asama.sira].id}
             soru={odev.sorular[asama.sira]}
+            ders={odev.ders}
             metin={odev.metin}
             sonSoruMu={asama.sira === odev.sorular.length - 1}
             onSonraki={() => sonraki(asama.sira)}

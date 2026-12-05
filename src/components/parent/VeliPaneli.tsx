@@ -13,6 +13,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Button, Card, Chip, OdakToggle, TopBar } from "@/components/ui";
+import { cocukRotasi, dersEtiketi } from "@/lib/ders";
 import {
   planAboneOl,
   planEtiketi,
@@ -79,10 +80,6 @@ const SES_SECENEKLERI: readonly { deger: SesTercihi; etiket: string }[] = [
   { deger: "kadin", etiket: "Kadın sesi" },
   { deger: "erkek", etiket: "Erkek sesi" },
 ];
-
-function cocukRotasi(ders: Odev["ders"]): "/cocuk/matematik" | "/cocuk/turkce" {
-  return ders === "matematik" ? "/cocuk/matematik" : "/cocuk/turkce";
-}
 
 function aktifOdeviYaz(odev: Odev): void {
   try {
@@ -450,8 +447,8 @@ export function VeliPaneli() {
                     </span>
                   ) : null}
                   <span className="text-[15px] text-metin-ikincil">
-                    Matematik ve Türkçe · Uzun kenar otomatik küçültülür (≤ 1600
-                    px)
+                    Matematik, Türkçe, Fen ve Sosyal · Uzun kenar otomatik
+                    küçültülür (≤ 1600 px)
                   </span>
                   <input
                     ref={dosyaInputRef}
@@ -565,8 +562,8 @@ export function VeliPaneli() {
                         Ödev hazır: {hazirOdev.baslik}
                       </p>
                       <p className="text-[15px] font-semibold text-metin-ana">
-                        {hazirOdev.ders === "matematik" ? "Matematik" : "Türkçe"}{" "}
-                        · {hazirOdev.sorular.length} soru kartı
+                        {dersEtiketi(hazirOdev.ders)} ·{" "}
+                        {hazirOdev.sorular.length} soru kartı
                       </p>
                     </div>
                     <Button
@@ -715,18 +712,30 @@ export function VeliPaneli() {
                 Fotoğraf yüklemeden çocuk ekranını hemen görmek için hazır
                 örneklerden birini aç.
               </p>
-              <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Link
                   href="/cocuk/matematik?demo=1"
-                  className="inline-flex min-h-[54px] flex-1 items-center justify-center rounded-[22px] bg-mavi-acik px-5 font-baslik text-[20px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                  className="inline-flex min-h-[54px] items-center justify-center rounded-[22px] bg-mavi-acik px-5 font-baslik text-[20px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
                 >
                   Matematik örneği
                 </Link>
                 <Link
                   href="/cocuk/turkce?demo=1"
-                  className="inline-flex min-h-[54px] flex-1 items-center justify-center rounded-[22px] bg-lila-acik px-5 font-baslik text-[20px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lila/60"
+                  className="inline-flex min-h-[54px] items-center justify-center rounded-[22px] bg-lila-acik px-5 font-baslik text-[20px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lila/60"
                 >
                   Türkçe örneği
+                </Link>
+                <Link
+                  href="/cocuk/fen?demo=1"
+                  className="inline-flex min-h-[54px] items-center justify-center rounded-[22px] bg-yesil-acik px-5 font-baslik text-[20px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yesil/60"
+                >
+                  Fen örneği
+                </Link>
+                <Link
+                  href="/cocuk/sosyal?demo=1"
+                  className="inline-flex min-h-[54px] items-center justify-center rounded-[22px] bg-sari-acik px-5 font-baslik text-[20px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sari/60"
+                >
+                  Sosyal örneği
                 </Link>
               </div>
             </Card>

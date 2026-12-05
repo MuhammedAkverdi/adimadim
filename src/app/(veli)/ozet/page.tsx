@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { Card, Chip, OdakToggle, TopBar } from "@/components/ui";
+import { dersEtiketi } from "@/lib/ders";
 import { aktifOturum, oturumlariOku, oturumunOdevi } from "@/lib/session/oturum";
 import {
   icgoruGirdisiCikar,
@@ -11,12 +12,15 @@ import {
   yarimMi,
   type IcgoruOturumOzeti,
 } from "@/lib/session/ozet";
-import type { Odev, Oturum } from "@/lib/types";
+import type { Ders, Odev, Oturum } from "@/lib/types";
 import { AdiminNotu } from "./AdiminNotu";
 
 const GOSTERILEN = 7;
-const DERS_ADI = { matematik: "Matematik", turkce: "Türkçe" } as const;
 const SATIR_RENGI = ["bg-yesil-acik", "bg-sari-acik", "bg-mavi-acik"];
+
+function guvenliDersEtiketi(ders: Ders): string {
+  return dersEtiketi(ders) ?? "Çalışma";
+}
 
 function tarihYaz(zaman: number): string {
   const tarih = new Date(zaman);
@@ -95,7 +99,7 @@ function OzetIcerik({
       <Card>
         <div className="mb-6 flex flex-wrap items-center gap-4">
           <h2 className="font-baslik text-[30px] font-extrabold">Son çalışma</h2>
-          <Chip renk="mavi">{`${DERS_ADI[son.oturum.ders]} · ${tarihYaz(son.oturum.baslangic)}`}</Chip>
+          <Chip renk="mavi">{`${guvenliDersEtiketi(son.oturum.ders)} · ${tarihYaz(son.oturum.baslangic)}`}</Chip>
           {son.yarim ? <Chip renk="sari">Yarım kaldı</Chip> : null}
         </div>
         <ul aria-label="Son çalışma özeti" className="flex flex-col gap-4">
@@ -123,7 +127,7 @@ function OzetIcerik({
                 className="flex flex-wrap justify-between gap-3 border-b-2 border-cizgi py-3 text-[18px] font-bold last:border-b-0"
               >
                 <span>{tarihYaz(oturum.baslangic)}</span>
-                <span>{DERS_ADI[oturum.ders]}</span>
+                <span>{guvenliDersEtiketi(oturum.ders)}</span>
                 <span>{`${sayilar.dogru} / ${sayilar.soru} doğru${yarim ? " · yarım kaldı" : ""}`}</span>
               </li>
             );

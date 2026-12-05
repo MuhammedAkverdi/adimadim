@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from "react";
 import { BaglantiButonu } from "@/components/child/BaglantiButonu";
 import { DekorLekeler } from "@/components/parent/DekorLekeler";
-import { Mascot, OdakToggle, StarBurst, TopBar } from "@/components/ui";
+import { Chip, Mascot, OdakToggle, StarBurst, TopBar } from "@/components/ui";
+import { dersEtiketi } from "@/lib/ders";
 import { oturumlariOku } from "@/lib/session/oturum";
 import { kutlamaMesaji } from "@/lib/session/ozet";
 
@@ -11,13 +12,22 @@ function aboneYok(): () => void {
   return () => {};
 }
 
-/** Bugün tamamlanan son oturumun mesajı; yoksa `null` (sayı uydurulmaz). */
-function mesajAnlik(): string | null {
-  return kutlamaMesaji(oturumlariOku(), Date.now());
+/** Bugün tamamlanan son oturumun mesajı ve dersi; yoksa boş dize (sayı uydurulmaz). */
+function kutlamaAnlik(): string {
+  const oturumlar = oturumlariOku();
+  const simdi = Date.now();
+  const mesaj = kutlamaMesaji(oturumlar, simdi);
+  if (!mesaj) return "";
+  const son = oturumlar.find((o) => o.olaylar.some((e) => e.tip === "oturum_bitti"));
+  const ders = son ? dersEtiketi(son.ders) ?? "" : "";
+  return JSON.stringify({ mesaj, ders });
 }
 
 export default function KutlamaSayfasi() {
-  const mesaj = useSyncExternalStore(aboneYok, mesajAnlik, () => null);
+  const ham = useSyncExternalStore(aboneYok, kutlamaAnlik, () => "");
+  const veri = ham ? (JSON.parse(ham) as { mesaj: string; ders: string }) : null;
+  const mesaj = veri?.mesaj ?? null;
+  const ders = veri?.ders || null;
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-hidden">
@@ -35,6 +45,8 @@ export default function KutlamaSayfasi() {
             className="max-w-full h-auto"
           />
         </div>
+
+        {ders ? <Chip renk="mavi">{ders}</Chip> : null}
 
         <h1 className="font-baslik text-[40px] font-extrabold leading-tight text-metin-ana sm:text-[56px] md:text-[72px]">
           {mesaj ? "Harika iş çıkardın!" : "Bugün çalışmaya hazırız"}
