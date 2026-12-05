@@ -1,0 +1,466 @@
+import { z } from "zod";
+import { cevabiIceriyorMu } from "@/lib/metin";
+import {
+  CagriSiniriAsildiHatasi,
+  YedekModelHatasi,
+  hataDurumKodunuAl,
+  hataMetniniAl,
+  type ModelCagirici,
+} from "./gemini";
+import { vertexSemasi } from "./parse";
+
+export const DEFTER_ZAMAN_ASIMI_MS = 30_000;
+
+const MAKS_DENEME = 2;
+const MAKS_HATA_SATIRI = 10;
+const MAKS_LOG_HATA_YOLU = 3;
+
+const MAKS_ADIM_KELIME = 20;
+const MAKS_SORU_KELIME = 18;
+const MAKS_TESVIK_KELIME = 10;
+
+function bosOlmayanMetin(maksUzunluk?: number) {
+  const temel = z.string().min(1, "Metin alanı boş olamaz.");
+  const sinirli =
+    maksUzunluk !== undefined
+      ? temel.max(
+          maksUzunluk,
+          `Metin en fazla ${maksUzunluk} karakter olabilir.`
+        )
+      : temel;
+  return sinirli.refine((deger) => deger.trim().length > 0, {
+    message: "Metin yalnızca boşluklardan oluşamaz.",
+  });
+}
+
+function kelimeSayisi(metin: string): number {
+  const temiz = metin.trim();
+  if (temiz.length === 0) return 0;
+  return temiz.split(/\s+/).length;
+}
+
+export const defterDurumSemasi = z.enum([
+  "hata_bulundu",
+  "dogru_yolda",
+  "okunamadi",
+]);
+
+export const defterYanitiSemasi = z
+  .object({
+    durum: defterDurumSemasi,
+    adim_aciklamasi: z.string(),
+    sokratik_soru: z.string(),
+    tesvik: z.string(),
+  })
+  .superRefine((veri, ctx) => {
+    const adimKelime = kelimeSayisi(veri.adim_aciklamasi);
+    const soruKelime = kelimeSayisi(veri.sokratik_soru);
+    const tesvikKelime = kelimeSayisi(veri.tesvik);
+
+    if (adimKelime > MAKS_ADIM_KELIME) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["adim_aciklamasi"],
+        message: `adim_aciklamasi en fazla ${MAKS_ADIM_KELIME} kelime olabilir.`,
+      });
+    }
+
+    if (soruKelime > MAKS_SORU_KELIME) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["sokratik_soru"],
+        message: `sokratik_soru en fazla ${MAKS_SORU_KELIME} kelime olabilir.`,
+      });
+    }
+
+    if (tesvikKelime > MAKS_TESVIK_KELIME) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["tesvik"],
+        message: `tesvik en fazla ${MAKS_TESVIK_KELIME} kelime olabilir.`,
+      });
+    }
+
+    if (veri.durum === "okunamadi") {
+      return;
+    }
+
+    if (adimKelime === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["adim_aciklamasi"],
+        message: "adim_aciklamasi boş olamaz.",
+      });
+    }
+
+    if (soruKelime === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["sokratik_soru"],
+        message: "sokratik_soru boş olamaz.",
+      });
+    } else if (!veri.sokratik_soru.trim().endsWith("?")) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["sokratik_soru"],
+        message: "sokratik_soru soru işareti (?) ile bitmelidir.",
+      });
+    }
+
+    if (tesvikKelime === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["tesvik"],
+        message: "tesvik boş olamaz.",
+      });
+    }
+  });
+
+export const DefterYaniti = defterYanitiSemasi;
+export type DefterYaniti = z.infer<typeof defterYanitiSemasi>;
+
+export const defterSoruSemasi = z.object({
+  govde: bosOlmayanMetin(500),
+  dogru_cevap: bosOlmayanMetin(200),
+  ara_degerler: z.array(bosOlmayanMetin(100)).max(20).optional(),
+});
+
+export type DefterSoru = z.infer<typeof defterSoruSemasi>;
+
+export const defterHataKoduSemasi = z.enum([
+  "gecersiz_istek",
+  "gecersiz_cikti",
+  "ag",
+  "kota",
+]);
+
+export type DefterHataKodu = z.infer<typeof defterHataKoduSemasi>;
+
+export const defterSonucuSemasi = z.discriminatedUnion("tamam", [
+  z.object({
+    tamam: z.literal(true),
+    yanit: defterYanitiSemasi,
+  }),
+  z.object({
+    tamam: z.literal(false),
+    kod: defterHataKoduSemasi,
+    mesaj: bosOlmayanMetin(),
+  }),
+]);
+
+export type DefterSonucu = z.infer<typeof defterSonucuSemasi>;
+
+export const DEFTER_HATA_MESAJLARI: Record<DefterHataKodu, string> = {
+  gecersiz_istek: "Defter fotoğrafı veya soru bilgisi eksik görünüyor.",
+  gecersiz_cikti:
+    "Çözümünü şu an inceleyemedik. Fotoğrafı biraz daha net çekip tekrar dener misin?",
+  kota: "Şu an çok yoğunluk var. Biraz bekleyip tekrar dener misin?",
+  ag: "Bağlantıda kısa bir sorun oldu. İnternetini kontrol edip tekrar dener misin?",
+};
+
+const MODEL_ISTEK_HATASI_MESAJI =
+  "Şu an defterini inceleyemedik, biraz sonra tekrar dener misin?";
+
+export interface DefterKontrolGirdisi {
+  gorsel: Uint8Array;
+  mimeTipi: string;
+  soru: DefterSoru;
+}
+
+export interface DefterKontrolBagimliliklari {
+  modelCagir: ModelCagirici;
+  zamanAsimiMs?: number;
+}
+
+export const DEFTER_SISTEM_TALIMATI = [
+  "Sen AdımAdım uygulamasının sakin ve destekleyici defter kontrol yardımcısısın.",
+  "Görevin, 2–4. sınıf (7–10 yaş) bir öğrencinin defterindeki el yazısı çözüm fotoğrafını inceleyip çocuğun ilk takıldığı adımı bulmak ve cevabı vermeden tek bir Sokratik soru sormaktır.",
+  "Tıbbi tanı, teşhis veya tedavi dili asla kullanma.",
+  "",
+  "## Temel Kurallar",
+  "1. Fotoğraftaki çözüm adımlarını sırayla incele.",
+  "2. Bir işlem veya mantık hatası görürsen `durum: \"hata_bulundu\"` seç ve YALNIZCA ilk hatalı adıma odaklan.",
+  "3. Görünen adımlar doğruysa `durum: \"dogru_yolda\"` seç ve sonraki adım için nazik bir yönlendirme sorusu sor.",
+  "4. Fotoğraf bulanık, karanlık veya el yazısı okunamıyorsa `durum: \"okunamadi\"` seç.",
+  "5. `adim_aciklamasi` en fazla 20 kelime olsun; çocuğun hangi adımda takıldığını yargılamadan, nötr anlat (ör. \"Onlar basamağını toplarken\").",
+  "6. `sokratik_soru` en fazla 18 kelime olsun, tek bir soru sorsun ve mutlaka soru işareti (?) ile bitsin.",
+  "7. `tesvik` en fazla 10 kelime olsun, sıcak ve sakin bir cesaretlendirme cümlesi yaz.",
+  "8. KESİN KURAL — CEVAP SIZINTISI YASAĞI:",
+  "   - `adim_aciklamasi`, `sokratik_soru` ve `tesvik` alanlarının HİÇBİRİ sorunun doğru cevabını (`dogru_cevap`) veya ara değerlerini (`ara_degerler`) içeremez (ne rakamla ne de yazıyla).",
+  "9. Yalnızca istenen JSON şemasına birebir uyan geçerli JSON döndür; açıklama veya markdown ekleme.",
+].join("\n");
+
+export function defterJsonSemasi(): Record<string, unknown> {
+  return z.toJSONSchema(defterYanitiSemasi) as Record<string, unknown>;
+}
+
+function kullaniciIstemiOlustur(
+  soru: DefterSoru,
+  oncekiHatalar?: readonly string[]
+): string {
+  const satirlar = [
+    `Soru: ${soru.govde}`,
+    `Doğru cevap (çocuğa ASLA söyleme): ${soru.dogru_cevap}`,
+  ];
+
+  if (soru.ara_degerler && soru.ara_degerler.length > 0) {
+    satirlar.push(
+      `Ara değerler (çocuğa ASLA söyleme): ${soru.ara_degerler.join(", ")}`
+    );
+  }
+
+  satirlar.push(
+    "Fotoğraftaki çözüm adımlarını incele, ilk hatalı adımı bul ve şemaya uygun yalnızca JSON döndür."
+  );
+
+  if (oncekiHatalar && oncekiHatalar.length > 0) {
+    const sinirliHatalar = oncekiHatalar.slice(0, MAKS_HATA_SATIRI);
+    satirlar.push(
+      "",
+      "Önceki çıktın doğrulamadan geçemedi. Aşağıdaki hataları düzelterek yeniden geçerli JSON üret:"
+    );
+    satirlar.push(
+      ...sinirliHatalar.map((hata, idx) => `${idx + 1}. ${hata}`)
+    );
+  }
+
+  return satirlar.join("\n");
+}
+
+function duzNesneMi(deger: unknown): deger is Record<string, unknown> {
+  return typeof deger === "object" && deger !== null && !Array.isArray(deger);
+}
+
+function hataYaniti(kod: DefterHataKodu, ozelMesaj?: string): DefterSonucu {
+  return {
+    tamam: false,
+    kod,
+    mesaj: ozelMesaj ?? DEFTER_HATA_MESAJLARI[kod],
+  };
+}
+
+function kotaHatasiMi(hata: unknown): boolean {
+  const httpDurum = hataDurumKodunuAl(hata);
+  if (httpDurum === 429) return true;
+  if (hata && typeof hata === "object") {
+    const kayit = hata as Record<string, unknown>;
+    for (const anahtar of ["status", "statusCode", "httpStatus", "code"]) {
+      if (kayit[anahtar] === "RESOURCE_EXHAUSTED") {
+        return true;
+      }
+    }
+  }
+  const mesaj = hataMetniniAl(hata);
+  return /\b429\b|RESOURCE_EXHAUSTED|quota|rate\s*limit/i.test(mesaj);
+}
+
+function modelIstekHatasiMi(hata: unknown): boolean {
+  const httpDurum = hataDurumKodunuAl(hata);
+  if (httpDurum !== undefined && httpDurum >= 500) {
+    return false;
+  }
+  if (httpDurum === 400 || httpDurum === 403 || httpDurum === 404) {
+    return true;
+  }
+  if (hata && typeof hata === "object") {
+    const kayit = hata as Record<string, unknown>;
+    for (const anahtar of ["status", "statusCode", "httpStatus", "code"]) {
+      const deger = kayit[anahtar];
+      if (
+        deger === "INVALID_ARGUMENT" ||
+        deger === "PERMISSION_DENIED" ||
+        deger === "NOT_FOUND"
+      ) {
+        return true;
+      }
+    }
+  }
+  const mesaj = hataMetniniAl(hata);
+  return /\b(400|403|404)\b|INVALID_ARGUMENT|PERMISSION_DENIED|NOT_FOUND/i.test(
+    mesaj
+  );
+}
+
+function hataAdiniAl(hata: unknown): string {
+  if (hata instanceof Error && hata.name) {
+    return hata.name;
+  }
+  if (
+    hata &&
+    typeof hata === "object" &&
+    "name" in hata &&
+    typeof (hata as { name?: unknown }).name === "string" &&
+    (hata as { name: string }).name.length > 0
+  ) {
+    return (hata as { name: string }).name;
+  }
+  return "BilinmeyenHata";
+}
+
+function dogrulamaHataYolunuAl(hataSatiri: string): string {
+  const eslesme = /^([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*):/.exec(hataSatiri);
+  return eslesme ? eslesme[1] : "(kok)";
+}
+
+function dogrulamaHatasiniLogla(
+  denemeNo: number,
+  hatalar: readonly string[]
+): void {
+  const yollar = hatalar
+    .slice(0, MAKS_LOG_HATA_YOLU)
+    .map(dogrulamaHataYolunuAl);
+  console.error(
+    `[ai/defter] dogrulama_hatasi deneme=${denemeNo} yollar=${yollar.join(",")}`
+  );
+}
+
+function modelHatasiniLogla(kod: DefterHataKodu, hata: unknown): void {
+  const ad = hataAdiniAl(hata);
+  const httpDurum = hataDurumKodunuAl(hata);
+  console.error(
+    `[ai/defter] model_hatasi kod=${kod} ad=${ad} http=${httpDurum ?? "-"}`
+  );
+}
+
+function modelHatasiniEsle(hata: unknown): DefterSonucu {
+  if (kotaHatasiMi(hata)) {
+    modelHatasiniLogla("kota", hata);
+    return hataYaniti("kota");
+  }
+  if (modelIstekHatasiMi(hata)) {
+    modelHatasiniLogla("gecersiz_cikti", hata);
+    return hataYaniti("gecersiz_cikti", MODEL_ISTEK_HATASI_MESAJI);
+  }
+  modelHatasiniLogla("ag", hata);
+  return hataYaniti("ag");
+}
+
+function sizintiHatalariniBul(yanit: DefterYaniti, soru: DefterSoru): string[] {
+  const yasakliDegerler: string[] = [
+    soru.dogru_cevap,
+    ...(soru.ara_degerler ?? []),
+  ];
+
+  const alanlar: readonly [keyof Omit<DefterYaniti, "durum">, string][] = [
+    ["adim_aciklamasi", yanit.adim_aciklamasi],
+    ["sokratik_soru", yanit.sokratik_soru],
+    ["tesvik", yanit.tesvik],
+  ];
+
+  const hatalar: string[] = [];
+
+  for (const [alan, metin] of alanlar) {
+    if (metin.trim().length === 0) continue;
+
+    for (const yasakli of yasakliDegerler) {
+      try {
+        if (cevabiIceriyorMu(metin, yasakli)) {
+          hatalar.push(
+            `${alan}: Doğru cevap veya ara değer bu alanda yer alamaz.`
+          );
+          break;
+        }
+      } catch {
+        hatalar.push(`${alan}: Cevap sızıntı kontrolü doğrulanamadı.`);
+        break;
+      }
+    }
+  }
+
+  return hatalar;
+}
+
+export function defterSonucuHttpDurumu(sonuc: DefterSonucu): number {
+  if (sonuc.tamam) return 200;
+  switch (sonuc.kod) {
+    case "gecersiz_istek":
+      return 400;
+    case "gecersiz_cikti":
+      return 502;
+    case "ag":
+    case "kota":
+      return 503;
+  }
+}
+
+export async function defterKontrol(
+  girdi: DefterKontrolGirdisi,
+  bagimliliklar: DefterKontrolBagimliliklari
+): Promise<DefterSonucu> {
+  const cevapSemasi = vertexSemasi(defterJsonSemasi());
+  const zamanAsimiMs = bagimliliklar.zamanAsimiMs ?? DEFTER_ZAMAN_ASIMI_MS;
+
+  let oncekiHatalar: string[] | undefined;
+
+  for (let deneme = 0; deneme < MAKS_DENEME; deneme++) {
+    const kullaniciIstemi = kullaniciIstemiOlustur(girdi.soru, oncekiHatalar);
+
+    let hamMetin: string;
+    try {
+      hamMetin = await bagimliliklar.modelCagir({
+        gorsel: girdi.gorsel,
+        mimeTipi: girdi.mimeTipi,
+        sistemTalimati: DEFTER_SISTEM_TALIMATI,
+        kullaniciIstemi,
+        cevapSemasi,
+        zamanAsimiMs,
+      });
+    } catch (hata) {
+      if (hata instanceof CagriSiniriAsildiHatasi) {
+        return hataYaniti("gecersiz_cikti");
+      }
+      if (hata instanceof YedekModelHatasi) {
+        modelHatasiniLogla("gecersiz_cikti", hata);
+        return hataYaniti("gecersiz_cikti", MODEL_ISTEK_HATASI_MESAJI);
+      }
+      return modelHatasiniEsle(hata);
+    }
+
+    let ayristirilmis: unknown;
+    try {
+      ayristirilmis = JSON.parse(hamMetin.trim());
+    } catch {
+      const hatalar = [
+        "Çıktı geçerli JSON değildi. Yalnızca şemaya uygun geçerli JSON döndür.",
+      ];
+      dogrulamaHatasiniLogla(deneme + 1, hatalar);
+      oncekiHatalar = hatalar;
+      continue;
+    }
+
+    if (!duzNesneMi(ayristirilmis)) {
+      const hatalar = [
+        "Çıktı bir JSON nesnesi olmalıdır. Yalnızca şemaya uygun JSON nesnesi döndür.",
+      ];
+      dogrulamaHatasiniLogla(deneme + 1, hatalar);
+      oncekiHatalar = hatalar;
+      continue;
+    }
+
+    const dogrulama = defterYanitiSemasi.safeParse(ayristirilmis);
+    if (!dogrulama.success) {
+      const hatalar = dogrulama.error.issues.map((hata) =>
+        hata.path.length > 0
+          ? `${hata.path.join(".")}: ${hata.message}`
+          : hata.message
+      );
+      dogrulamaHatasiniLogla(deneme + 1, hatalar);
+      oncekiHatalar = hatalar.slice(0, MAKS_HATA_SATIRI);
+      continue;
+    }
+
+    const sizintiHatalari = sizintiHatalariniBul(dogrulama.data, girdi.soru);
+    if (sizintiHatalari.length > 0) {
+      dogrulamaHatasiniLogla(deneme + 1, sizintiHatalari);
+      oncekiHatalar = sizintiHatalari;
+      continue;
+    }
+
+    return {
+      tamam: true,
+      yanit: dogrulama.data,
+    };
+  }
+
+  return hataYaniti("gecersiz_cikti");
+}
