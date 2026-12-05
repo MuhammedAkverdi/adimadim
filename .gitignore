@@ -39,3 +39,19 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# --- AdimAdim: private / not for the public repo ---
+/fixtures-foto/
+/kimlik.jpeg
+/WhatsApp Image*
+/*.pdf
+/.claude/
+/skills-lock.json
+/orchestrator/status/
+/orchestrator/logs/
+/orchestrator/runs/
+/orchestrator/checkpoints/
+/orchestrator/metrics.jsonl
+/orchestrator/worktrees.json
+/orchestrator/dashboard.html
+!.env.example
