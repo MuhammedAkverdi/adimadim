@@ -70,6 +70,7 @@ function DersIcerik({ ders, demoOdev }: DersSayfasiIstemciProps) {
           <p className="text-[24px] font-bold">Velinden ödevi yüklemesini iste.</p>
           <Link
             href="/veli"
+            prefetch={false}
             className="inline-flex min-h-[44px] items-center text-[20px] font-extrabold text-yesil-koyu underline"
           >
             Veli paneline git

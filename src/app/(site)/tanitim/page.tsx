@@ -51,6 +51,7 @@ export default function TanitimSayfasi() {
           </Link>
           <Link
             href="/veli"
+            prefetch={false}
             className="inline-flex min-h-[44px] items-center rounded-[18px] bg-yesil-acik px-4 py-2font-arayuz text-[16px] font-extrabold text-yesil-koyu focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
           >
             Veli paneli
@@ -75,6 +76,7 @@ export default function TanitimSayfasi() {
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link
                 href="/veli"
+                prefetch={false}
                 className="inline-flex min-h-[72px] items-center justify-center rounded-[30px] bg-yesil px-9 font-baslik text-[26px] font-extrabold text-metin-ters shadow-[0_6px_0_var(--yesil-koyu)] transition-transform duration-100 active:translate-y-1 active:shadow-[0_2px_0_var(--yesil-koyu)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
               >
                 Hemen dene

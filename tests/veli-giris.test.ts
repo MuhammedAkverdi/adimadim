@@ -4,9 +4,10 @@ import { DELETE, POST } from "@/app/api/veli-giris/route";
 import {
   VELI_CEREZ_ADI,
   VELI_CEREZ_DEGERI,
+  VELI_CEREZ_SURESI_SN,
   veliBilgisiDogrula,
 } from "@/lib/veliGiris";
-import { proxy } from "@/proxy";
+import { config as proxyConfig, proxy } from "@/proxy";
 
 describe("veliGiris — demo veli kilidi doğrulama", () => {
   const eskiKullanici = process.env.VELI_KULLANICI;
@@ -27,6 +28,10 @@ describe("veliGiris — demo veli kilidi doğrulama", () => {
 
   it("varsayılan admin/admin bilgilerini kabul eder", () => {
     expect(veliBilgisiDogrula("admin", "admin")).toBe(true);
+  });
+
+  it("veli çerez süresi 30 dakika (1800 sn) olmalıdır", () => {
+    expect(VELI_CEREZ_SURESI_SN).toBe(1800);
   });
 
   it("yanlış şifre, yanlış kullanıcı ve boş değerleri reddeder (negatif)", () => {
@@ -78,6 +83,7 @@ describe("/api/veli-giris — giriş ve çıkış API", () => {
     expect(setCookie.toLowerCase()).toContain("httponly");
     expect(setCookie.toLowerCase()).toContain("samesite=lax");
     expect(setCookie).toContain("Path=/");
+    expect(setCookie).toContain("Max-Age=1800");
   });
 
   it("yanlış bilgilerde 401 döner ve çerez yazmaz (negatif)", async () => {
@@ -145,15 +151,54 @@ describe("proxy — veli yolları koruması", () => {
     expect(yanit.headers.get("location")).toBeNull();
   });
 
-  it("/cocuk ve / yollarını çerezsiz geçirir (negatif)", () => {
+  it("/cocuk ve / yollarını çerezsiz geçirir, çerez yazmaz (negatif)", () => {
     const cocukIstek = new NextRequest("http://localhost:3000/cocuk");
     const cocukYanit = proxy(cocukIstek);
     expect(cocukYanit.status).toBe(200);
     expect(cocukYanit.headers.get("location")).toBeNull();
+    expect(cocukYanit.headers.get("set-cookie")).toBeNull();
 
     const anaIstek = new NextRequest("http://localhost:3000/");
     const anaYanit = proxy(anaIstek);
     expect(anaYanit.status).toBe(200);
     expect(anaYanit.headers.get("location")).toBeNull();
+    expect(anaYanit.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("çerezli /cocuk, /cocuk/matematik ve / isteklerinde veli çerezini siler", () => {
+    for (const yol of ["/", "/cocuk", "/cocuk/matematik"]) {
+      const istek = new NextRequest(`http://localhost:3000${yol}`, {
+        headers: { cookie: `${VELI_CEREZ_ADI}=${VELI_CEREZ_DEGERI}` },
+      });
+      const yanit = proxy(istek);
+
+      expect(yanit.status).toBe(200);
+      expect(yanit.headers.get("location")).toBeNull();
+      const setCookie = yanit.headers.get("set-cookie") ?? "";
+      expect(setCookie).toContain(`${VELI_CEREZ_ADI}=`);
+      expect(setCookie).toContain("Max-Age=0");
+    }
+  });
+
+  it("çerezli /fiyatlar ve /tanitim isteklerinde çerezi silmez (negatif)", () => {
+    for (const yol of ["/fiyatlar", "/tanitim"]) {
+      const istek = new NextRequest(`http://localhost:3000${yol}`, {
+        headers: { cookie: `${VELI_CEREZ_ADI}=${VELI_CEREZ_DEGERI}` },
+      });
+      const yanit = proxy(istek);
+
+      expect(yanit.status).toBe(200);
+      expect(yanit.headers.get("location")).toBeNull();
+      expect(yanit.headers.get("set-cookie")).toBeNull();
+    }
+  });
+
+  it("proxy matcher /, /cocuk/:path*, /veli/:path* ve /ozet/:path* yollarını kapsar", () => {
+    expect(proxyConfig.matcher).toEqual([
+      "/",
+      "/cocuk/:path*",
+      "/veli/:path*",
+      "/ozet/:path*",
+    ]);
   });
 });

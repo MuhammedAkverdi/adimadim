@@ -1006,16 +1006,32 @@ describe("/fiyatlar sayfası", () => {
   });
 
   it("Aile planı ödeme simülasyonu planı kaydeder ve /veli?plan=guncellendi rotasına gider", () => {
-    render(<FiyatlarSayfasi />);
+    const assignMock = vi.fn();
+    const orijinalLocation = window.location;
+    Object.defineProperty(window, "location", {
+      value: { ...orijinalLocation, assign: assignMock },
+      configurable: true,
+      writable: true,
+    });
 
-    fireEvent.click(screen.getByRole("button", { name: "Aile planını seç" }));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Demo: ödemeyi simüle et" }),
-    );
+    try {
+      render(<FiyatlarSayfasi />);
 
-    expect(planOku()).toEqual({ tur: "aile_aylik" });
-    expect(screen.getByText("Demo: ödeme simüle edildi")).toBeTruthy();
-    expect(pushMock).toHaveBeenCalledWith("/veli?plan=guncellendi");
+      fireEvent.click(screen.getByRole("button", { name: "Aile planını seç" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Demo: ödemeyi simüle et" }),
+      );
+
+      expect(planOku()).toEqual({ tur: "aile_aylik" });
+      expect(screen.getByText("Demo: ödeme simüle edildi")).toBeTruthy();
+      expect(assignMock).toHaveBeenCalledWith("/veli?plan=guncellendi");
+    } finally {
+      Object.defineProperty(window, "location", {
+        value: orijinalLocation,
+        configurable: true,
+        writable: true,
+      });
+    }
   });
 });
 

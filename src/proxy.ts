@@ -10,9 +10,36 @@ function korumaliYolMu(pathname: string): boolean {
   );
 }
 
-/** Demo veli kilidi: /veli ve /ozet yollarını çerez yoksa /giris'e yönlendirir. */
+function kilitKapanacakYolMu(pathname: string): boolean {
+  return (
+    pathname === "/" ||
+    pathname === "/cocuk" ||
+    pathname.startsWith("/cocuk/")
+  );
+}
+
+/**
+ * Demo veli kilidi:
+ * - `/` ve `/cocuk/**` isteklerinde veli çerezi varsa siler (rol değişince otomatik kilit).
+ * - `/veli` ve `/ozet` yollarını geçerli çerez yoksa `/giris`'e yönlendirir.
+ */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  if (kilitKapanacakYolMu(pathname)) {
+    const yanit = NextResponse.next();
+    if (request.cookies.has(VELI_CEREZ_ADI)) {
+      yanit.cookies.set({
+        name: VELI_CEREZ_ADI,
+        value: "",
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 0,
+      });
+    }
+    return yanit;
+  }
 
   if (!korumaliYolMu(pathname)) {
     return NextResponse.next();
@@ -29,5 +56,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/veli/:path*", "/ozet/:path*"],
+  matcher: ["/", "/cocuk/:path*", "/veli/:path*", "/ozet/:path*"],
 };

@@ -584,6 +584,7 @@ export function VeliPaneli() {
               </p>
               <Link
                 href="/ozet"
+                prefetch={false}
                 className="inline-flex min-h-[54px] items-center justify-center gap-2 rounded-[22px] border-[3px] border-cizgi bg-kart px-6 font-baslik text-[20px] font-extrabold text-yesil-koyu shadow-[0_5px_0_var(--cizgi)] transition-transform duration-100 active:translate-y-1 active:shadow-[0_2px_0_var(--cizgi)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
               >
                 Son oturum özeti
