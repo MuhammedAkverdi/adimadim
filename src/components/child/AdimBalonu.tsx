@@ -14,6 +14,7 @@ export interface AdimBalonuProps {
   onSesliOku?: ((metin: string) => void) | null;
   yonlendirme?: IpucuYonlendirme | null;
   onKapat?: (() => void) | null;
+  kompakt?: boolean;
   className?: string;
 }
 
@@ -25,6 +26,7 @@ export function AdimBalonu({
   onSesliOku,
   yonlendirme,
   onKapat,
+  kompakt = false,
   className = "",
 }: AdimBalonuProps) {
   const temizMesaj = mesaj?.trim() ?? "";
@@ -78,7 +80,9 @@ export function AdimBalonu({
       data-testid="adim-balonu"
       data-yonlendirme={veliModu ? "veli" : undefined}
       className={[
-        "mt-5 flex flex-col items-start gap-4 rounded-[28px] border-[3px] bg-kart p-5 sm:flex-row sm:items-center sm:p-6",
+        kompakt
+          ? "mt-3 flex flex-col items-start gap-3 rounded-[22px] border-[3px] bg-kart p-3.5 sm:flex-row sm:items-center sm:p-4"
+          : "mt-5 flex flex-col items-start gap-4 rounded-[28px] border-[3px] bg-kart p-5 sm:flex-row sm:items-center sm:p-6",
         veliModu ? "border-mavi" : "border-sari",
         className,
       ]
@@ -89,9 +93,16 @@ export function AdimBalonu({
         <div
           data-testid="veli-yonlendirme-ikon"
           aria-hidden="true"
-          className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-mavi/40 bg-mavi-acik text-mavi"
+          className={[
+            "inline-flex shrink-0 items-center justify-center rounded-full border-2 border-mavi/40 bg-mavi-acik text-mavi",
+            kompakt ? "h-12 w-12" : "h-16 w-16",
+          ].join(" ")}
         >
-          <svg viewBox="0 0 24 24" fill="none" className="h-9 w-9">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            className={kompakt ? "h-7 w-7" : "h-9 w-9"}
+          >
             <circle
               cx="9"
               cy="8"
@@ -122,7 +133,7 @@ export function AdimBalonu({
         </div>
       ) : !odakModu ? (
         <div className="shrink-0">
-          <Mascot hal="dusunen" boyut={104} />
+          <Mascot hal="dusunen" boyut={kompakt ? 64 : 104} />
         </div>
       ) : null}
 
@@ -154,21 +165,39 @@ export function AdimBalonu({
         </div>
 
         {yukleniyor ? (
-          <p className="mt-3 font-okuma text-[20px] leading-[1.48] text-metin-ikincil sm:text-[22px]">
+          <p
+            className={
+              kompakt
+                ? "mt-2 font-okuma text-[18px] leading-[1.45] text-metin-ikincil sm:text-[19px]"
+                : "mt-3 font-okuma text-[20px] leading-[1.48] text-metin-ikincil sm:text-[22px]"
+            }
+          >
             {yukleniyorMetni}
           </p>
         ) : (
           <>
-            <p className="mt-3 font-okuma text-[20px] leading-[1.48] text-metin-ana sm:text-[22px]">
+            <p
+              className={
+                kompakt
+                  ? "mt-2 font-okuma text-[18px] leading-[1.45] text-metin-ana sm:text-[19px]"
+                  : "mt-3 font-okuma text-[20px] leading-[1.48] text-metin-ana sm:text-[22px]"
+              }
+            >
               {temizMesaj}
             </p>
             {temizAltMesaj ? (
-              <p className="mt-2 font-okuma text-[20px] font-bold leading-[1.48] text-metin-ana sm:text-[22px]">
+              <p
+                className={
+                  kompakt
+                    ? "mt-1.5 font-okuma text-[18px] font-bold leading-[1.45] text-metin-ana sm:text-[19px]"
+                    : "mt-2 font-okuma text-[20px] font-bold leading-[1.48] text-metin-ana sm:text-[22px]"
+                }
+              >
                 {temizAltMesaj}
               </p>
             ) : null}
             {veliModu ? (
-              <div className="mt-4">
+              <div className={kompakt ? "mt-2.5" : "mt-4"}>
                 <button
                   type="button"
                   onClick={handleVeliKapat}

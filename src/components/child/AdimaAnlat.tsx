@@ -58,12 +58,16 @@ function sesTanimaServerSnapshot(): boolean {
   return false;
 }
 
+export const ADIMA_ANLAT_HATA_MESAJI =
+  "Şu an Adım'a ulaşamadım. Biraz sonra tekrar dener misin?";
+
 export interface AdimaAnlatProps {
   acik: boolean;
   onAcikDegis: (acik: boolean) => void;
-  onGonder: (anlatim: string) => Promise<void> | void;
+  onGonder: (anlatim: string) => Promise<boolean | void> | boolean | void;
   yukleniyor?: boolean;
   disabled?: boolean;
+  hataMesaji?: string | null;
 }
 
 export function AdimaAnlat({
@@ -72,9 +76,11 @@ export function AdimaAnlat({
   onGonder,
   yukleniyor = false,
   disabled = false,
+  hataMesaji = null,
 }: AdimaAnlatProps) {
   const [metin, setMetin] = useState("");
   const [dinliyor, setDinliyor] = useState(false);
+  const [yerelHata, setYerelHata] = useState<string | null>(null);
   const tanimaRef = useRef<TarayiciSpeechRecognition | null>(null);
 
   const sesTanimaVar = useSyncExternalStore(
@@ -162,8 +168,17 @@ export function AdimaAnlat({
     if (dinliyor) {
       dinlemeyiDurdur();
     }
-    setMetin("");
-    await onGonder(temiz);
+    setYerelHata(null);
+    try {
+      const sonuc = await onGonder(temiz);
+      if (sonuc === false) {
+        setYerelHata(ADIMA_ANLAT_HATA_MESAJI);
+        return;
+      }
+      setMetin("");
+    } catch {
+      setYerelHata(ADIMA_ANLAT_HATA_MESAJI);
+    }
   }
 
   function handlePanelKapat() {
@@ -244,7 +259,10 @@ export function AdimaAnlat({
           rows={3}
           maxLength={MAKS_ANLATIM_UZUNLUGU}
           value={metin}
-          onChange={(e) => setMetin(e.target.value)}
+          onChange={(e) => {
+            setMetin(e.target.value);
+            if (yerelHata) setYerelHata(null);
+          }}
           disabled={yukleniyor || disabled}
           placeholder="Nasıl düşündüğünü yaz"
           className="w-full resize-none rounded-[20px] border-[3px] border-cizgi bg-kart px-4 py-3 font-okuma text-[20px] leading-[1.45] text-metin-ana placeholder:text-metin-ikincil/70 focus-visible:border-yesil focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/50 disabled:opacity-50"
@@ -277,6 +295,16 @@ export function AdimaAnlat({
             Gönder
           </Button>
         </div>
+
+        {(hataMesaji ?? yerelHata) ? (
+          <p
+            role="status"
+            data-testid="adima-anlat-hata"
+            className="rounded-[16px] border-2 border-sari bg-sari-acik px-3.5 py-2.5 font-arayuz text-[15px] font-bold leading-snug text-metin-ana"
+          >
+            {hataMesaji ?? yerelHata}
+          </p>
+        ) : null}
       </form>
     </div>
   );

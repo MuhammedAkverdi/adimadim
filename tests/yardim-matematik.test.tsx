@@ -104,7 +104,7 @@ describe("T21: Sade matematik kartı ve tek açılır Yardım bölümü", () => 
     expect(ipucuOlaylari[0].seviye).toBe(1);
   });
 
-  it("yanlış cevap + canlı ipucu yanıtı gelince bölüm kendiliğinden açılır ve balon görünür", async () => {
+  it("yanlış cevap + canlı ipucu yanıtı gelince bölüm açılmaz, balon kart içinde görünür", async () => {
     const canliYanit = "Dörder ritmik saymayı bir kez daha deneyelim mi?";
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
@@ -128,12 +128,12 @@ describe("T21: Sade matematik kartı ve tek açılır Yardım bölümü", () => 
     fireEvent.click(screen.getByRole("button", { name: "Kontrol et" }));
 
     await waitFor(() => {
-      expect(screen.getByTestId("yardim-bolumu")).toBeTruthy();
       expect(screen.getByTestId("adim-balonu")).toBeTruthy();
       expect(screen.getByText(canliYanit)).toBeTruthy();
     });
 
-    expect(yardimBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.queryByTestId("yardim-bolumu")).toBeNull();
+    expect(yardimBtn.getAttribute("aria-expanded")).toBe("false");
     expect(
       screen.queryByRole("button", { name: "Defterimi göster" }),
     ).toBeNull();

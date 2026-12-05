@@ -203,6 +203,7 @@ describe("Çapraz akış cevap sızıntısı yasağı", () => {
         );
 
         if (m < soru.mikro_adimlar.length - 1) {
+          fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
           fireEvent.click(
             screen.getByRole("button", {
               name: "Bu adımı yaptım, sıradaki küçük adım",

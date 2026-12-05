@@ -118,11 +118,13 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
     soruyaGec(indeks);
   }
 
-  function sonraki(sira: number) {
+  function sonraki(sira: number, sonuc: { cozuldu: boolean } = { cozuldu: true }) {
     sesiDurdur();
-    setCozulenSoruIndeksleri((onceki) =>
-      onceki.includes(sira) ? onceki : [...onceki, sira],
-    );
+    if (sonuc.cozuldu) {
+      setCozulenSoruIndeksleri((onceki) =>
+        onceki.includes(sira) ? onceki : [...onceki, sira],
+      );
+    }
     const sonrakiSira = sira + 1;
     const molaGrupBoyutu = odakModu ? ODAK_MOLA_GRUP_BOYUTU : MOLA_GRUP_BOYUTU;
     if (sonrakiSira < odev.sorular.length) {
@@ -292,7 +294,7 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
         </main>
       ) : asama.ad === "soru" ? (
         <>
-          <div className="mx-auto flex w-full max-w-[820px] shrink-0 flex-col items-center gap-2.5 px-4 pt-2 pb-1 sm:px-6">
+          <div className="mx-auto flex w-full max-w-[820px] shrink-0 flex-col items-center gap-1.5 px-3 pt-1 pb-0.5 sm:gap-2.5 sm:px-6 sm:pt-2 sm:pb-1 [@media(max-height:800px)]:gap-1.5 [@media(max-height:800px)]:pt-1">
             <KartGezinme
               geriMumkun={asama.sira > 0 || Boolean(odev.metin)}
               ileriMumkun={asama.sira < odev.sorular.length - 1}
@@ -304,7 +306,7 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
               {odakModu ? (
                 <span
                   data-testid="kalan-kart"
-                  className="font-arayuz text-[18px] font-extrabold text-metin-ana"
+                  className="font-arayuz text-[15px] font-extrabold text-metin-ana sm:text-[18px]"
                 >
                   {`${Math.max(1, odev.sorular.length - cozulenSoruIndeksleri.length)} kart kaldı`}
                 </span>
@@ -318,15 +320,15 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
               )}
             </div>
           </div>
-          <main className="mx-auto flex min-h-0 w-full max-w-[820px] flex-1 flex-col items-center px-4 pt-2 pb-4 sm:px-6">
-            <div className="flex min-h-0 w-full flex-1 flex-col pb-3">
+          <main className="mx-auto flex min-h-0 w-full max-w-[820px] flex-1 flex-col items-center px-3 pt-1 pb-2 sm:px-6 sm:pt-2 sm:pb-4 [@media(max-height:800px)]:pt-1 [@media(max-height:800px)]:pb-2">
+            <div className="flex min-h-0 w-full flex-1 flex-col pb-2 sm:pb-3 [@media(max-height:800px)]:pb-1.5">
               <SoruKarti
                 key={`${asama.sira}:${odev.sorular[asama.sira].id}`}
                 soru={odev.sorular[asama.sira]}
                 ders={odev.ders}
                 metin={odev.metin}
                 sonSoruMu={asama.sira === odev.sorular.length - 1}
-                onSonraki={() => sonraki(asama.sira)}
+                onSonraki={(sonuc) => sonraki(asama.sira, sonuc)}
               />
             </div>
           </main>

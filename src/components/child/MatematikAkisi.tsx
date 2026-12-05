@@ -41,9 +41,14 @@ import {
   useSesHazir,
 } from "@/lib/ses/useSes";
 import type { IpucuSeviyesi, Odev, OturumOlayi } from "@/lib/types";
-import { AdimaAnlat } from "./AdimaAnlat";
+import { ADIMA_ANLAT_HATA_MESAJI, AdimaAnlat } from "./AdimaAnlat";
 import { AdimBalonu } from "./AdimBalonu";
-import { canliIpucuIste, defterKontrolIste } from "./canliAi";
+import {
+  canliIpucuDetayliIste,
+  defterKontrolIste,
+  type IpucuYonlendirme,
+  veliYonlendirmesiMi,
+} from "./canliAi";
 import { DefterKamera } from "./DefterKamera";
 import { KartGezinme } from "./KartGezinme";
 import { YardimPaneli } from "./YardimPaneli";
@@ -166,7 +171,14 @@ export function MatematikAkisi({
   const [kartSayacAnahtari, setKartSayacAnahtari] = useState(0);
   const [balonMesaj, setBalonMesaj] = useState<string | null>(null);
   const [balonAltMesaj, setBalonAltMesaj] = useState<string | null>(null);
+  const [balonYonlendirme, setBalonYonlendirme] =
+    useState<IpucuYonlendirme | null>(null);
   const [balonYukleniyor, setBalonYukleniyor] = useState(false);
+  const [anlatBalonMesaj, setAnlatBalonMesaj] = useState<string | null>(null);
+  const [anlatBalonYonlendirme, setAnlatBalonYonlendirme] =
+    useState<IpucuYonlendirme | null>(null);
+  const [anlatBalonYukleniyor, setAnlatBalonYukleniyor] = useState(false);
+  const [anlatHata, setAnlatHata] = useState<string | null>(null);
   const [defterOkuYukleniyor, setDefterOkuYukleniyor] = useState(false);
   const [defterOkuMesaj, setDefterOkuMesaj] = useState<string | null>(null);
   const [oncekiCanliIpuclari, setOncekiCanliIpuclari] = useState<string[]>([]);
@@ -191,6 +203,7 @@ export function MatematikAkisi({
   const canliAbortRef = useRef<AbortController | null>(null);
   const yardimBtnRef = useRef<HTMLButtonElement | null>(null);
   const sonOtomatikOkunanKartRef = useRef<string | null>(null);
+  const cevapOdaklaRef = useRef(false);
 
   const onOlayRef = useRef(onOlay);
   useEffect(() => {
@@ -265,6 +278,16 @@ export function MatematikAkisi({
     }
   }, [odakModu, durum.asama, durum.soruIndeks, odakMolaAcik, aktifSoru.id, soruOkumaMetni, sesliOkumaVar]);
 
+  useEffect(() => {
+    if (durum.asama === "kart" && !yardimAcik && cevapOdaklaRef.current) {
+      cevapOdaklaRef.current = false;
+      const kutu = document.getElementById(
+        "cevap-kutusu",
+      ) as HTMLInputElement | null;
+      kutu?.focus();
+    }
+  }, [durum.asama, yardimAcik]);
+
   // Sayfadan çıkılırken sesli okumayı ve devam eden canlı AI isteklerini durdur
   useEffect(() => {
     return () => {
@@ -279,7 +302,12 @@ export function MatematikAkisi({
     canliAbortRef.current = null;
     setBalonMesaj(null);
     setBalonAltMesaj(null);
+    setBalonYonlendirme(null);
     setBalonYukleniyor(false);
+    setAnlatBalonMesaj(null);
+    setAnlatBalonYonlendirme(null);
+    setAnlatBalonYukleniyor(false);
+    setAnlatHata(null);
     setDefterOkuYukleniyor(false);
     setDefterOkuMesaj(null);
     setKendinDefterYukleniyor(false);
@@ -389,6 +417,7 @@ export function MatematikAkisi({
 
         setBalonMesaj(null);
         setBalonAltMesaj(null);
+        setBalonYonlendirme(null);
         setBalonYukleniyor(true);
         setDefterOkuYukleniyor(false);
         setDefterOkuMesaj(null);
@@ -396,57 +425,72 @@ export function MatematikAkisi({
         const oncekiIpuclari = oncekiIpuclariniTopla();
         const girilenCevap = girdi.trim();
 
-        void canliIpucuIste({
+        void canliIpucuDetayliIste({
           soru: aktifSoru,
           cocugunCevabi: girilenCevap,
           oncekiIpuclari,
           signal: controller.signal,
-        }).then((yanit) => {
+        }).then((sonuc) => {
           if (controller.signal.aborted) return;
           setBalonYukleniyor(false);
-          if (yanit) {
-            setBalonMesaj(yanit);
+          if (sonuc) {
+            setBalonMesaj(sonuc.yanit);
             setBalonAltMesaj(null);
-            setOncekiCanliIpuclari((onceki) => [...onceki, yanit]);
-            setYardimAcik(true);
+            setBalonYonlendirme(sonuc.yonlendirme ?? null);
+            if (
+              sonuc.yonlendirme !== "veli" &&
+              !veliYonlendirmesiMi(sonuc.yanit)
+            ) {
+              setOncekiCanliIpuclari((onceki) => [...onceki, sonuc.yanit]);
+            }
           }
         });
       }
     }
   }
 
-  async function handleAdimaAnlatGonder(anlatim: string) {
-    if (!aktifSoru || !canliAiDestekli || kilitli) return;
+  async function handleAdimaAnlatGonder(anlatim: string): Promise<boolean> {
+    if (!aktifSoru || !canliAiDestekli || kilitli) return false;
 
     canliAbortRef.current?.abort();
     const controller = new AbortController();
     canliAbortRef.current = controller;
 
-    setBalonMesaj(null);
-    setBalonAltMesaj(null);
-    setBalonYukleniyor(true);
+    setAnlatBalonMesaj(null);
+    setAnlatBalonYonlendirme(null);
+    setAnlatBalonYukleniyor(true);
+    setAnlatHata(null);
     setDefterOkuYukleniyor(false);
     setDefterOkuMesaj(null);
 
     const oncekiIpuclari = oncekiIpuclariniTopla();
-    const yanit = await canliIpucuIste({
+    const sonuc = await canliIpucuDetayliIste({
       soru: aktifSoru,
       cocugunAnlattigi: anlatim,
       oncekiIpuclari,
       signal: controller.signal,
     });
 
-    if (controller.signal.aborted) return;
-    setBalonYukleniyor(false);
+    if (controller.signal.aborted) return false;
+    setAnlatBalonYukleniyor(false);
 
-    if (yanit) {
-      setBalonMesaj(yanit);
-      setBalonAltMesaj(null);
-      setOncekiCanliIpuclari((onceki) => [...onceki, yanit]);
-      if (sesliOkumaVar) {
-        void tercihliSesliOku(yanit);
+    if (sonuc) {
+      setAnlatBalonMesaj(sonuc.yanit);
+      setAnlatBalonYonlendirme(sonuc.yonlendirme ?? null);
+      if (
+        sonuc.yonlendirme !== "veli" &&
+        !veliYonlendirmesiMi(sonuc.yanit)
+      ) {
+        setOncekiCanliIpuclari((onceki) => [...onceki, sonuc.yanit]);
       }
+      if (sesliOkumaVar) {
+        void tercihliSesliOku(sonuc.yanit);
+      }
+      return true;
     }
+
+    setAnlatHata(ADIMA_ANLAT_HATA_MESAJI);
+    return false;
   }
 
   async function handleDefterDosyaSec(dosya: File) {
@@ -671,11 +715,14 @@ export function MatematikAkisi({
         zaman: Date.now(),
       });
     }
+    setYardimAcik(false);
     dispatch({ tip: "IPUCU_ISTE", maksIpucu: ipucuSayisi });
   }
 
   function handleIpucuKapat() {
     durdur();
+    setYardimAcik(false);
+    cevapOdaklaRef.current = true;
     dispatch({ tip: "IPUCU_KAPAT" });
   }
 
@@ -1028,7 +1075,7 @@ export function MatematikAkisi({
             ) : null}
           </TopBar>
 
-          <div className="relative z-10 mx-auto flex w-full max-w-[1040px] shrink-0 flex-col items-center gap-2.5 px-4 pt-2 pb-1 sm:px-6">
+          <div className="relative z-10 mx-auto flex w-full max-w-[1040px] shrink-0 flex-col items-center gap-1.5 px-3 pt-1 pb-0.5 sm:gap-2.5 sm:px-6 sm:pt-2 sm:pb-1 [@media(max-height:800px)]:gap-1.5 [@media(max-height:800px)]:pt-1">
             <KartGezinme
               geriMumkun={durum.soruIndeks > 0}
               ileriMumkun={durum.soruIndeks < durum.toplamSoru - 1}
@@ -1040,7 +1087,7 @@ export function MatematikAkisi({
               {odakModu ? (
                 <span
                   data-testid="kalan-kart"
-                  className="font-arayuz text-[18px] font-extrabold text-metin-ana"
+                  className="font-arayuz text-[15px] font-extrabold text-metin-ana sm:text-[18px]"
                 >
                   {`${kalanKart} kart kaldı`}
                 </span>
@@ -1055,8 +1102,8 @@ export function MatematikAkisi({
             </div>
           </div>
 
-          <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col gap-4 overflow-y-auto px-4 pt-2 pb-4 sm:px-6">
-              <div className="rounded-[28px] border-2 border-cizgi bg-kart/90 px-7 py-5 font-arayuz text-[22px] font-bold text-metin-ikincil">
+          <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col gap-3 overflow-y-auto px-3 pt-1.5 pb-3 sm:gap-4 sm:px-6 sm:pt-2 sm:pb-4 [@media(max-height:800px)]:gap-2.5 [@media(max-height:800px)]:pt-1 [@media(max-height:800px)]:pb-2">
+              <div className="rounded-[24px] border-2 border-cizgi bg-kart/90 px-4 py-3 font-arayuz text-[18px] font-bold text-metin-ikincil sm:rounded-[28px] sm:px-7 sm:py-4 sm:text-[22px] [@media(max-height:800px)]:py-2.5 [@media(max-height:800px)]:text-[18px]">
                 {aktifSoru.govde}
               </div>
 
@@ -1065,37 +1112,42 @@ export function MatematikAkisi({
                 initial={gecisBaslangic}
                 animate={gecisHedef}
                 transition={{ duration: odakModu ? 0 : 0.3, ease: "easeOut" }}
-                className="flex flex-col items-center gap-8 md:flex-row md:items-end"
+                className="flex flex-col items-center gap-4 sm:gap-8 md:flex-row md:items-end [@media(max-height:800px)]:gap-5"
               >
               {!odakModu ? (
                 <div className="shrink-0">
-                  <Mascot hal="dusunen" boyut={200} />
+                  <Mascot
+                    hal="dusunen"
+                    boyut={200}
+                    className="h-[120px] w-[120px] object-contain sm:h-[200px] sm:w-[200px] [@media(max-height:800px)]:h-[136px] [@media(max-height:800px)]:w-[136px]"
+                  />
                 </div>
               ) : null}
 
               <IpucuBalonu
                 seviye={gosterilenSeviye}
                 toplam={ipucuSayisi}
-                className="w-full flex-1"
+                className="w-full flex-1 !p-5 sm:!p-8 [@media(max-height:800px)]:!p-5"
               >
                 <p
                   className={
                     odakModu
-                      ? "max-w-[30ch] font-okuma text-[28px] leading-[1.7] text-metin-ana sm:text-[34px]"
-                      : "font-okuma text-[24px] leading-[1.48] text-metin-ana sm:text-[30px]"
+                      ? "max-w-[30ch] font-okuma text-[24px] leading-[1.6] text-metin-ana sm:text-[32px] [@media(max-height:800px)]:text-[24px] [@media(max-height:800px)]:leading-[1.45]"
+                      : "font-okuma text-[20px] leading-[1.45] text-metin-ana sm:text-[28px] [@media(max-height:800px)]:text-[22px]"
                   }
                 >
                   {ipucuMetni}
                 </p>
-                <p className="mt-4 font-arayuz text-[18px] font-bold text-metin-ikincil">
+                <p className="mt-3 font-arayuz text-[16px] font-bold text-metin-ikincil sm:mt-4 sm:text-[18px] [@media(max-height:800px)]:mt-2.5 [@media(max-height:800px)]:text-[16px]">
                   Cevabı ben söylemem; sen bulacaksın. Ben yanındayım.
                 </p>
 
-                <div className="mt-7 flex flex-wrap items-center gap-4">
+                <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-7 sm:gap-4 [@media(max-height:800px)]:mt-4 [@media(max-height:800px)]:gap-3">
                   <Button
                     varyant="ana"
                     ikon="/ikon/onay.svg"
                     onClick={handleIpucuKapat}
+                    className="min-h-[56px] text-[20px] sm:min-h-[76px] sm:text-[26px] [@media(max-height:800px)]:min-h-[58px] [@media(max-height:800px)]:text-[22px]"
                   >
                     Anladım, deniyorum
                   </Button>
@@ -1105,6 +1157,7 @@ export function MatematikAkisi({
                       varyant="ikincil"
                       ikon="/ikon/ampul.svg"
                       onClick={handleIpucuIste}
+                      className="min-h-[56px] text-[20px] sm:min-h-[76px] sm:text-[26px] [@media(max-height:800px)]:min-h-[58px] [@media(max-height:800px)]:text-[22px]"
                     >
                       Bir ipucu daha
                     </Button>
@@ -1117,6 +1170,7 @@ export function MatematikAkisi({
                       data-sesli-oku-btn="true"
                       aria-pressed={okunan === ipucuMetni.trim()}
                       onClick={() => sesliOkuVeyaDurdur(ipucuMetni)}
+                      className="min-h-[56px] text-[20px] sm:min-h-[76px] sm:text-[26px] [@media(max-height:800px)]:min-h-[58px] [@media(max-height:800px)]:text-[22px]"
                     >
                       {okunan === ipucuMetni.trim()
                         ? "Dinleniyor…"
@@ -1161,7 +1215,7 @@ export function MatematikAkisi({
         ) : null}
       </TopBar>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-[1040px] shrink-0 flex-col items-center gap-2.5 px-4 pt-2 pb-1 sm:px-6">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1040px] shrink-0 flex-col items-center gap-1.5 px-3 pt-1 pb-0.5 sm:gap-2.5 sm:px-6 sm:pt-2 sm:pb-1 [@media(max-height:800px)]:gap-1.5 [@media(max-height:800px)]:pt-1">
         <KartGezinme
           geriMumkun={durum.soruIndeks > 0}
           ileriMumkun={durum.soruIndeks < durum.toplamSoru - 1}
@@ -1173,7 +1227,7 @@ export function MatematikAkisi({
           {odakModu ? (
             <span
               data-testid="kalan-kart"
-              className="font-arayuz text-[18px] font-extrabold text-metin-ana"
+              className="font-arayuz text-[15px] font-extrabold text-metin-ana sm:text-[18px]"
             >
               {`${kalanKart} kart kaldı`}
             </span>
@@ -1188,64 +1242,66 @@ export function MatematikAkisi({
         </div>
       </div>
 
-      <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col items-center px-4 pt-2 pb-4 sm:px-6">
+      <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col items-center px-3 pt-1 pb-2 sm:px-6 sm:pt-2 sm:pb-4 [@media(max-height:800px)]:pt-1 [@media(max-height:800px)]:pb-2">
         <motion.div
           key={`kart-${durum.soruIndeks}-${durum.asama}`}
           initial={gecisBaslangic}
           animate={gecisHedef}
           transition={{ duration: gecisSure, ease: "easeOut" }}
-          className="flex min-h-0 w-full flex-1 flex-col pb-3"
+          className="flex min-h-0 w-full flex-1 flex-col pb-2 sm:pb-3 [@media(max-height:800px)]:pb-1.5"
         >
           <Card
             data-testid="soru-karti"
-            className="max-h-full w-full min-w-0 overflow-y-auto !px-6 !py-6 sm:!px-12 sm:!py-8"
+            className="flex max-h-full min-h-0 w-full min-w-0 flex-col overflow-hidden !px-4 !py-4 sm:!px-10 sm:!py-6 [@media(max-height:800px)]:!py-4"
           >
-            {odakModu ? (
-              durum.asama === "kart" ? (
-                <p
-                  data-testid="simdi-satiri"
-                  className="font-arayuz text-[20px] font-extrabold text-yesil-koyu"
-                >
-                  {simdiMetni}
-                </p>
-              ) : null
-            ) : (
-              <div className="flex flex-wrap items-center gap-3">
-                <Chip renk="mavi">{`Soru ${aktifSoru.no} · Matematik`}</Chip>
-                <OdevSayfasi gizle={demoModu ?? fixtureOdevMi(odev)} />
-              </div>
-            )}
+            <div className="min-h-0 shrink overflow-y-auto">
+              {odakModu ? (
+                durum.asama === "kart" ? (
+                  <p
+                    data-testid="simdi-satiri"
+                    className="font-arayuz text-[16px] font-extrabold text-yesil-koyu sm:text-[20px] [@media(max-height:800px)]:text-[17px]"
+                  >
+                    {simdiMetni}
+                  </p>
+                ) : null
+              ) : (
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                  <Chip renk="mavi">{`Soru ${aktifSoru.no} · Matematik`}</Chip>
+                  <OdevSayfasi gizle={demoModu ?? fixtureOdevMi(odev)} />
+                </div>
+              )}
 
-            <h1
-              className={
-                odakModu
-                  ? "mt-5 max-w-[30ch] break-words font-baslik text-[38px] font-extrabold leading-[1.7] text-metin-ana sm:text-[55px]"
-                  : "mt-6 break-words font-baslik text-[32px] font-extrabold leading-tight text-metin-ana sm:text-[46px]"
-              }
-            >
-              {aktifSoru.govde}
-            </h1>
+              <h1
+                className={
+                  odakModu
+                    ? "mt-3 max-w-[30ch] break-words font-baslik text-[28px] font-extrabold leading-[1.5] text-metin-ana sm:mt-5 sm:text-[48px] sm:leading-[1.6] [@media(max-height:800px)]:mt-2.5 [@media(max-height:800px)]:text-[30px] [@media(max-height:800px)]:leading-[1.4]"
+                    : "mt-3 break-words font-baslik text-[24px] font-extrabold leading-tight text-metin-ana sm:mt-5 sm:text-[40px] [@media(max-height:800px)]:mt-2.5 [@media(max-height:800px)]:text-[28px]"
+                }
+              >
+                {aktifSoru.govde}
+              </h1>
 
-            <SoruGorseli
-              soru={aktifSoru}
-              demoModu={demoModu ?? fixtureOdevMi(odev)}
-              className="mt-5"
-            />
+              <SoruGorseli
+                soru={aktifSoru}
+                demoModu={demoModu ?? fixtureOdevMi(odev)}
+                className="mt-3 sm:mt-5 [@media(max-height:800px)]:mt-2.5"
+              />
+            </div>
 
             {durum.asama === "dogru" ? (
               <div
                 role="status"
-                className="mt-8 flex flex-col items-center gap-6 rounded-[28px] bg-yesil-acik/60 px-6 py-8 text-center"
+                className="mt-4 flex shrink-0 flex-col items-center gap-3 rounded-[24px] bg-yesil-acik/60 px-4 py-4 text-center sm:mt-6 sm:gap-5 sm:rounded-[28px] sm:px-6 sm:py-6 [@media(max-height:800px)]:mt-3 [@media(max-height:800px)]:gap-2.5 [@media(max-height:800px)]:py-3.5"
               >
                 {odakModu ? (
                   <>
                     <span
                       aria-hidden="true"
-                      className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-yesil font-baslik text-[36px] font-extrabold text-metin-ters"
+                      className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-yesil font-baslik text-[28px] font-extrabold text-metin-ters sm:h-16 sm:w-16 sm:text-[36px] [@media(max-height:800px)]:h-12 [@media(max-height:800px)]:w-12 [@media(max-height:800px)]:text-[28px]"
                     >
                       ✓
                     </span>
-                    <p className="font-baslik text-[32px] font-extrabold text-yesil-koyu">
+                    <p className="font-baslik text-[26px] font-extrabold text-yesil-koyu sm:text-[32px] [@media(max-height:800px)]:text-[26px]">
                       Harika!
                     </p>
                   </>
@@ -1253,20 +1309,24 @@ export function MatematikAkisi({
                   <>
                     <div className="relative flex flex-col items-center">
                       <StarBurst aktif={true} />
-                      <Mascot hal="sevincli" boyut={150} />
+                      <Mascot
+                        hal="sevincli"
+                        boyut={150}
+                        className="h-[92px] w-[92px] object-contain sm:h-[140px] sm:w-[140px] [@media(max-height:800px)]:h-[88px] [@media(max-height:800px)]:w-[88px]"
+                      />
                     </div>
-                    <p className="font-baslik text-[40px] font-extrabold text-yesil-koyu">
+                    <p className="font-baslik text-[28px] font-extrabold text-yesil-koyu sm:text-[38px] [@media(max-height:800px)]:text-[28px]">
                       Harika!
                     </p>
                     {defterTesvik ? (
-                      <p className="font-okuma text-[20px] font-bold text-metin-ana sm:text-[22px]">
+                      <p className="font-okuma text-[18px] font-bold text-metin-ana sm:text-[21px] [@media(max-height:800px)]:text-[18px]">
                         {defterTesvik}
                       </p>
                     ) : null}
                   </>
                 )}
                 {dogruYazilis ? (
-                  <p className="font-okuma text-[20px] font-bold text-metin-ana sm:text-[22px]">
+                  <p className="font-okuma text-[18px] font-bold text-metin-ana sm:text-[21px] [@media(max-height:800px)]:text-[18px]">
                     {`Doğru yazılışı: ${dogruYazilis}`}
                   </p>
                 ) : null}
@@ -1274,23 +1334,24 @@ export function MatematikAkisi({
                   varyant="ana"
                   ikon="/ikon/ok.svg"
                   onClick={handleSonrakiKart}
+                  className="min-h-[56px] text-[20px] sm:min-h-[72px] sm:text-[26px] [@media(max-height:800px)]:min-h-[58px] [@media(max-height:800px)]:text-[22px]"
                 >
                   {sonSoruMu ? "Bitir" : "Sonraki soru"}
                 </Button>
               </div>
             ) : (
-              <div className="mt-8">
+              <div className="mt-4 shrink-0 sm:mt-6 [@media(max-height:800px)]:mt-3">
                 {aktifSoru.kontrol === "kendin_isaretle" ? (
-                  <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-3 sm:gap-4 [@media(max-height:800px)]:gap-2.5">
                     {!odakModu ? (
-                      <p className="font-arayuz text-[22px] font-extrabold text-metin-ana sm:text-[24px]">
+                      <p className="font-arayuz text-[18px] font-extrabold text-metin-ana sm:text-[22px] [@media(max-height:800px)]:text-[18px]">
                         {DEFTER_YONERGE_METNI}
                       </p>
                     ) : null}
                     <form
                       onSubmit={handleKendinCevapKontrol}
                       onFocus={() => setCevapOdaklandi(true)}
-                      className="flex flex-wrap items-center gap-4"
+                      className="flex flex-wrap items-center gap-3 sm:gap-4"
                     >
                       <AnswerBox
                         id="cevap-kutusu"
@@ -1308,8 +1369,8 @@ export function MatematikAkisi({
                         }
                         className={
                           aktifSoru.cevap_turu === "metin"
-                            ? "w-full max-w-[360px] text-[24px]"
-                            : "w-full max-w-[260px]"
+                            ? "h-[60px] w-full max-w-[360px] text-[22px] sm:h-[76px] sm:text-[24px] [@media(max-height:800px)]:h-[60px]"
+                            : "h-[60px] w-full max-w-[240px] text-[28px] sm:h-[76px] sm:max-w-[260px] sm:text-[36px] [@media(max-height:800px)]:h-[60px] [@media(max-height:800px)]:text-[28px]"
                         }
                       />
                       <Button
@@ -1317,6 +1378,7 @@ export function MatematikAkisi({
                         varyant="ana"
                         ikon="/ikon/onay.svg"
                         disabled={kilitli || kendinDefterYukleniyor}
+                        className="min-h-[56px] text-[20px] sm:min-h-[72px] sm:text-[26px] [@media(max-height:800px)]:min-h-[56px] [@media(max-height:800px)]:text-[22px]"
                       >
                         Kontrol et
                       </Button>
@@ -1327,12 +1389,12 @@ export function MatematikAkisi({
                   <form
                     onSubmit={handleCevapKontrol}
                     onFocus={() => setCevapOdaklandi(true)}
-                    className="flex flex-col gap-5"
+                    className="flex flex-col gap-3 sm:gap-4 [@media(max-height:800px)]:gap-2.5"
                   >
                     <div
                       role="group"
                       aria-label="Seçenekler"
-                      className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                      className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 [@media(max-height:800px)]:gap-2"
                     >
                       {aktifSoru.secenekler.map((secenek) => {
                         const secili = girdi === secenek.harf;
@@ -1347,16 +1409,16 @@ export function MatematikAkisi({
                               setGirdi(secenek.harf);
                             }}
                             className={[
-                              "flex min-h-[68px] cursor-pointer items-center gap-4 rounded-[24px] border-[3px] px-5 py-3 text-left font-arayuz text-[22px] font-extrabold text-metin-ana transition-colors duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50",
+                              "flex min-h-[52px] cursor-pointer items-center gap-3 rounded-[20px] border-[3px] px-3.5 py-2 text-left font-arayuz text-[18px] font-extrabold text-metin-ana transition-colors duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[64px] sm:gap-4 sm:rounded-[24px] sm:px-5 sm:py-2.5 sm:text-[22px] [@media(max-height:800px)]:min-h-[48px] [@media(max-height:800px)]:py-2",
                               secili
                                 ? "border-yesil bg-yesil-acik"
                                 : "border-cizgi bg-kart hover:bg-zemin",
                             ].join(" ")}
                           >
-                            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lila font-baslik text-[22px] font-extrabold text-metin-ters">
+                            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lila font-baslik text-[18px] font-extrabold text-metin-ters sm:h-11 sm:w-11 sm:text-[22px] [@media(max-height:800px)]:h-8 [@media(max-height:800px)]:w-8 [@media(max-height:800px)]:text-[18px]">
                               {secenek.harf}
                             </span>
-                            <span className="font-okuma text-[24px]">
+                            <span className="font-okuma text-[18px] sm:text-[22px] [@media(max-height:800px)]:text-[18px]">
                               {secenek.metin}
                             </span>
                           </button>
@@ -1370,6 +1432,7 @@ export function MatematikAkisi({
                         varyant="ana"
                         ikon="/ikon/onay.svg"
                         disabled={kilitli}
+                        className="min-h-[56px] text-[20px] sm:min-h-[72px] sm:text-[26px] [@media(max-height:800px)]:min-h-[54px] [@media(max-height:800px)]:text-[22px]"
                       >
                         Kontrol et
                       </Button>
@@ -1379,12 +1442,12 @@ export function MatematikAkisi({
                   <form
                     onSubmit={handleCevapKontrol}
                     onFocus={() => setCevapOdaklandi(true)}
-                    className="flex flex-wrap items-center gap-4"
+                    className="flex flex-wrap items-center gap-3 sm:gap-4"
                   >
                     {!odakModu ? (
                       <label
                         htmlFor="cevap-kutusu"
-                        className="font-arayuz text-[22px] font-extrabold text-metin-ana"
+                        className="font-arayuz text-[18px] font-extrabold text-metin-ana sm:text-[22px] [@media(max-height:800px)]:text-[19px]"
                       >
                         {aktifSoru.cevap_turu === "sayi"
                           ? "Defterindeki sayı:"
@@ -1402,8 +1465,8 @@ export function MatematikAkisi({
                       }
                       className={
                         aktifSoru.cevap_turu === "metin"
-                          ? "w-full max-w-[260px] text-[24px]"
-                          : "w-full max-w-[260px]"
+                          ? "h-[60px] w-full max-w-[240px] text-[22px] sm:h-[76px] sm:max-w-[260px] sm:text-[24px] [@media(max-height:800px)]:h-[60px]"
+                          : "h-[60px] w-full max-w-[180px] text-[28px] sm:h-[76px] sm:max-w-[260px] sm:text-[36px] [@media(max-height:800px)]:h-[60px] [@media(max-height:800px)]:text-[28px]"
                       }
                     />
                     <Button
@@ -1411,6 +1474,7 @@ export function MatematikAkisi({
                       varyant="ana"
                       ikon="/ikon/onay.svg"
                       disabled={kilitli}
+                      className="min-h-[56px] text-[20px] sm:min-h-[72px] sm:text-[26px] [@media(max-height:800px)]:min-h-[56px] [@media(max-height:800px)]:text-[22px]"
                     >
                       Kontrol et
                     </Button>
@@ -1421,9 +1485,9 @@ export function MatematikAkisi({
                 (aktifSoru.kontrol !== "kendin_isaretle" || kilitli) ? (
                   <div
                     role="status"
-                    className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[22px] border-2 border-sari bg-sari-acik px-5 py-4"
+                    className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border-2 border-sari bg-sari-acik px-4 py-3 sm:mt-4 sm:gap-4 sm:rounded-[22px] sm:px-5 sm:py-3.5"
                   >
-                    <p className="font-arayuz text-[20px] font-extrabold text-metin-ana">
+                    <p className="font-arayuz text-[17px] font-extrabold text-metin-ana sm:text-[20px]">
                       {durum.geriBildirimMesaji}
                     </p>
                     {durum.sonrakiMumkun ? (
@@ -1432,6 +1496,7 @@ export function MatematikAkisi({
                           varyant="ikincil"
                           ikon="/ikon/ok.svg"
                           onClick={handleVeliyleGec}
+                          className="min-h-[52px] text-[18px] sm:min-h-[64px] sm:text-[22px]"
                         >
                           {DEFTER_VELI_BUTON_METNI}
                         </Button>
@@ -1440,12 +1505,24 @@ export function MatematikAkisi({
                           varyant="ikincil"
                           ikon="/ikon/ok.svg"
                           onClick={handleSonrakiKart}
+                          className="min-h-[52px] text-[18px] sm:min-h-[64px] sm:text-[22px]"
                         >
                           {sonSoruMu ? "Bitir" : "Sonraki soru"}
                         </Button>
                       )
                     ) : null}
                   </div>
+                ) : null}
+
+                {aktifSoru.kontrol !== "kendin_isaretle" && !kilitli ? (
+                  <AdimBalonu
+                    mesaj={balonMesaj}
+                    altMesaj={balonAltMesaj}
+                    yonlendirme={balonYonlendirme}
+                    yukleniyor={balonYukleniyor}
+                    onSesliOku={sesliOkumaVar ? sesliOkuVeyaDurdur : null}
+                    kompakt
+                  />
                 ) : null}
 
                 {aktifSoru.kontrol === "kendin_isaretle" &&
@@ -1504,7 +1581,7 @@ export function MatematikAkisi({
                 ) : null}
 
                 {odakModu ? (
-                  <div className="mt-6 flex flex-nowrap items-center gap-3 border-t-2 border-cizgi/70 pt-5">
+                  <div className="mt-4 flex flex-wrap items-center gap-3 border-t-2 border-cizgi/70 pt-3.5 sm:mt-6 sm:pt-5 [@media(max-height:800px)]:mt-3 [@media(max-height:800px)]:pt-3">
                     <button
                       ref={yardimBtnRef}
                       type="button"
@@ -1567,7 +1644,7 @@ export function MatematikAkisi({
                     ) : null}
                   </div>
                 ) : aktifSoru.kontrol === "kendin_isaretle" ? (
-                  <div className="mt-6 flex flex-wrap items-center gap-3 border-t-2 border-cizgi/70 pt-5">
+                  <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t-2 border-cizgi/70 pt-3.5 sm:mt-6 sm:gap-3 sm:pt-5 [@media(max-height:800px)]:mt-3 [@media(max-height:800px)]:pt-3">
                     <button
                       ref={yardimBtnRef}
                       type="button"
@@ -1626,15 +1703,15 @@ export function MatematikAkisi({
                     />
                   </div>
                 ) : (
-                  <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-cizgi/70 pt-5">
-                    <div className="flex flex-wrap items-center gap-3">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t-2 border-cizgi/70 pt-3.5 sm:mt-6 sm:gap-3 sm:pt-5 [@media(max-height:800px)]:mt-3 [@media(max-height:800px)]:pt-3">
+                    <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                       {sesliOkumaVar ? (
                         <button
                           type="button"
                           data-sesli-oku-btn="true"
                           aria-pressed={okunan === soruOkumaMetni.trim()}
                           onClick={() => sesliOkuVeyaDurdur(soruOkumaMetni)}
-                          className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center gap-2 rounded-[18px] border-2 border-cizgi bg-zemin px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                          className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center gap-2 rounded-[16px] border-2 border-cizgi bg-zemin px-3.5 py-1.5 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 sm:rounded-[18px] sm:px-4 sm:py-2 sm:text-[16px]"
                         >
                           <Image
                             src="/ikon/hoparlor.svg"
@@ -1662,9 +1739,9 @@ export function MatematikAkisi({
                       aria-controls="yardim-bolumu"
                       disabled={kilitli}
                       onClick={() => setYardimAcik((acik) => !acik)}
-                      className="inline-flex min-h-[56px] max-w-full cursor-pointer items-center justify-center gap-3 rounded-[24px] border-[3px] border-cizgi bg-kart pl-3.5 pr-6 font-baslik text-[22px] font-extrabold leading-none text-yesil-koyu shadow-[0_5px_0_var(--cizgi)] select-none active:enabled:translate-y-0.5 active:enabled:shadow-[0_2px_0_var(--cizgi)] hover:bg-yesil-acik/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex min-h-[46px] max-w-full cursor-pointer items-center justify-center gap-2.5 rounded-[20px] border-[3px] border-cizgi bg-kart pl-2.5 pr-4 font-baslik text-[18px] font-extrabold leading-none text-yesil-koyu shadow-[0_4px_0_var(--cizgi)] select-none active:enabled:translate-y-0.5 active:enabled:shadow-[0_2px_0_var(--cizgi)] hover:bg-yesil-acik/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[54px] sm:gap-3 sm:rounded-[24px] sm:pl-3.5 sm:pr-6 sm:text-[21px] [@media(max-height:800px)]:min-h-[46px] [@media(max-height:800px)]:text-[18px]"
                     >
-                      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-yesil-acik">
+                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-yesil-acik sm:h-10 sm:w-10 [@media(max-height:800px)]:h-8 [@media(max-height:800px)]:w-8">
                         <Image
                           src="/maskot/kaplumbaga-mutlu.svg"
                           alt=""
@@ -1672,7 +1749,7 @@ export function MatematikAkisi({
                           height={24}
                           unoptimized
                           aria-hidden="true"
-                          className="h-6 w-6 object-contain"
+                          className="h-5 w-5 object-contain sm:h-6 sm:w-6"
                         />
                       </span>
                       <span>Yardım iste</span>
@@ -1737,9 +1814,9 @@ export function MatematikAkisi({
         ) : null}
 
         <AdimBalonu
-          mesaj={balonMesaj}
-          altMesaj={balonAltMesaj}
-          yukleniyor={balonYukleniyor}
+          mesaj={anlatBalonMesaj}
+          yonlendirme={anlatBalonYonlendirme}
+          yukleniyor={anlatBalonYukleniyor}
           onSesliOku={sesliOkumaVar ? sesliOkuVeyaDurdur : null}
           className="mt-0"
         />
@@ -1752,8 +1829,9 @@ export function MatematikAkisi({
                   acik={false}
                   onAcikDegis={setAdimaAnlatAcik}
                   onGonder={handleAdimaAnlatGonder}
-                  yukleniyor={balonYukleniyor}
+                  yukleniyor={anlatBalonYukleniyor}
                   disabled={kilitli}
+                  hataMesaji={anlatHata}
                 />
               ) : null}
             </div>
@@ -1763,8 +1841,9 @@ export function MatematikAkisi({
                 acik={true}
                 onAcikDegis={setAdimaAnlatAcik}
                 onGonder={handleAdimaAnlatGonder}
-                yukleniyor={balonYukleniyor}
+                yukleniyor={anlatBalonYukleniyor}
                 disabled={kilitli}
+                hataMesaji={anlatHata}
               />
             ) : null}
           </div>

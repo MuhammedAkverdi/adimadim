@@ -12,7 +12,7 @@ export interface KartGezinmeProps {
 }
 
 const DUGME_STIL =
-  "inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1.5 sm:gap-2 rounded-[18px] border-[3px] border-cizgi bg-kart px-3 sm:px-4 font-baslik text-[15px] sm:text-[17px] font-extrabold leading-none text-yesil-koyu whitespace-nowrap select-none cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:opacity-45 disabled:cursor-not-allowed";
+  "inline-flex min-h-[38px] min-w-[38px] shrink-0 items-center justify-center gap-1 sm:gap-2 rounded-[14px] sm:rounded-[18px] border-2 sm:border-[3px] border-cizgi bg-kart px-2.5 sm:px-4 font-baslik text-[13px] sm:text-[17px] font-extrabold leading-none text-yesil-koyu whitespace-nowrap select-none cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:opacity-45 disabled:cursor-not-allowed sm:min-h-[48px] sm:min-w-[48px] [@media(max-height:800px)]:min-h-[40px]";
 
 export function KartGezinme({
   geriMumkun,
@@ -36,11 +36,11 @@ export function KartGezinme({
         aria-label="Ana sayfaya dön"
         className={DUGME_STIL}
       >
-        <GezinmeIkonu tur="ana-sayfa" className="h-5 w-5 sm:h-6 sm:w-6 shrink-0" />
+        <GezinmeIkonu tur="ana-sayfa" className="h-4 w-4 sm:h-6 sm:w-6 shrink-0" />
         <span>Ana sayfa</span>
       </Link>
 
-      <div className="flex min-w-0 shrink-0 items-center gap-2">
+      <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
         <button
           type="button"
           aria-label="Önceki kart"
@@ -48,7 +48,7 @@ export function KartGezinme({
           onClick={onGeri}
           className={DUGME_STIL}
         >
-          <GezinmeIkonu tur="geri" className="h-5 w-5 sm:h-6 sm:w-6 shrink-0" />
+          <GezinmeIkonu tur="geri" className="h-4 w-4 sm:h-6 sm:w-6 shrink-0" />
           <span>Geri</span>
         </button>
 
@@ -60,7 +60,7 @@ export function KartGezinme({
           className={DUGME_STIL}
         >
           <span>İleri</span>
-          <GezinmeIkonu tur="ileri" className="h-5 w-5 sm:h-6 sm:w-6 shrink-0" />
+          <GezinmeIkonu tur="ileri" className="h-4 w-4 sm:h-6 sm:w-6 shrink-0" />
         </button>
       </div>
     </nav>
