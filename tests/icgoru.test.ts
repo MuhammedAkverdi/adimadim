@@ -1,13 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   ICGORU_SICAKLIK,
+  ICGORU_SISTEM_TALIMATI,
   ICGORU_ZAMAN_ASIMI_MS,
   icgoruIstekSemasi,
   icgoruUret,
+  icgoruYanitiSemasi,
   yasakliTibbiDilVarMi,
   type IcgoruModelGirdisi,
 } from "@/lib/ai/icgoru";
-import { icgoruGirdisiCikar, type IcgoruOturumOzeti } from "@/lib/session/ozet";
+import {
+  icgoruGirdisiCikar,
+  icgoruOturumOzetiCikar,
+  type IcgoruOturumOzeti,
+} from "@/lib/session/ozet";
 import type { Odev, Oturum } from "@/lib/types";
 import matematikFixture from "../fixtures/matematik-bolme.json";
 
@@ -75,8 +81,104 @@ describe("icgoruGirdisiCikar", () => {
     expect(ilk.ipucuSayisi).toBe(2);
     expect(ilk.molaSayisi).toBe(1);
     expect(ilk.enCokIpucuSorusu?.length).toBeLessThanOrEqual(120);
+    expect(ilk.odevBasligi).toBe((matematikFixture as Odev).baslik);
+    expect(ilk.zorSorular).toHaveLength(1);
+    expect(ilk.zorSorular?.[0].length).toBeLessThanOrEqual(120);
     expect("id" in ilk).toBe(false);
     expect("olaylar" in ilk).toBe(false);
+  });
+
+  it("başlık ve en çok zorlanılan en fazla 2 soru gövdesini ekler; 3. soruyu eklemez", () => {
+    const uzunBaslik = "Bölme İşlemi " + "X".repeat(90);
+    const odev: Odev = {
+      ...(matematikFixture as Odev),
+      baslik: uzunBaslik,
+    };
+    const baz = new Date(2026, 11, 5, 10, 0, 0).getTime();
+    const oturum: Oturum = {
+      id: "oturum-3-zor",
+      ders: "matematik",
+      baslangic: baz,
+      olaylar: [
+        { tip: "kart_basladi", soru_id: "mat-bolme-1", zaman: baz + 1_000 },
+        { tip: "ipucu_acildi", soru_id: "mat-bolme-1", seviye: 1, zaman: baz + 2_000 },
+        { tip: "cevap_verildi", soru_id: "mat-bolme-1", dogru: true, zaman: baz + 3_000 },
+        { tip: "kart_basladi", soru_id: "mat-bolme-2", zaman: baz + 4_000 },
+        { tip: "ipucu_acildi", soru_id: "mat-bolme-2", seviye: 1, zaman: baz + 5_000 },
+        { tip: "ipucu_acildi", soru_id: "mat-bolme-2", seviye: 2, zaman: baz + 6_000 },
+        { tip: "cevap_verildi", soru_id: "mat-bolme-2", dogru: false, zaman: baz + 7_000 },
+        { tip: "kart_basladi", soru_id: "mat-bolme-3", zaman: baz + 8_000 },
+        { tip: "ipucu_acildi", soru_id: "mat-bolme-3", seviye: 1, zaman: baz + 9_000 },
+        { tip: "ipucu_acildi", soru_id: "mat-bolme-3", seviye: 2, zaman: baz + 10_000 },
+        { tip: "oturum_bitti", zaman: baz + 11_000 },
+      ],
+    };
+
+    const ozet = icgoruOturumOzetiCikar(oturum, odev);
+    expect(ozet.odevBasligi).toBeDefined();
+    expect(ozet.odevBasligi!.length).toBeLessThanOrEqual(80);
+    expect(ozet.zorSorular).toEqual([
+      (matematikFixture as Odev).sorular[1].govde,
+      (matematikFixture as Odev).sorular[2].govde,
+    ]);
+    expect(ozet.zorSorular).toHaveLength(2);
+    expect(ozet.zorSorular).not.toContain((matematikFixture as Odev).sorular[0].govde);
+    expect(icgoruIstekSemasi.safeParse({ oturumlar: [ozet] }).success).toBe(true);
+  });
+
+  it("ödev bulunamazsa odevBasligi ve zorSorular alanları eklenmez", () => {
+    const ozet = icgoruOturumOzetiCikar(ORNEK_OTURUM);
+    expect(ozet.odevBasligi).toBeUndefined();
+    expect(ozet.zorSorular).toBeUndefined();
+    expect("odevBasligi" in ozet).toBe(false);
+    expect("zorSorular" in ozet).toBe(false);
+    expect(icgoruIstekSemasi.safeParse({ oturumlar: [ozet] }).success).toBe(true);
+  });
+
+  it("istek şeması 3 zor soruyu reddeder", () => {
+    const gecersiz = {
+      oturumlar: [
+        {
+          ...ORNEK_OZET[0],
+          zorSorular: ["Soru 1", "Soru 2", "Soru 3"],
+        },
+      ],
+    };
+    expect(icgoruIstekSemasi.safeParse(gecersiz).success).toBe(false);
+  });
+});
+
+describe("icgoru istem ve kelime sınırı", () => {
+  it("sistem talimatı konu, iki adım, malzeme, ekransız, övgü ve teşhis yasağı kurallarını içerir", () => {
+    expect(ICGORU_SISTEM_TALIMATI).toContain("odevBasligi");
+    expect(ICGORU_SISTEM_TALIMATI).toContain("zorSorular");
+    expect(ICGORU_SISTEM_TALIMATI).toContain("2 kısa adımda");
+    expect(ICGORU_SISTEM_TALIMATI).toContain("malzeme");
+    expect(ICGORU_SISTEM_TALIMATI).toContain("ekransız");
+    expect(ICGORU_SISTEM_TALIMATI).toContain("övgü");
+    expect(ICGORU_SISTEM_TALIMATI).toContain("teşhis");
+    expect(ICGORU_SISTEM_TALIMATI).toContain("40 kelime");
+  });
+
+  it("40 kelimelik öneriyi kabul eder, 41 kelimelik öneriyi reddeder", () => {
+    const kirkKelime = Array.from({ length: 40 }, (_, i) => `kelime${i + 1}`).join(" ");
+    const kirkBirKelime = Array.from({ length: 41 }, (_, i) => `kelime${i + 1}`).join(" ");
+
+    expect(
+      icgoruYanitiSemasi.safeParse({
+        guclu_yan: "Soruları düzenli çözdü.",
+        zorlanilan: "Bölme adımlarında biraz destek aldı.",
+        yarin_oneri: kirkKelime,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      icgoruYanitiSemasi.safeParse({
+        guclu_yan: "Soruları düzenli çözdü.",
+        zorlanilan: "Bölme adımlarında biraz destek aldı.",
+        yarin_oneri: kirkBirKelime,
+      }).success,
+    ).toBe(false);
   });
 });
 

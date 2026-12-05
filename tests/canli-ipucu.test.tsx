@@ -54,7 +54,7 @@ describe("Canlı ipucu ve Adım'a anlat (MatematikAkisi)", () => {
       ),
     );
 
-    render(<MatematikAkisi odev={DEMO_ODEV} />);
+    render(<MatematikAkisi odev={DEMO_ODEV} demoModu={false} />);
 
     const kutu = screen.getByLabelText("Cevabın");
     const kontrolBtn = screen.getByRole("button", { name: "Kontrol et" });
@@ -100,7 +100,7 @@ describe("Canlı ipucu ve Adım'a anlat (MatematikAkisi)", () => {
       ),
     );
 
-    render(<MatematikAkisi odev={DEMO_ODEV} />);
+    render(<MatematikAkisi odev={DEMO_ODEV} demoModu={false} />);
 
     fireEvent.change(screen.getByLabelText("Cevabın"), {
       target: { value: "8" },
@@ -141,7 +141,7 @@ describe("Canlı ipucu ve Adım'a anlat (MatematikAkisi)", () => {
     );
 
     try {
-      render(<MatematikAkisi odev={DEMO_ODEV} />);
+      render(<MatematikAkisi odev={DEMO_ODEV} demoModu={false} />);
 
       fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
       fireEvent.click(screen.getByRole("button", { name: "Adım'a anlat" }));
@@ -181,7 +181,7 @@ describe("Canlı ipucu ve Adım'a anlat (MatematikAkisi)", () => {
 
 describe("Ödev sayfana bak (OdevSayfasi)", () => {
   it("localStorage anahtarı yokken düğme gösterilmez", () => {
-    render(<MatematikAkisi odev={DEMO_ODEV} />);
+    render(<MatematikAkisi odev={DEMO_ODEV} demoModu={false} />);
     expect(
       screen.queryByRole("button", { name: "Ödev sayfana bak" }),
     ).toBeNull();
@@ -189,7 +189,7 @@ describe("Ödev sayfana bak (OdevSayfasi)", () => {
 
   it("geçersiz (data:image/ olmayan) değer varken düğme gösterilmez", () => {
     window.localStorage.setItem(ODEV_FOTO_STORAGE_KEY, "javascript:alert(1)");
-    render(<MatematikAkisi odev={DEMO_ODEV} />);
+    render(<MatematikAkisi odev={DEMO_ODEV} demoModu={false} />);
     expect(
       screen.queryByRole("button", { name: "Ödev sayfana bak" }),
     ).toBeNull();
@@ -201,7 +201,7 @@ describe("Ödev sayfana bak (OdevSayfasi)", () => {
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=",
     );
 
-    render(<MatematikAkisi odev={DEMO_ODEV} />);
+    render(<MatematikAkisi odev={DEMO_ODEV} demoModu={false} />);
 
     const acBtn = screen.getByRole("button", { name: "Ödev sayfana bak" });
     fireEvent.click(acBtn);
