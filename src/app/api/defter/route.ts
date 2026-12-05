@@ -4,8 +4,11 @@ import {
   MAKS_GORSEL_BOYUTU,
 } from "@/lib/ai/parse";
 import {
+  DEFTER_METIN_ZAMAN_ASIMI_MS,
   DEFTER_ZAMAN_ASIMI_MS,
+  defterCevapSemasi,
   defterKontrol,
+  defterMetinIstemciOlustur,
   defterSonucuHttpDurumu,
   defterSonucuSemasi,
   defterSoruSemasi,
@@ -20,6 +23,13 @@ const DEMO_DEFTER_YANITI: DefterYaniti = {
   sokratik_soru:
     "Birler basamağından gelen eldeyi onlar basamağına eklersek ne değişir?",
   tesvik: "Harika gidiyorsun, bu adıma tekrar bakalım!",
+};
+
+const DEMO_METIN_DEFTER_YANITI: DefterYaniti = {
+  durum: "tamam",
+  adim_aciklamasi: "",
+  sokratik_soru: "",
+  tesvik: "Harika, cevabını dikkatle yazdın!",
 };
 
 function jsonYanit(sonuc: DefterSonucu, durum: number): Response {
@@ -56,31 +66,63 @@ export async function POST(request: Request): Promise<Response> {
     return gecersizIstek("Defter fotoğrafı gönderilemedi. Lütfen tekrar dene.");
   }
 
-  const dosya = form.get("gorsel");
-  if (!dosyaBenzeriMi(dosya)) {
-    return gecersizIstek("Lütfen bir defter fotoğrafı seç.");
-  }
+  const hamGorsel = form.get("gorsel");
+  const hamCevap = form.get("cevap");
+  const gorselVar = hamGorsel !== null;
+  const cevapVar = hamCevap !== null;
 
-  if (dosya.size <= 0) {
+  if (gorselVar && cevapVar) {
     return gecersizIstek(
-      "Fotoğraf dosyası boş görünüyor. Tekrar çeker misin?"
+      "Hem fotoğraf hem yazılı cevap birlikte gönderilemez."
     );
   }
 
-  if (
-    !DESTEKLENEN_MIME_TIPLERI.includes(
-      dosya.type as (typeof DESTEKLENEN_MIME_TIPLERI)[number]
-    )
-  ) {
-    return gecersizIstek(
-      "Yalnızca JPG, PNG veya WEBP fotoğraf yükleyebilirsin."
-    );
+  if (!gorselVar && !cevapVar) {
+    return gecersizIstek("Lütfen bir defter fotoğrafı seç veya cevabını yaz.");
   }
 
-  if (dosya.size > MAKS_GORSEL_BOYUTU) {
-    return gecersizIstek(
-      "Fotoğraf 6 MB'tan küçük olmalı. Biraz daha küçük bir fotoğraf seçebilir misin?"
-    );
+  let dosya: File | undefined;
+  let temizCevap: string | undefined;
+
+  if (gorselVar) {
+    if (!dosyaBenzeriMi(hamGorsel)) {
+      return gecersizIstek("Lütfen bir defter fotoğrafı seç.");
+    }
+
+    if (hamGorsel.size <= 0) {
+      return gecersizIstek(
+        "Fotoğraf dosyası boş görünüyor. Tekrar çeker misin?"
+      );
+    }
+
+    if (
+      !DESTEKLENEN_MIME_TIPLERI.includes(
+        hamGorsel.type as (typeof DESTEKLENEN_MIME_TIPLERI)[number]
+      )
+    ) {
+      return gecersizIstek(
+        "Yalnızca JPG, PNG veya WEBP fotoğraf yükleyebilirsin."
+      );
+    }
+
+    if (hamGorsel.size > MAKS_GORSEL_BOYUTU) {
+      return gecersizIstek(
+        "Fotoğraf 6 MB'tan küçük olmalı. Biraz daha küçük bir fotoğraf seçebilir misin?"
+      );
+    }
+
+    dosya = hamGorsel;
+  } else {
+    if (typeof hamCevap !== "string") {
+      return gecersizIstek("Yazılı cevap geçersiz görünüyor.");
+    }
+
+    const cevapDogrulama = defterCevapSemasi.safeParse(hamCevap);
+    if (!cevapDogrulama.success) {
+      return gecersizIstek("Cevabın 1 ile 200 karakter arasında olmalı.");
+    }
+
+    temizCevap = cevapDogrulama.data.trim();
   }
 
   const hamSoru = form.get("soru");
@@ -105,7 +147,9 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   if (process.env.DEMO_MODE === "true") {
-    const demoDogrulama = defterYanitiSemasi.safeParse(DEMO_DEFTER_YANITI);
+    const demoKaynak =
+      temizCevap !== undefined ? DEMO_METIN_DEFTER_YANITI : DEMO_DEFTER_YANITI;
+    const demoDogrulama = defterYanitiSemasi.safeParse(demoKaynak);
     if (!demoDogrulama.success) {
       console.error("[api/defter] hata: gecersiz_cikti");
       return jsonYanit(
@@ -113,7 +157,9 @@ export async function POST(request: Request): Promise<Response> {
           tamam: false,
           kod: "gecersiz_cikti",
           mesaj:
-            "Çözümünü şu an inceleyemedik. Fotoğrafı biraz daha net çekip tekrar dener misin?",
+            temizCevap !== undefined
+              ? "Cevabını şu an inceleyemedik. Biraz sonra tekrar dener misin?"
+              : "Çözümünü şu an inceleyemedik. Fotoğrafı biraz daha net çekip tekrar dener misin?",
         },
         502
       );
@@ -128,20 +174,33 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const gorsel = new Uint8Array(await dosya.arrayBuffer());
-  const sonuc = await defterKontrol(
-    {
-      gorsel,
-      mimeTipi: dosya.type,
-      soru: soruDogrulama.data,
-    },
-    {
-      modelCagir: geminiIstemciOlustur({
-        zamanAsimiMs: DEFTER_ZAMAN_ASIMI_MS,
-      }),
-      zamanAsimiMs: DEFTER_ZAMAN_ASIMI_MS,
-    }
-  );
+  const sonuc =
+    temizCevap !== undefined
+      ? await defterKontrol(
+          {
+            cevap: temizCevap,
+            soru: soruDogrulama.data,
+          },
+          {
+            modelCagir: defterMetinIstemciOlustur({
+              zamanAsimiMs: DEFTER_METIN_ZAMAN_ASIMI_MS,
+            }),
+            zamanAsimiMs: DEFTER_METIN_ZAMAN_ASIMI_MS,
+          }
+        )
+      : await defterKontrol(
+          {
+            gorsel: new Uint8Array(await dosya!.arrayBuffer()),
+            mimeTipi: dosya!.type,
+            soru: soruDogrulama.data,
+          },
+          {
+            modelCagir: geminiIstemciOlustur({
+              zamanAsimiMs: DEFTER_ZAMAN_ASIMI_MS,
+            }),
+            zamanAsimiMs: DEFTER_ZAMAN_ASIMI_MS,
+          }
+        );
 
   if (!sonuc.tamam) {
     console.error("[api/defter] hata:", sonuc.kod);
