@@ -12,24 +12,12 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Button, Card, Chip, OdakToggle, TopBar } from "@/components/ui";
+import { ProfilDugmesi } from "@/components/ayarlar";
+import { Button, Card, Chip, TopBar } from "@/components/ui";
 import { cocukRotasi, dersEtiketi } from "@/lib/ders";
-import {
-  planAboneOl,
-  planEtiketi,
-  planOku,
-  planOzetiAnlik,
-  VARSAYILAN_PLAN_OZETI,
-} from "@/lib/plan";
+import { planOku } from "@/lib/plan";
 import { parseYanitiSemasi } from "@/lib/schema";
-import { SES_ORNEK_METIN, type SesTercihi } from "@/lib/ses/ayar";
 import { durdur } from "@/lib/ses/istemci";
-import {
-  sesliOkuVeyaDurdur,
-  useOkunanMetin,
-  useSesHazir,
-  useSesTercihi,
-} from "@/lib/ses/useSes";
 import type { Odev, ParseHataKodu } from "@/lib/types";
 import { BeklemeKarti } from "./BeklemeKarti";
 import { DekorLekeler } from "./DekorLekeler";
@@ -76,11 +64,6 @@ export type DersSecimi = "otomatik";
 
 export type VeliPaneliProps = Record<string, never>;
 
-const SES_SECENEKLERI: readonly { deger: SesTercihi; etiket: string }[] = [
-  { deger: "kadin", etiket: "Kadın sesi" },
-  { deger: "erkek", etiket: "Erkek sesi" },
-];
-
 function aktifOdeviYaz(odev: Odev): void {
   try {
     if (typeof window !== "undefined" && window.localStorage) {
@@ -111,15 +94,6 @@ export function VeliPaneli() {
   const [paywallAcik, setPaywallAcik] = useState(false);
   const [paywallKapatildi, setPaywallKapatildi] = useState(false);
   const [planBandiKapatildi, setPlanBandiKapatildi] = useState(false);
-  const [sesTercihi, sesTercihiDegistir] = useSesTercihi();
-  const sesHazir = useSesHazir();
-  const okunan = useOkunanMetin();
-  const ornekDinleniyor = okunan === SES_ORNEK_METIN;
-  const planOzeti = useSyncExternalStore(
-    planAboneOl,
-    planOzetiAnlik,
-    () => VARSAYILAN_PLAN_OZETI,
-  );
   const gunlukOzet = useSyncExternalStore(
     gunlukSinirAboneOl,
     gunlukSinirOzetiAnlik,
@@ -332,13 +306,8 @@ export function VeliPaneli() {
           >
             Ana sayfa
           </Link>
-          <Link
-            href="/fiyatlar"
-            className="inline-flex min-h-[44px] items-center rounded-[18px] bg-sari-acik px-4 py-2 font-arayuz text-[16px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
-          >
-            {planEtiketi(planOzeti.tur)}
-          </Link>
         </nav>
+        <ProfilDugmesi />
       </TopBar>
 
       <main className="mx-auto flex w-full max-w-[1360px] flex-1 flex-col gap-8 px-6 pb-14 pt-4">
@@ -386,7 +355,7 @@ export function VeliPaneli() {
             yukleniyor ? "hidden" : "grid grid-cols-1 gap-8 lg:grid-cols-12"
           }
         >
-          {/* Sol kolon: fotoğraf yükleme + çalışma modu */}
+          {/* Sol kolon: fotoğraf yükleme */}
           <Card className="flex flex-col gap-7 lg:col-span-7">
             <section aria-labelledby="foto-baslik" className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -394,7 +363,7 @@ export function VeliPaneli() {
                   id="foto-baslik"
                   className="font-baslik text-[28px] font-extrabold text-metin-ana"
                 >
-                  1. Ödevin fotoğrafı
+                  Ödevin fotoğrafı
                 </h2>
                 <Chip renk="mavi">2–4. sınıf</Chip>
               </div>
@@ -577,183 +546,10 @@ export function VeliPaneli() {
                 </div>
               ) : null}
             </section>
-
-            <hr className="border-t-2 border-cizgi" />
-
-            <section aria-labelledby="mod-baslik" className="space-y-5">
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <h2
-                      id="mod-baslik"
-                      className="font-baslik text-[28px] font-extrabold text-metin-ana"
-                    >
-                      2. Çalışma modu
-                    </h2>
-                    <p className="text-[16px] text-metin-ikincil">
-                      Daha sakin renkler ve hareketsiz ekran
-                    </p>
-                  </div>
-                  <OdakToggle />
-                </div>
-                <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-metin-ikincil">
-                  <li>
-                    Sade ekran: süsler, hareketler ve süre sayacı kapanır; kartın
-                    üstünde tek adımlık &quot;Şimdi&quot; yönergesi görünür.
-                  </li>
-                  <li>
-                    Büyük ve ferah yazı: sorular daha büyük ve kısa satırlarla
-                    açılır, her yeni kart otomatik sesli okunur.
-                  </li>
-                  <li>
-                    Satır satır okuma: okuma metinleri tek cümle halinde,
-                    ileri-geri düğmeleriyle takip edilir.
-                  </li>
-                  <li>
-                    Sık ve kısa mola: her 2 kartta bir 45 saniyelik hareket
-                    molası verilir.
-                  </li>
-                </ul>
-              </div>
-
-              <div className="space-y-3 border-t-2 border-cizgi/70 pt-4">
-                <div>
-                  <h3 className="font-baslik text-[22px] font-extrabold text-metin-ana">
-                    Adım&apos;ın sesi
-                  </h3>
-                  <p className="text-[15px] text-metin-ikincil">
-                    Soruları ve ipuçlarını okuyacak sesi seçebilirsin.
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <div
-                    role="radiogroup"
-                    aria-label="Adım'ın sesi"
-                    className="inline-flex flex-wrap gap-2 rounded-[22px] border-2 border-cizgi bg-zemin p-1.5"
-                  >
-                    {SES_SECENEKLERI.map((secenek) => {
-                      const secili = sesTercihi === secenek.deger;
-                      return (
-                        <button
-                          key={secenek.deger}
-                          type="button"
-                          role="radio"
-                          aria-checked={secili}
-                          onClick={() => {
-                            if (ornekDinleniyor) {
-                              durdur();
-                            }
-                            sesTercihiDegistir(secenek.deger);
-                          }}
-                          className={[
-                            "inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[18px] px-4 font-arayuz text-[16px] font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60",
-                            secili
-                              ? "bg-yesil text-metin-ters"
-                              : "bg-transparent text-metin-ikincil hover:text-metin-ana",
-                          ].join(" ")}
-                        >
-                          {secenek.etiket}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {sesHazir ? (
-                    <button
-                      type="button"
-                      aria-pressed={ornekDinleniyor}
-                      onClick={() => sesliOkuVeyaDurdur(SES_ORNEK_METIN)}
-                      className="inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-[20px] border-2 border-cizgi bg-kart px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
-                    >
-                      <Image
-                        src="/ikon/hoparlor.svg"
-                        alt=""
-                        width={20}
-                        height={20}
-                        unoptimized
-                        aria-hidden="true"
-                        className="h-5 w-5 shrink-0 object-contain"
-                      />
-                      <span>{ornekDinleniyor ? "Dinleniyor…" : "Dinle"}</span>
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            </section>
           </Card>
 
-          {/* Sağ kolon: plan durumu + demo örnekleri + son oturum özeti */}
+          {/* Sağ kolon: son oturum özeti */}
           <div className="flex flex-col gap-6 lg:col-span-5">
-            <Card className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-baslik text-[26px] font-extrabold text-metin-ana">
-                  Plan durumu
-                </h2>
-                <Chip renk={planOzeti.tur === "ucretsiz" ? "sari" : "yesil"}>
-                  {planEtiketi(planOzeti.tur)}
-                </Chip>
-              </div>
-
-              <div className="space-y-2">
-                <p className="font-baslik text-[22px] font-bold text-metin-ana">
-                  Bugün {gunlukOzet.kullanilan}/{gunlukOzet.limit} ödev
-                </p>
-                <p className="text-[15px] text-metin-ikincil">
-                  {gunlukOzet.tur === "ucretsiz"
-                    ? `Kalan günlük hak: ${gunlukOzet.kalan} ödev. Günde 50 ödeve kadar kullanım için Aile planına geçebilirsin.`
-                    : "Aile planıyla günde 50 ödeve kadar ödev hazırlayabilirsin."}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link
-                  href="/fiyatlar"
-                  className="inline-flex min-h-[48px] items-center justify-center rounded-[20px] border-2 border-cizgi bg-zemin px-5 font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
-                >
-                  Planları incele
-                </Link>
-              </div>
-            </Card>
-
-            <Card className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-baslik text-[26px] font-extrabold text-metin-ana">
-                  Örnek ödevle dene
-                </h2>
-                <Chip renk="lila">İnternetsiz demo</Chip>
-              </div>
-              <p className="text-[15px] text-metin-ikincil">
-                Fotoğraf yüklemeden çocuk ekranını hemen görmek için hazır
-                örneklerden birini aç.
-              </p>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Link
-                  href="/cocuk/matematik?demo=1"
-                  className="inline-flex min-h-[54px] items-center justify-center rounded-[22px] bg-mavi-acik px-5 font-baslik text-[20px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
-                >
-                  Matematik örneği
-                </Link>
-                <Link
-                  href="/cocuk/turkce?demo=1"
-                  className="inline-flex min-h-[54px] items-center justify-center rounded-[22px] bg-lila-acik px-5 font-baslik text-[20px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lila/60"
-                >
-                  Türkçe örneği
-                </Link>
-                <Link
-                  href="/cocuk/fen?demo=1"
-                  className="inline-flex min-h-[54px] items-center justify-center rounded-[22px] bg-yesil-acik px-5 font-baslik text-[20px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yesil/60"
-                >
-                  Fen örneği
-                </Link>
-                <Link
-                  href="/cocuk/sosyal?demo=1"
-                  className="inline-flex min-h-[54px] items-center justify-center rounded-[22px] bg-sari-acik px-5 font-baslik text-[20px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sari/60"
-                >
-                  Sosyal örneği
-                </Link>
-              </div>
-            </Card>
-
             <Card className="space-y-4">
               <h2 className="font-baslik text-[26px] font-extrabold text-metin-ana">
                 Akşam özeti

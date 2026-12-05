@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AnaSayfa from "@/app/page";
@@ -207,10 +208,16 @@ describe("/veli paneli", () => {
     const planInceleLinkleri = screen.getAllByRole("link", {
       name: "Planları incele",
     });
-    expect(planInceleLinkleri.length).toBeGreaterThanOrEqual(2);
+    expect(planInceleLinkleri.length).toBeGreaterThanOrEqual(1);
     expect(
       planInceleLinkleri.every((el) => el.getAttribute("href") === "/fiyatlar"),
     ).toBe(true);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Profil ve ayarlar" }),
+    );
+    expect(
+      screen.getAllByRole("link", { name: "Planları incele" }).length,
+    ).toBeGreaterThanOrEqual(2);
   });
 
   it("eski haftalık kota (adimadim.plan.kullanim = 3) ücretsiz planda yeni günde yüklemeyi engellemez", async () => {
@@ -234,7 +241,7 @@ describe("/veli paneli", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const { container } = render(<VeliSayfasi />);
-    expect(screen.getByText("Bugün 0/3 ödev")).toBeTruthy();
+    expect(screen.getByText("Bugün kalan: 3 ödev")).toBeTruthy();
     expect(container.textContent).not.toMatch(/Haftada 3/i);
     sahteDosyaSec(container);
 
@@ -244,7 +251,12 @@ describe("/veli paneli", () => {
       name: "Çocuğa ver",
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Bugün kalan: 2 ödev")).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Profil ve ayarlar" }),
+    );
     expect(screen.getByText("Bugün 1/3 ödev")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Kapat" }));
 
     fireEvent.click(cocugaVer);
     expect(pushMock).toHaveBeenCalledWith("/cocuk/matematik");
@@ -324,12 +336,6 @@ describe("/veli paneli", () => {
     render(<VeliSayfasi />);
 
     expect(
-      screen.getByRole("link", { name: "Matematik örneği" }).getAttribute("href"),
-    ).toBe("/cocuk/matematik?demo=1");
-    expect(
-      screen.getByRole("link", { name: "Türkçe örneği" }).getAttribute("href"),
-    ).toBe("/cocuk/turkce?demo=1");
-    expect(
       screen.getByRole("link", { name: "Son oturum özeti" }).getAttribute("href"),
     ).toBe("/ozet");
     expect(
@@ -337,6 +343,16 @@ describe("/veli paneli", () => {
         "Fotoğraf yalnız bu cihazda tutulur; sunucuda saklanmaz.",
       ),
     ).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Profil ve ayarlar" }),
+    );
+    expect(
+      screen.getByRole("link", { name: "Matematik örneği" }).getAttribute("href"),
+    ).toBe("/cocuk/matematik?demo=1");
+    expect(
+      screen.getByRole("link", { name: "Türkçe örneği" }).getAttribute("href"),
+    ).toBe("/cocuk/turkce?demo=1");
   });
 
   it("negatif: yanıtta atlanan_soru_sayisi 2 olsa bile çıkarıldı/atlandı/hazırlanamadı bildirimi gösterilmez", async () => {
@@ -469,7 +485,6 @@ describe("/veli paneli", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const { container } = render(<VeliSayfasi />);
-    expect(screen.getByText("Bugün 0/3 ödev")).toBeTruthy();
     expect(screen.getByText("Bugün kalan: 3 ödev")).toBeTruthy();
     sahteDosyaSec(container);
 
@@ -481,10 +496,17 @@ describe("/veli paneli", () => {
       fireEvent.click(hazirlaButon);
       await waitFor(() => {
         expect(fetchMock).toHaveBeenCalledTimes(i);
-        expect(screen.getByText(`Bugün ${i}/3 ödev`)).toBeTruthy();
         expect(screen.getByText(`Bugün kalan: ${3 - i} ödev`)).toBeTruthy();
       });
     }
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Profil ve ayarlar" }),
+    );
+    expect(screen.getByText("Bugün 3/3 ödev")).toBeTruthy();
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Kapat" }),
+    );
 
     expect(hazirlaButon.disabled).toBe(true);
     expect(
@@ -510,7 +532,6 @@ describe("/veli paneli", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const { container } = render(<VeliSayfasi />);
-    expect(screen.getByText("Bugün 0/50 ödev")).toBeTruthy();
     expect(screen.getByText("Bugün kalan: 50 ödev")).toBeTruthy();
     sahteDosyaSec(container);
 
@@ -522,7 +543,6 @@ describe("/veli paneli", () => {
       fireEvent.click(hazirlaButon);
       await waitFor(() => {
         expect(fetchMock).toHaveBeenCalledTimes(i);
-        expect(screen.getByText(`Bugün ${i}/50 ödev`)).toBeTruthy();
         expect(screen.getByText(`Bugün kalan: ${50 - i} ödev`)).toBeTruthy();
       });
     }
@@ -536,9 +556,14 @@ describe("/veli paneli", () => {
     fireEvent.click(hazirlaButon);
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(5);
-      expect(screen.getByText("Bugün 50/50 ödev")).toBeTruthy();
       expect(screen.getByText("Bugün kalan: 0 ödev")).toBeTruthy();
     });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Profil ve ayarlar" }),
+    );
+    expect(screen.getByText("Bugün 50/50 ödev")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Kapat" }));
 
     expect(hazirlaButon.disabled).toBe(true);
     expect(
@@ -672,6 +697,9 @@ describe("/veli paneli", () => {
     const durdurSpy = vi.spyOn(sesIstemci, "durdur");
 
     const { unmount } = render(<VeliSayfasi />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Profil ve ayarlar" }),
+    );
 
     const kadinRadio = screen.getByRole("radio", { name: "Kadın sesi" });
     const erkekRadio = screen.getByRole("radio", { name: "Erkek sesi" });
