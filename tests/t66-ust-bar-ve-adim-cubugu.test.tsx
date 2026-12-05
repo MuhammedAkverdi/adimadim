@@ -126,11 +126,17 @@ describe("StepTrack 7 taşlık kayan pencere", () => {
     expect(kaydirmaHedefiHesapla(15, 15)).toBe(8 * adim);
   });
 
-  it("toplam=15 iken 7 taşlık pencere açılır, 15 taş render edilir ve simdiki=10 iken smooth kayar", () => {
+  it("toplam=15 iken 7 taşlık pencere açılır, 15 taş render edilir; ilk render animasyonsuz, simdiki=10 olunca smooth kayar", () => {
     const scrollToSpy = vi.fn();
     Element.prototype.scrollTo = scrollToSpy;
 
-    render(<StepTrack toplam={15} simdiki={10} />);
+    const { rerender } = render(<StepTrack toplam={15} simdiki={1} />);
+    expect(scrollToSpy).toHaveBeenCalledWith({
+      left: 0,
+      behavior: "auto",
+    });
+
+    rerender(<StepTrack toplam={15} simdiki={10} />);
 
     const track = screen.getByTestId("step-track");
     expect(track.dataset.pencere).toBe("true");
@@ -146,7 +152,7 @@ describe("StepTrack 7 taşlık kayan pencere", () => {
     expect(taslar[0].className).toContain("sm:w-11");
 
     expect(screen.getByText("Adım 10 / 15")).toBeTruthy();
-    expect(scrollToSpy).toHaveBeenCalledWith({
+    expect(scrollToSpy).toHaveBeenLastCalledWith({
       left: kaydirmaHedefiHesapla(15, 10),
       behavior: "smooth",
     });
