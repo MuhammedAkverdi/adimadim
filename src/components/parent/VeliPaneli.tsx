@@ -29,6 +29,47 @@ import { fotoKucult } from "./fotoKucult";
 import { PaywallKarti } from "./PaywallKarti";
 
 export const AKTIF_ODEV_STORAGE_KEY = "adimadim.odev.aktif";
+const KOTA_DUSULEN_ODEV_STORAGE_KEY = "adimadim.odev.kota_dusulen";
+
+const IZINLI_DOSYA_TURLERI: ReadonlySet<string> = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+
+function sonDusulenOdevKimliginiOku(): string | null {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      return window.localStorage.getItem(KOTA_DUSULEN_ODEV_STORAGE_KEY);
+    }
+  } catch {
+    // localStorage kapalıysa çökme yok
+  }
+  return null;
+}
+
+function sonDusulenOdevKimliginiYaz(kimlik: string): void {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      window.localStorage.setItem(KOTA_DUSULEN_ODEV_STORAGE_KEY, kimlik);
+    }
+  } catch {
+    // localStorage kapalıysa çökme yok
+  }
+}
+
+function planGuncellendiAboneOl(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("popstate", onStoreChange);
+  return () => window.removeEventListener("popstate", onStoreChange);
+}
+
+function planGuncellendiAnlik(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    new URLSearchParams(window.location.search).get("plan") === "guncellendi"
+  );
+}
 
 export type DersSecimi = "otomatik" | "matematik" | "turkce";
 
@@ -57,7 +98,7 @@ function aktifOdeviYaz(odev: Odev): void {
 }
 
 const FOTOGRAF_DEGIL_UYARISI =
-  "Bu dosya bir fotoğraf değil. JPG veya PNG seçer misin?";
+  "Bu dosya bir fotoğraf değil. JPG, PNG veya WEBP seçer misin?";
 
 export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
   const router = useRouter();
@@ -73,18 +114,27 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
   const [hataKodu, setHataKodu] = useState<ParseHataKodu | null>(null);
   const istekRef = useRef<AbortController | null>(null);
   const [hazirOdev, setHazirOdev] = useState<Odev | null>(null);
+  const [hazirOdevKimligi, setHazirOdevKimligi] = useState<string | null>(null);
+  const dusulenOdevKimligiRef = useRef<string | null>(null);
   const [atlananSoruSayisi, setAtlananSoruSayisi] = useState<number>(0);
   const [paywallAcik, setPaywallAcik] = useState(false);
+  const [planBandiKapatildi, setPlanBandiKapatildi] = useState(false);
   const planOzeti = useSyncExternalStore(
     planAboneOl,
     planOzetiAnlik,
     () => VARSAYILAN_PLAN_OZETI,
   );
+  const planGuncellendiUrl = useSyncExternalStore(
+    planGuncellendiAboneOl,
+    planGuncellendiAnlik,
+    () => false,
+  );
+  const planBandiGoster = planGuncellendiUrl && !planBandiKapatildi;
 
   // Giriş alanı ve sürükle-bırak aynı doğrulamadan geçer.
   function dosyaAl(dosya: File | null) {
     if (!dosya) return;
-    if (!dosya.type.startsWith("image/")) {
+    if (!IZINLI_DOSYA_TURLERI.has(dosya.type.toLowerCase())) {
       setDosyaUyarisi(FOTOGRAF_DEGIL_UYARISI);
       return;
     }
@@ -99,6 +149,7 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
     setHataMesaji(null);
     setHataKodu(null);
     setHazirOdev(null);
+    setHazirOdevKimligi(null);
     setAtlananSoruSayisi(0);
     setPaywallAcik(false);
   }
@@ -149,6 +200,11 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
       return;
     }
 
+    if (!oturumHakkiVarMi()) {
+      setPaywallAcik(true);
+      return;
+    }
+
     istekRef.current?.abort();
     const istek = new AbortController();
     istekRef.current = istek;
@@ -157,6 +213,7 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
     setHataMesaji(null);
     setHataKodu(null);
     setHazirOdev(null);
+    setHazirOdevKimligi(null);
     setAtlananSoruSayisi(0);
     setPaywallAcik(false);
 
@@ -200,8 +257,16 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
         return;
       }
 
+      if (!oturumHakkiVarMi()) {
+        setPaywallAcik(true);
+        return;
+      }
+
       aktifOdeviYaz(dogrulama.data.odev);
       setHazirOdev(dogrulama.data.odev);
+      setHazirOdevKimligi(
+        `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      );
       setAtlananSoruSayisi(dogrulama.data.atlanan_soru_sayisi ?? 0);
     } catch {
       if (istek.signal.aborted) return;
@@ -222,14 +287,22 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
   }
 
   function handleCocugaVer() {
-    if (!hazirOdev) return;
+    if (!hazirOdev || !hazirOdevKimligi) return;
 
-    if (!oturumHakkiVarMi()) {
-      setPaywallAcik(true);
-      return;
+    const zatenDusuldu =
+      dusulenOdevKimligiRef.current === hazirOdevKimligi ||
+      sonDusulenOdevKimliginiOku() === hazirOdevKimligi;
+
+    if (!zatenDusuldu) {
+      if (!oturumHakkiVarMi()) {
+        setPaywallAcik(true);
+        return;
+      }
+      oturumKullan();
+      dusulenOdevKimligiRef.current = hazirOdevKimligi;
+      sonDusulenOdevKimliginiYaz(hazirOdevKimligi);
     }
 
-    oturumKullan();
     router.push(cocukRotasi(hazirOdev.ders));
   }
 
@@ -242,13 +315,13 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
         <nav aria-label="Veli gezintisi" className="flex flex-wrap items-center gap-3">
           <Link
             href="/"
-            className="rounded-[18px] px-3 py-2 font-arayuz text-[16px] font-bold text-metin-ikincil hover:text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+            className="inline-flex min-h-[44px] items-center rounded-[18px] px-3 py-2 font-arayuz text-[16px] font-bold text-metin-ikincil hover:text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
           >
             Ana sayfa
           </Link>
           <Link
             href="/fiyatlar"
-            className="rounded-[18px] bg-sari-acik px-4 py-2 font-arayuz text-[16px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+            className="inline-flex min-h-[44px] items-center rounded-[18px] bg-sari-acik px-4 py-2 font-arayuz text-[16px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
           >
             {planEtiketi(planOzeti.tur)}
           </Link>
@@ -265,6 +338,24 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
             kâğıt-kalemle sakin bir şekilde çözsün.
           </p>
         </div>
+
+        {planBandiGoster ? (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border-2 border-yesil bg-yesil-acik px-6 py-4"
+          >
+            <p className="font-baslik text-[20px] font-extrabold text-yesil-koyu">
+              Aile planı etkin (demo)
+            </p>
+            <button
+              type="button"
+              onClick={() => setPlanBandiKapatildi(true)}
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[18px] px-4 font-arayuz text-[15px] font-bold text-yesil-koyu hover:bg-kart/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+            >
+              Tamam
+            </button>
+          </div>
+        ) : null}
 
         {paywallAcik ? (
           <PaywallKarti onKapat={() => setPaywallAcik(false)} />
@@ -306,7 +397,7 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
                       aria-checked={secili}
                       onClick={() => setDers(secenek.deger)}
                       className={[
-                        "min-h-[44px] cursor-pointer rounded-[18px] px-5 font-arayuz text-[16px] font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60",
+                        "inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[18px] px-5 font-arayuz text-[16px] font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60",
                         secili
                           ? "bg-yesil text-metin-ters"
                           : "bg-transparent text-metin-ikincil hover:text-metin-ana",
@@ -371,7 +462,7 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
                 <input
                   id={dosyaInputId}
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   capture="environment"
                   onChange={handleDosyaDegisimi}
                   className="sr-only"
@@ -408,14 +499,23 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
                   role="alert"
                   className="rounded-[22px] border-2 border-mercan bg-mercan-acik px-5 py-4 text-[16px] font-bold text-metin-ana"
                 >
-                  <p>{hataMesaji}</p>
+                  <p>
+                    {hataKodu === "kota"
+                      ? "Şu an çok yoğunuz. Biraz sonra tekrar dene ya da örnek ödevle devam et."
+                      : hataMesaji}
+                  </p>
                   <div className="mt-4 flex flex-wrap items-center gap-4">
                     <Button varyant="ikincil" onClick={handleOdeviHazirla}>
                       Tekrar dene
                     </Button>
-                    {hataKodu === "ag" || hataKodu === "kota" ? (
+                    {hataKodu === "ag" ? (
                       <Button varyant="ikincil" onClick={handleOrnekleDevam}>
                         İnternet sorunu mu var? Örnek ödevle devam et
+                      </Button>
+                    ) : null}
+                    {hataKodu === "kota" ? (
+                      <Button varyant="ikincil" onClick={handleOrnekleDevam}>
+                        Örnek ödevle devam et
                       </Button>
                     ) : null}
                   </div>

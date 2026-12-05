@@ -47,7 +47,7 @@ export function FiyatlarIcerik({
     planYaz(onayBekleyenPlan);
     setOnayBekleyenPlan(null);
     setSimulasyonMesaji("Demo: ödeme simüle edildi");
-    router.push("/veli");
+    router.push("/veli?plan=guncellendi");
   }
 
   const bekleyenBilgi = onayBekleyenPlan
@@ -65,13 +65,13 @@ export function FiyatlarIcerik({
         >
           <Link
             href="/"
-            className="rounded-[18px] px-3 py-2 font-arayuz text-[16px] font-bold text-metin-ikincil hover:text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+            className="inline-flex min-h-[44px] items-center rounded-[18px] px-3 py-2 font-arayuz text-[16px] font-bold text-metin-ikincil hover:text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
           >
             Ana sayfa
           </Link>
           <Link
             href="/veli"
-            className="rounded-[18px] bg-yesil-acik px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+            className="inline-flex min-h-[44px] items-center rounded-[18px] bg-yesil-acik px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
           >
             Veli paneli
           </Link>
@@ -103,8 +103,8 @@ export function FiyatlarIcerik({
               {simulasyonMesaji}
             </p>
             <Link
-              href="/veli"
-              className="font-arayuz text-[16px] font-extrabold text-yesil-koyu underline"
+              href="/veli?plan=guncellendi"
+              className="inline-flex min-h-[44px] items-center font-arayuz text-[16px] font-extrabold text-yesil-koyu underline"
             >
               Veli paneline git
             </Link>
