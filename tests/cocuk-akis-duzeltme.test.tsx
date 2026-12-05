@@ -167,7 +167,33 @@ describe("T12: biten ödev anahtarı temizliği", () => {
     expect(window.localStorage.getItem(ODEV_STORAGE_KEY)).toBe(kayitli);
   });
 
-  it("gerçek Türkçe ödevi bitince adimadim.odev.aktif silinir; demo bitince silinmez", () => {
+  it("gerçek Türkçe ödevi bitince adimadim.odev.aktif silinir; demo bitince silinmez", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (input === "/api/defter") {
+        return new Response(
+          JSON.stringify({
+            tamam: true,
+            yanit: {
+              durum: "tamam",
+              adim_aciklamasi: "",
+              sokratik_soru: "",
+              tesvik: "Harika yazmışsın!",
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(null, { status: 503 });
+    });
+
+    const defterFotoYukle = () => {
+      const dosyaGirdisi = screen.getByTestId("defter-dosya-girdisi");
+      const dosya = new File([new Uint8Array([1, 2, 3])], "defter.jpg", {
+        type: "image/jpeg",
+      });
+      fireEvent.change(dosyaGirdisi, { target: { files: [dosya] } });
+    };
+
     const tekTurkce = {
       ...DEMO_TURKCE,
       metin: undefined,
@@ -191,7 +217,8 @@ describe("T12: biten ödev anahtarı temizliği", () => {
     window.localStorage.setItem(ODEV_STORAGE_KEY, JSON.stringify(tekTurkce));
 
     render(<TurkceSayfasi />);
-    fireEvent.click(screen.getByRole("button", { name: "Defterime yazdım" }));
+    defterFotoYukle();
+    fireEvent.click(await screen.findByRole("button", { name: "Bitir" }));
 
     expect(window.localStorage.getItem(ODEV_STORAGE_KEY)).toBeNull();
 
@@ -208,9 +235,13 @@ describe("T12: biten ödev anahtarı temizliği", () => {
     let molaGoruldu = false;
     for (let i = 0; i < DEMO_TURKCE.sorular.length; i++) {
       const soru = DEMO_TURKCE.sorular[i];
+      const sonMu = i === DEMO_TURKCE.sorular.length - 1;
       if (soru.kontrol === "kendin_isaretle") {
+        defterFotoYukle();
         fireEvent.click(
-          screen.getByRole("button", { name: "Defterime yazdım" }),
+          await screen.findByRole("button", {
+            name: sonMu ? "Bitir" : "Sonraki soru",
+          }),
         );
       } else {
         if (soru.cevap_turu === "secenek") {
@@ -228,7 +259,6 @@ describe("T12: biten ödev anahtarı temizliği", () => {
           });
           fireEvent.click(screen.getByRole("button", { name: "Kontrol et" }));
         }
-        const sonMu = i === DEMO_TURKCE.sorular.length - 1;
         fireEvent.click(
           screen.getByRole("button", { name: sonMu ? "Bitir" : "Sonraki soru" }),
         );
