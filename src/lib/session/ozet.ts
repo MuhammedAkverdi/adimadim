@@ -142,17 +142,25 @@ export function ozetCikar(
 }
 
 export const ICGORU_MAKS_OTURUM = 10;
+export const ICGORU_MAKS_ODEV_BASLIGI = 80;
 export const ICGORU_MAKS_SORU_GOVDESI = 120;
+export const ICGORU_MAKS_ZOR_SORU = 2;
 
 export interface IcgoruOturumOzeti {
   ders: Ders;
   tarih: string;
+  odevBasligi?: string;
   soruSayisi: number;
   kendiCozdugu: number;
   ipucuSayisi: number;
   enCokIpucuSorusu?: string;
+  zorSorular?: string[];
   sureDakika: number;
   molaSayisi: number;
+}
+
+function metniKisalt(metin: string, maks: number): string {
+  return metin.replace(/\s+/g, " ").trim().slice(0, maks).trim();
 }
 
 function gunFormati(zaman: number): string {
@@ -174,6 +182,7 @@ export function icgoruOturumOzetiCikar(
   const s = oturumSayilari(oturum, odev);
   const gorulen: string[] = [];
   const ipuclari = new Map<string, Set<number>>();
+  const yanlislar = new Map<string, number>();
 
   for (const olay of oturum.olaylar) {
     if ("soru_id" in olay && !gorulen.includes(olay.soru_id)) {
@@ -183,6 +192,8 @@ export function icgoruOturumOzetiCikar(
       const seviyeler = ipuclari.get(olay.soru_id) ?? new Set<number>();
       seviyeler.add(olay.seviye);
       ipuclari.set(olay.soru_id, seviyeler);
+    } else if (olay.tip === "cevap_verildi" && !olay.dogru) {
+      yanlislar.set(olay.soru_id, (yanlislar.get(olay.soru_id) ?? 0) + 1);
     }
   }
 
@@ -202,13 +213,50 @@ export function icgoruOturumOzetiCikar(
       ? odev
       : undefined;
 
+  const temizBaslik = uyanOdev
+    ? metniKisalt(uyanOdev.baslik, ICGORU_MAKS_ODEV_BASLIGI)
+    : "";
+
   const hamGovde =
     enCokSoruId && uyanOdev
       ? uyanOdev.sorular.find((soru) => soru.id === enCokSoruId)?.govde
       : undefined;
   const temizGovde = hamGovde
-    ? hamGovde.replace(/\s+/g, " ").trim().slice(0, ICGORU_MAKS_SORU_GOVDESI).trim()
+    ? metniKisalt(hamGovde, ICGORU_MAKS_SORU_GOVDESI)
     : "";
+
+  const zorSorular: string[] = [];
+  if (uyanOdev) {
+    const zorlukSirasi = gorulen
+      .map((id, indeks) => {
+        const ipucuAdet = ipuclari.get(id)?.size ?? 0;
+        const yanlisAdet = yanlislar.get(id) ?? 0;
+        return {
+          id,
+          indeks,
+          ipucuAdet,
+          yanlisAdet,
+          puan: ipucuAdet + yanlisAdet,
+        };
+      })
+      .filter((kayit) => kayit.puan > 0)
+      .sort(
+        (a, b) =>
+          b.puan - a.puan ||
+          b.ipucuAdet - a.ipucuAdet ||
+          b.yanlisAdet - a.yanlisAdet ||
+          a.indeks - b.indeks,
+      );
+
+    for (const kayit of zorlukSirasi) {
+      if (zorSorular.length >= ICGORU_MAKS_ZOR_SORU) break;
+      const govde = uyanOdev.sorular.find((soru) => soru.id === kayit.id)?.govde;
+      const temiz = govde ? metniKisalt(govde, ICGORU_MAKS_SORU_GOVDESI) : "";
+      if (temiz.length > 0 && !zorSorular.includes(temiz)) {
+        zorSorular.push(temiz);
+      }
+    }
+  }
 
   const ozet: IcgoruOturumOzeti = {
     ders: oturum.ders,
@@ -220,8 +268,16 @@ export function icgoruOturumOzetiCikar(
     molaSayisi: s.mola,
   };
 
+  if (temizBaslik.length > 0) {
+    ozet.odevBasligi = temizBaslik;
+  }
+
   if (temizGovde.length > 0) {
     ozet.enCokIpucuSorusu = temizGovde;
+  }
+
+  if (zorSorular.length > 0) {
+    ozet.zorSorular = zorSorular;
   }
 
   return ozet;

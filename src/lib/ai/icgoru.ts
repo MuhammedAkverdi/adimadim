@@ -13,8 +13,10 @@ import {
 } from "./gemini";
 import { vertexSemasi } from "./parse";
 import {
+  ICGORU_MAKS_ODEV_BASLIGI,
   ICGORU_MAKS_OTURUM,
   ICGORU_MAKS_SORU_GOVDESI,
+  ICGORU_MAKS_ZOR_SORU,
   type IcgoruOturumOzeti,
 } from "@/lib/session/ozet";
 
@@ -59,6 +61,12 @@ export const icgoruOturumOzetiSemasi = z
     tarih: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, "Tarih YYYY-AA-GG biçiminde olmalıdır."),
+    odevBasligi: z
+      .string()
+      .trim()
+      .min(1)
+      .max(ICGORU_MAKS_ODEV_BASLIGI)
+      .optional(),
     soruSayisi: z.number().int().min(0).max(100),
     kendiCozdugu: z.number().int().min(0).max(100),
     ipucuSayisi: z.number().int().min(0).max(300),
@@ -67,6 +75,10 @@ export const icgoruOturumOzetiSemasi = z
       .trim()
       .min(1)
       .max(ICGORU_MAKS_SORU_GOVDESI)
+      .optional(),
+    zorSorular: z
+      .array(z.string().trim().min(1).max(ICGORU_MAKS_SORU_GOVDESI))
+      .max(ICGORU_MAKS_ZOR_SORU)
       .optional(),
     sureDakika: z.number().int().min(0).max(600),
     molaSayisi: z.number().int().min(0).max(100),
@@ -88,7 +100,7 @@ export const icgoruIstekSemasi = z
 export const icgoruYanitiSemasi = z.object({
   guclu_yan: sinirliIcgoruMetni(20, "guclu_yan"),
   zorlanilan: sinirliIcgoruMetni(20, "zorlanilan"),
-  yarin_oneri: sinirliIcgoruMetni(30, "yarin_oneri"),
+  yarin_oneri: sinirliIcgoruMetni(40, "yarin_oneri"),
 });
 
 export type IcgoruYaniti = z.infer<typeof icgoruYanitiSemasi>;
@@ -122,7 +134,7 @@ export const DEMO_ICGORU: IcgoruYaniti = icgoruYanitiSemasi.parse({
   zorlanilan:
     "Çok adımlı işlemlerde ara basamakları akılda tutarken biraz daha fazla ipucuna ihtiyaç duyuyor.",
   yarin_oneri:
-    "Yarın yemek masasında beş dakika boyunca fasulye veya düğmelerle gruplama oyunu oynayarak bölmeyi somutlaştırabilirsiniz.",
+    "Paylaştırma oyunu (5 dk, ekransız): 12 fasulyeyi önce 3, sonra 4 tabağa eşit dağıtın; her tabaktaki sayıyı söyleyin. Bitirince 'Harika paylaştırdın!' diyerek övün.",
 });
 
 export const ICGORU_SISTEM_TALIMATI = [
@@ -136,7 +148,8 @@ export const ICGORU_SISTEM_TALIMATI = [
   "5. Çıktıyı yalnızca istenen JSON şemasında döndür:",
   "   - guclu_yan: en fazla 20 kelime; çocuğun güçlü olduğu veya ilerlediği bir yön.",
   "   - zorlanilan: en fazla 20 kelime; biraz daha desteğe ihtiyaç duyduğu alan.",
-  "   - yarin_oneri: en fazla 30 kelime; yarın evde yapılabilecek somut, 5 dakikalık, oyun gibi ve tercihen ekransız tek bir öneri.",
+  "   - yarin_oneri: en fazla 40 kelime; ödevin konusuna (odevBasligi ve zorSorular alanlarına bak) doğrudan bağlı olsun; oyunun adı + 2 kısa adımda nasıl oynanacağı; evde bulunan malzeme (fasulye, düğme, kâğıt, kaşık…); ekransız; 5 dakika; çocuk kazanınca söylenecek kısa bir övgü cümlesi.",
+  "   - Örnek biçim (yalnızca örnek, aynen kopyalama): bölme konusu → 'Paylaştırma oyunu: 12 fasulyeyi 3 tabağa eşit dağıtın, sonra 4 tabağa bölüştürün; bulunca \"Harika paylaştırdın!\" deyin.'",
 ].join("\n");
 
 export interface IcgoruModelGirdisi {

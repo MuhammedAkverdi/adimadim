@@ -5,13 +5,34 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export const ODEV_FOTO_STORAGE_KEY = "adimadim.odev.foto";
 
-function bosAbone(): () => void {
-  return () => {};
+export interface OdevSayfasiProps {
+  /** Demo veya fixture ödevinde cihazdaki eski ödev fotoğrafını gizler. */
+  gizle?: boolean;
+}
+
+function urlDemoModuMu(): boolean {
+  try {
+    if (typeof window === "undefined") return false;
+    return new URLSearchParams(window.location.search).get("demo") === "1";
+  } catch {
+    return false;
+  }
+}
+
+function fotoAboneOl(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("popstate", onStoreChange);
+  window.addEventListener("storage", onStoreChange);
+  return () => {
+    window.removeEventListener("popstate", onStoreChange);
+    window.removeEventListener("storage", onStoreChange);
+  };
 }
 
 function fotoSnapshot(): string | null {
   try {
     if (typeof window === "undefined" || !window.localStorage) return null;
+    if (urlDemoModuMu()) return null;
     const ham = window.localStorage.getItem(ODEV_FOTO_STORAGE_KEY);
     if (!ham || !ham.startsWith("data:image/")) return null;
     return ham;
@@ -24,9 +45,9 @@ function fotoServerSnapshot(): string | null {
   return null;
 }
 
-export function OdevSayfasi() {
+export function OdevSayfasi({ gizle = false }: OdevSayfasiProps = {}) {
   const fotoDataUrl = useSyncExternalStore(
-    bosAbone,
+    fotoAboneOl,
     fotoSnapshot,
     fotoServerSnapshot,
   );
@@ -91,7 +112,7 @@ export function OdevSayfasi() {
     };
   }, [acik]);
 
-  if (!fotoDataUrl) {
+  if (gizle || !fotoDataUrl) {
     return null;
   }
 

@@ -64,8 +64,19 @@ export const MOLA_SURESI_SN = 60;
 export interface MatematikAkisiProps {
   odev: Odev;
   baslangicSoruIndeks?: number;
+  demoModu?: boolean;
   onOlay?: (olay: OturumOlayi) => void;
   onBitir?: () => void;
+}
+
+const DEMO_MATEMATIK_BASLIK = "Eşit Paylaşım ve Kalansız Bölme Alıştırması";
+
+function fixtureOdevMi(odev: Odev): boolean {
+  return (
+    odev.baslik === DEMO_MATEMATIK_BASLIK &&
+    odev.sorular.length > 0 &&
+    odev.sorular.every((soru) => soru.id.startsWith("mat-bolme-"))
+  );
 }
 
 function odakSnapshot(): boolean {
@@ -159,6 +170,7 @@ function IpucuBalonu({
 export function MatematikAkisi({
   odev,
   baslangicSoruIndeks = 0,
+  demoModu,
   onOlay,
   onBitir,
 }: MatematikAkisiProps) {
@@ -898,7 +910,7 @@ export function MatematikAkisi({
           <Card className="w-full min-w-0">
             <div className="flex flex-wrap items-center gap-3">
               <Chip renk="mavi">{`Soru ${aktifSoru.no} · Matematik`}</Chip>
-              <OdevSayfasi />
+              <OdevSayfasi gizle={demoModu ?? fixtureOdevMi(odev)} />
             </div>
 
             <h1 className="mt-6 break-words font-baslik text-[32px] font-extrabold leading-tight text-metin-ana sm:text-[46px]">
