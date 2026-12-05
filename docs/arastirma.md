@@ -28,7 +28,7 @@ Not: "%62–81" tek bir kaynakta geçmiyor. Doğru kullanım: "%62 (Kofler 2019)
 | # | Bulgu | Kaynak | Durum |
 |---|---|---|---|
 | 8 | Türkiye'de 2025–26 ilkokul öğrenci sayısı ≈ **5,4 milyon** (5.408.899). | MEB Örgün Eğitim İstatistikleri 2025–26 — sayı yalnız basın aktarımında; MEB sayfası tabloyu göstermiyor | ⚠️ ikincil |
-| 9 | Kaba hedef kitle: 2–4. sınıf ≈ 5,4 milyon × 3/4 × %12,4 ≈ **500 bin çocuk**. | Hesap; sınıf kırılımı doğrulanmadı | ⚠️ varsayım |
+| 9 | Kaba hedef kitle (R-10 sonrası tüm ilkokul): 1–4. sınıf ≈ 5,4 milyon × %12,4 ≈ **670 bin çocuk**. (Önceki 2–4. sınıf hesabı: ≈ 500 bin.) | Hesap; %12,4 oranı 2–4. sınıf örnekleminden, 1. sınıfa genellendi | ⚠️ varsayım |
 
 Sunumda önerilen ifade: "Türkiye'de 2–4. sınıflarda her 8 çocuktan yaklaşık biri (Ercan 2022) — yüz binlerce aile." Kesin pazar sayısı vermeyin.
 
@@ -51,7 +51,7 @@ Sunumda önerilen ifade: "Türkiye'de 2–4. sınıflarda her 8 çocuktan yakla�
 | Okulistik | İlkokul e-içerik, denemeler | Kâğıt ödevi çözmez | Yok | Sitede yalnız kurumsal paketler görüldü (₺8.500 / ₺10.500) | ⚠️ bireysel fiyat görülmedi |
 | Kunduz, Doping Hafıza, Brainly/Eödev | Fotoğraflı soru çözümü / ders anlatımı | Çoğunlukla **evet** | Yok | Raporda var, lider açmadı | ⚠️ |
 
-Fark cümlesi (doğrulanabilir): "İncelediğimiz araçların hiçbiri 2–4. sınıf için, cevabı vermeden ödev sayfasını tek kartlara bölen bir akış sunmuyor."
+Fark cümlesi (doğrulanabilir): "İncelediğimiz araçların hiçbiri ilkokul için, cevabı vermeden ödev sayfasını tek kartlara bölen bir akış sunmuyor."
 
 **AdımAdım fiyatı:** Ücretsiz (haftada 3 oturum) · Aile 149 TL/ay · Aile yıllık 1.290 TL (aylığa göre %28, yıllık 498 TL tasarruf). Ödeme demo sürümde simüle edilir.
 

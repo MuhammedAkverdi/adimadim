@@ -23,7 +23,7 @@
 
 ## 1. Kapak (15 sn) ✅ / ✏️ case kodu
 - **AdımAdım** — Cevabı vermez, düşündürür.
-- Uzun ödev, küçük adımlar · DEHB dostu ödev arkadaşı · 2–4. sınıf
+- Uzun ödev, küçük adımlar · DEHB dostu ödev arkadaşı · 1–4. sınıf
 - Takım: **TensorMinds** · Tema: Eğitim ve Öğrenme · ✏️ seçilen case kodu (ör. A3)
 - Konuşma: "Biz TensorMinds. AdımAdım'ı anlatacağız: cevabı vermeyen, düşündüren bir ödev arkadaşı."
 
@@ -62,17 +62,17 @@ Canlı akış:
 - Büyüme: 0–3 ay pilot (30 aile) → 3–6 ay DEHB veli toplulukları, rehber öğretmenler, okul aile birlikleri → 6–12 ay ücretli aile tabanı.
 
 ## 7. Hedef Kitle (20 sn) ✅
-- **Kullanıcı:** 7–10 yaş, 2–4. sınıf çocuk. **Müşteri:** veli.
-- Persona: "Akşamları çocuğunun ödevine yardım etmekte zorlanan, çalışan, 30–45 yaş, 2–4. sınıf velisi; çocuğunda dikkat dağınıklığı var ya da DEHB tanısı almış."
+- **Kullanıcı:** 6–10 yaş, ilkokul (1–4. sınıf) çocuk. **Müşteri:** veli.
+- Persona: "Akşamları çocuğunun ödevine yardım etmekte zorlanan, çalışan, 30–45 yaş, ilkokul velisi; çocuğunda dikkat dağınıklığı var ya da DEHB tanısı almış."
 - İkincil: rehber öğretmenler ve uzmanların ailelere önerebileceği bir araç.
 
 ## 8. Pazar Analizi (25 sn) ⚠️
 | | | Büyüklük |
 |---|---|---|
-| TAM | Türkiye ilkokul öğrencileri | ≈ 5,4 milyon ⚠️ (MEB 2025–26, basın aktarımı) |
-| SAM | 2–4. sınıf | ≈ 4 milyon ⚠️ kaba hesap |
-| SOM | 2–4. sınıfta DEHB'li çocuklar | ≈ 500 bin ⚠️ (× %12,4) |
-- Güvenli cümle: "Her 8 çocuktan biri — yüz binlerce aile." İlk yıl hedefi: çekirdek kitlenin %1'i ≈ 5.000 aile (varsayım).
+| TAM | Türkiye ilkokul (1–4. sınıf) öğrencileri | ≈ 5,4 milyon ⚠️ (MEB 2025–26, basın aktarımı) |
+| SAM | İlkokulda DEHB'li çocuklar (çekirdek kitle) | ≈ 670 bin ⚠️ (× %12,4; oran 2–4. sınıf örnekleminden, tüm ilkokula uygulandı) |
+| SOM | İlk yıl hedefi: çekirdek kitlenin %1'i | ≈ 6.700 aile ⚠️ varsayım |
+- Güvenli cümle: "Her 8 çocuktan biri — yüz binlerce aile."
 - Fırsat: dünyada çocuklarda yaygınlık %5–7,6 → Türkçe başlayıp diğer dillere açılabilir.
 
 ## 9. Rakipler (25 sn) ✅
@@ -83,7 +83,7 @@ Canlı akış:
 | Morpa / Okulistik | ✗ | kendi içeriğinde | ✗ | ✗ | ✗ |
 | Kunduz / Brainly | ✓ | çoğunlukla | ✗ | ✗ | ✗ |
 | **AdımAdım** | ✓ | **Hayır (kodla)** | ✓ | ✓ | ✓ |
-- Avantaj: "İncelediğimiz araçların hiçbiri 2–4. sınıf için cevabı vermeden ödev sayfasını tek kartlara bölmüyor."
+- Avantaj: "İncelediğimiz araçların hiçbiri ilkokul için cevabı vermeden ödev sayfasını tek kartlara bölmüyor."
 
 ## 10. Kapanış (15 sn) ✅
 - "Her 8 çocuktan biri için ödev artık bir savaş değil, adım adım bir yolculuk."
