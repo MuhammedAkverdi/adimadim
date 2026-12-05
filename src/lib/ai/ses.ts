@@ -107,7 +107,7 @@ export function varsayilanSesiAl(): IzinliSes {
 }
 
 export function sesIstemiOlustur(metin: string): string {
-  return `7-10 yaşında bir çocukla konuşan, sakin, sıcak ve neşeli bir sesle Türkçe oku: ${metin.trim()}`;
+  return metin.trim();
 }
 
 export function mimeOrneklemeHiziniAl(

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   SES_ZAMAN_ASIMI_MS,
   pcmdenWav,
+  sesIstemiOlustur,
   sesUret,
   type HamSesCiktisi,
   type SesModelCagriGirdisi,
@@ -10,6 +11,24 @@ import {
 function asciiOku(veri: Uint8Array, baslangic: number, uzunluk: number): string {
   return String.fromCharCode(...veri.slice(baslangic, baslangic + uzunluk));
 }
+
+describe("sesIstemiOlustur", () => {
+  it("yalnızca kırpılmış metni döndürür, ön ek veya etiket eklemez", () => {
+    expect(sesIstemiOlustur("  Harika gidiyorsun!  ")).toBe("Harika gidiyorsun!");
+    expect(sesIstemiOlustur("Bir adım daha, 3 + 4 kaç eder?")).toBe(
+      "Bir adım daha, 3 + 4 kaç eder?"
+    );
+  });
+
+  it("talimat veya köşeli parantez etiketi içermez", () => {
+    const istem = sesIstemiOlustur("Harika gidiyorsun!");
+    expect(istem).toBe("Harika gidiyorsun!");
+    expect(istem).not.toContain("oku");
+    expect(istem).not.toContain("sesle");
+    expect(istem).not.toContain("Say");
+    expect(istem).not.toContain("[");
+  });
+});
 
 describe("pcmdenWav", () => {
   it("16-bit mono 24000 Hz PCM verisine geçerli RIFF/WAVE başlığı ekler", () => {
@@ -70,7 +89,11 @@ describe("sesUret", () => {
     expect(modelCagir).toHaveBeenCalledTimes(1);
     expect(cagrilar[0].ses).toBe("Aoede");
     expect(cagrilar[0].zamanAsimiMs).toBe(SES_ZAMAN_ASIMI_MS);
-    expect(cagrilar[0].istem).toContain("Harika gidiyorsun!");
+    expect(cagrilar[0].istem).toBe("Harika gidiyorsun!");
+    expect(cagrilar[0].istem).not.toContain("oku");
+    expect(cagrilar[0].istem).not.toContain("sesle");
+    expect(cagrilar[0].istem).not.toContain("Say");
+    expect(cagrilar[0].istem).not.toContain("[");
   });
 
   it("audio/L16;codec=pcm;rate=24000 yanıtına geçerli WAV başlığı ekler", async () => {
@@ -96,7 +119,7 @@ describe("sesUret", () => {
       expect(gorunum.getUint32(40, true)).toBe(hamPcm.byteLength);
     }
     expect(modelCagir).toHaveBeenCalledWith(
-      expect.objectContaining({ ses: "Kore" })
+      expect.objectContaining({ ses: "Kore", istem: "Bir adım daha!" })
     );
   });
 
