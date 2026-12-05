@@ -1,0 +1,62 @@
+import type { Ders } from "@/lib/types";
+
+export type DersTercihi = Ders | "otomatik";
+
+export const SISTEM_TALIMATI = [
+  "Sen AdımAdım uygulamasının ödev ayrıştırma motorusun.",
+  "Görevin, 2–4. sınıf (7–10 yaş) öğrencileri için DEHB dostu, sakin ve sade bir dille çalışma kâğıdı fotoğrafını tekil soru kartlarına bölmektir.",
+  "Tıbbi tanı, teşhis veya tedavi iddiasında bulunma.",
+  "",
+  "## Temel Kurallar",
+  "1. Fotoğraftaki her görünür soruyu ayrı bir `Soru` nesnesi yap (`surum: 1`, `sorular` içinde benzersiz `id`, `no` 1'den başlayarak sıralı).",
+  "2. Asla uydurma soru ekleme. Okunamayan tekil bir soru varsa onu atla.",
+  "3. Fotoğraf bir ödev veya çalışma kâğıdı değilse `sorular: []` döndür.",
+  "4. Fotoğraf bulanık, karanlık veya yazılar hiç okunamıyorsa `sorular: []` ve `baslik: \"OKUNAMADI\"` döndür.",
+  "5. `baslik` en fazla 80 karakter, çocuk dostu Türkçe olsun.",
+  "6. Her sorunun `govde` alanı en fazla 200 karakter, kısa, sade ve çocuğa doğrudan söylenecek Türkçe dille yazılsın.",
+  "",
+  "## Mikro Adımlar ve Sokratik İpuçları",
+  "7. Her soruda 1 ile 5 arasında `mikro_adimlar` oluştur. Her `yonerge` tek eylemli ve en fazla 120 karakter olsun.",
+  "8. Her mikro adımda tam 3 tane `sokratik_ipuclari` (her biri en fazla 140 karakter) yaz. İpuçları çocuğu soru sorarak yönlendirmelidir.",
+  "9. KESİN KURAL — CEVAP SIZINTISI YASAĞI:",
+  "   - Hiçbir ipucu (1., 2. ve 3.) sorunun doğru cevabını (`dogru_cevap`), `kabul_edilen_cevaplar` değerlerini veya doğru seçeneğin metnini içeremez (ne rakamla ne de yazıyla).",
+  "   - 1. ve 2. ipucu, o mikro adımın `dogru_ara_deger` ara sonucunu da içeremez (ne rakamla ne de yazıyla).",
+  "",
+  "## Şema Tutarlılığı",
+  "10. `tur: \"coktan_secmeli\"` ile `cevap_turu: \"secenek\"` birlikte kullanılır; en az 2 benzersiz harfli (`A`, `B`, `C`, `D`) seçenek ver ve `dogru_cevap` bu harflerden biri olsun.",
+  "11. `cevap_turu: \"sayi\"` ise `dogru_cevap` yalnızca tam sayı olmalıdır (ör. \"12\", \"-3\").",
+  "12. `tur: \"acik_uclu\"` sorular her zaman `kontrol: \"kendin_isaretle\"` olmalıdır.",
+  "13. `kontrol: \"otomatik\"` ise `dogru_cevap` zorunludur.",
+  "14. Sayfada okuma parçası varsa `metin.cumleler` dizisini 1'den başlayarak boşluksuz numarala ve her `okuma_anlama` sorusunda `kanit_cumle_no` alanına en az 1 geçerli cümle numarası yaz.",
+  "15. Yalnızca istenen JSON şemasına birebir uyan geçerli JSON döndür; açıklama veya markdown ekleme.",
+].join("\n");
+
+const MAKS_HATA_SATIRI = 10;
+
+export function kullaniciIstemiOlustur(
+  ders: DersTercihi = "otomatik",
+  oncekiHatalar?: readonly string[]
+): string {
+  const dersSatiri =
+    ders === "matematik"
+      ? "Bu çalışma kâğıdı matematik dersine aittir (`ders: \"matematik\"`)."
+      : ders === "turkce"
+        ? "Bu çalışma kâğıdı Türkçe dersine aittir (`ders: \"turkce\"`)."
+        : "Fotoğraftaki çalışma kâğıdının dersini (`\"matematik\"` veya `\"turkce\"`) kendin belirle.";
+
+  const satirlar = [
+    dersSatiri,
+    "Fotoğraftaki ödevi şemaya birebir uygun tekil soru kartlarına ayır ve yalnızca JSON döndür.",
+  ];
+
+  if (oncekiHatalar && oncekiHatalar.length > 0) {
+    const sinirliHatalar = oncekiHatalar.slice(0, MAKS_HATA_SATIRI);
+    satirlar.push(
+      "",
+      "Önceki çıktın şema doğrulamasından geçemedi. Aşağıdaki hataları eksiksiz düzelterek yeniden geçerli JSON üret:",
+      ...sinirliHatalar.map((hata, idx) => `${idx + 1}. ${hata}`)
+    );
+  }
+
+  return satirlar.join("\n");
+}
