@@ -30,6 +30,26 @@ Tüm kaynaklar ve doğrulama notları: [`docs/arastirma.md`](docs/arastirma.md).
 5. **Türkçe okuma-anlama**: önce metin (Andika yazı tipi, cümle cümle dinleme), sonra sorular; 3. ipucunda doğru **kanıt cümlesi** vurgulanır.
 6. **Veli özeti** (`/ozet`): "Bugün 6 sorudan 5'ini kendi başına çözdü · En çok ipucu istediği soru · Toplam süre ve mola".
 
+## Canlı yapay zekâ — çocukla birlikte düşünür
+
+Gemini yalnız sayfayı bölmekle kalmaz; çocuk çalışırken de devrededir. Hepsi aynı **Cevap Kalkanı**ndan geçer: model çıktısı zod ile doğrulanır, cevap veya ara değer içeren her yanıt **kodla reddedilir**, en fazla 2 model çağrısı yapılır.
+
+| Özellik | Ne yapar | Uç nokta | Ölçülen süre |
+|---|---|---|---|
+| **Defterimi göster** | Çocuk kâğıttaki çözümünün fotoğrafını çeker; Gemini **ilk hatalı adımı** bulur ve cevabı söylemeden tek bir Sokratik soru sorar | `/api/defter` | ~8 sn |
+| **Yanlışa özel ipucu** | Yanlış cevaptan sonra, o yanlışa özel kısa bir yönlendirme | `/api/ipucu` | ~5 sn |
+| **Adım'a anlat** | Çocuk nasıl düşündüğünü söyler (Türkçe konuşma tanıma) ya da yazar; Adım düşüncesindeki yanılgıya göre soru sorar | `/api/ipucu` | ~5 sn |
+| **Veli içgörüsü** | Son oturumlardan güçlü yan, zorlanılan konu ve yarın evde 5 dakikalık oyun önerisi; teşhis dili kodla yasak | `/api/icgoru` | ~8 sn |
+| **Cevap Kalkanı rozeti** | Veliye gösterilir: "7 soru şemadan geçti · 21 ipucu kodla denetlendi · 0 sızıntı · Fotoğraf saklanmadı" | — | — |
+
+Örnek (gerçek Vertex çıktısı): defterde `14 ÷ 7 = 3` yazan bir çözüm için → *"14 sayısını 7'ye bölme adımında bir işlem hatası görünüyor. Yedişer ritmik saydığında 14 sayısına kaçıncı adımda ulaşırsın?"*
+
+Ayrıca: **Ödev sayfana bak** (soru "yukarıdaki tablo" gibi sayfaya atıf yapınca çocuk fotoğrafa bakabilir; fotoğraf yalnız cihazda), aşamalı bekleme ekranı, sürükle-bırak yükleme, yenilenince kaldığı yerden devam.
+
+## İş modeli: aile + okul
+
+**Ücretsiz** (haftada 3 oturum) · **Aile** 149 TL/ay · **Aile yıllık** 1.290 TL · **Okul / Öğretmen** 990 TL/dönem (30 öğrenciye kadar; öğretmen sayfayı bir kez yükler, sınıfa bağlantı paylaşır, anonim sınıf zorlanma haritası görür — `/ogretmen` önizlemesi örnek veriyle).
+
 ## Ürün kuralları (kodla ve testlerle korunur)
 
 | Kural | Nerede |
@@ -39,10 +59,6 @@ Tüm kaynaklar ve doğrulama notları: [`docs/arastirma.md`](docs/arastirma.md).
 | Fotoğraf sunucuda saklanmaz, loglanmaz; oturum verisi yalnız cihazda (localStorage) | `src/app/api/parse/route.ts`, `src/lib/session/*` |
 | Sakin tasarım: çözerken hareket yok; Odak (DEHB) modu ve `prefers-reduced-motion` desteği | `src/components/ui/*`, `docs/design/README.md` |
 | Teşhis/tedavi iddiası yok | tüm arayüz metinleri |
-
-## Gelir modeli
-
-**Ücretsiz** (haftada 3 oturum) · **Aile** 149 TL/ay · **Aile yıllık** 1.290 TL. Demo sürümde ödeme simüle edilir (`/fiyatlar`); kart bilgisi alınmaz.
 
 ## Teknoloji
 
@@ -66,14 +82,15 @@ Komutlar: `npx vitest run` · `npm run typecheck` · `npm run lint` · `npm run 
 
 - Altı gerçek çalışma sayfasının altısı da kartlara bölündü (tipik 23–49 sn; Vertex yavaşken bir sayfa 148 sn). Üç sayfada, ipucu cevabı ele veren birkaç soru otomatik olarak çıkarıldı ve veliye bildirildi — hiçbir ipucu cevabı içermedi.
 - Bağımsız denetim (yapay zekâ denetçi, salt okunur): 8 kuralın 5'i temiz; 3 bulgu düzeltildi (yönerge sızıntı denetimi, istek başına en fazla 2 model çağrısı, sesli okuma koruması).
-- 214 otomatik test: veri sözleşmesi, sızıntı kuralları, cevap kontrolü, akışlar, plan/kota, oturum, gizlilik, dil ve sağlamlık.
+- 324 otomatik test: veri sözleşmesi, sızıntı kuralları (4 AI uç noktasının hepsi), cevap kontrolü, akışlar, plan/kota, oturum, gizlilik, dil ve sağlamlık.
+- İkinci bağımsız denetim (19 bulgu: kota atlatma, biten ödevin geri gelmesi, Türkçe mikro adımlar vb.) — hepsi düzeltildi ve testlendi.
 
 ## Proje yapısı
 
 ```
-src/app/            sayfalar: / · /fiyatlar · /veli · /ozet · /cocuk · /cocuk/{matematik,turkce,bitti} · /api/parse
+src/app/            sayfalar: / · /fiyatlar · /veli · /ozet · /ogretmen · /cocuk · /cocuk/{matematik,turkce,bitti} · /api/{parse,defter,ipucu,icgoru}
 src/lib/            schema (sözleşme) · metin (Türkçe normalleştirme, sızıntı) · ai · check · session · plan
-src/components/     ui (tasarım kiti) · child · reading · parent
+src/components/     ui (tasarım kiti) · child · reading · parent · teacher
 fixtures/           demo ödevleri (özgün içerik)
 docs/               PLAN · veri-sozlesmesi · arastirma · design
 ```
