@@ -87,7 +87,7 @@ function OzetIcerik({
     return (
       <Card className="flex flex-col items-start gap-5">
         <p className="text-[24px] font-bold">Henüz tamamlanan bir çalışma yok.</p>
-        <Link href="/veli" className="text-[20px] font-extrabold text-yesil-koyu underline">
+        <Link href="/veli" prefetch={false} className="text-[20px] font-extrabold text-yesil-koyu underline">
           Veli paneline git
         </Link>
       </Card>
@@ -135,7 +135,7 @@ function OzetIcerik({
         </ul>
       </Card>
 
-      <Link href="/veli" className="text-[20px] font-extrabold text-yesil-koyu underline">
+      <Link href="/veli" prefetch={false} className="text-[20px] font-extrabold text-yesil-koyu underline">
         Veli paneline git
       </Link>
     </>
@@ -151,6 +151,7 @@ export default function OzetSayfasi() {
       <TopBar>
         <Link
           href="/veli"
+          prefetch={false}
           className="inline-flex min-h-[44px] items-center rounded-[18px] bg-yesil-acik px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
         >
           Veli paneli

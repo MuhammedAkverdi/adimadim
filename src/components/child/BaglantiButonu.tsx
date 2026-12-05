@@ -6,6 +6,7 @@ export interface BaglantiButonuProps {
   href: string;
   varyant?: "ana" | "ikincil";
   ikon?: string;
+  prefetch?: boolean;
   children: ReactNode;
 }
 
@@ -16,10 +17,11 @@ const VARYANT_STIL = {
 };
 
 /** Buton görünümlü bağlantı (bağlantı içine buton koymamak için). */
-export function BaglantiButonu({ href, varyant = "ana", ikon, children }: BaglantiButonuProps) {
+export function BaglantiButonu({ href, varyant = "ana", ikon, prefetch, children }: BaglantiButonuProps) {
   return (
     <Link
       href={href}
+      prefetch={prefetch}
       className={[
         "inline-flex min-h-[76px] items-center justify-center gap-3.5 rounded-[30px] py-3 font-baslik text-[26px] font-extrabold leading-tight transition-transform duration-100 active:translate-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60",
         ikon ? "pl-4 pr-8" : "px-8",

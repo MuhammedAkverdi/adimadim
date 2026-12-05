@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { Button, Card, Chip, Mascot, OdakToggle, TopBar } from "@/components/ui";
 import {
@@ -27,7 +26,6 @@ export interface FiyatlarIcerikProps {
 export function FiyatlarIcerik({
   varsayilanPlan = "ucretsiz",
 }: FiyatlarIcerikProps) {
-  const router = useRouter();
   const mevcutPlan = useSyncExternalStore(
     planAboneOl,
     () => planOku().tur,
@@ -43,7 +41,7 @@ export function FiyatlarIcerik({
     if (tur === "ucretsiz") {
       planYaz("ucretsiz");
       setOnayBekleyenPlan(null);
-      router.push("/veli");
+      window.location.assign("/veli");
       return;
     }
     setOnayBekleyenPlan(tur);
@@ -54,7 +52,7 @@ export function FiyatlarIcerik({
     planYaz(onayBekleyenPlan);
     setOnayBekleyenPlan(null);
     setSimulasyonMesaji("Demo: ödeme simüle edildi");
-    router.push("/veli?plan=guncellendi");
+    window.location.assign("/veli?plan=guncellendi");
   }
 
   const bekleyenBilgi = onayBekleyenPlan
@@ -78,6 +76,7 @@ export function FiyatlarIcerik({
           </Link>
           <Link
             href="/veli"
+            prefetch={false}
             className="inline-flex min-h-[44px] items-center rounded-[18px] bg-yesil-acik px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
           >
             Veli paneli
@@ -111,6 +110,7 @@ export function FiyatlarIcerik({
             </p>
             <Link
               href="/veli?plan=guncellendi"
+              prefetch={false}
               className="inline-flex min-h-[44px] items-center font-arayuz text-[16px] font-extrabold text-yesil-koyu underline"
             >
               Veli paneline git

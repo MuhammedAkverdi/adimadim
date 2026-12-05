@@ -301,7 +301,7 @@ export function MatematikIstemci() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-              <Link href="/veli">
+              <Link href="/veli" prefetch={false}>
                 <Button varyant="ana" ikon="/ikon/kamera.svg">
                   Veli paneline git
                 </Button>

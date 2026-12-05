@@ -8,7 +8,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 export const VELI_CEREZ_ADI = "adimadim_veli";
 export const VELI_CEREZ_DEGERI = "etkin";
-export const VELI_CEREZ_SURESI_SN = 8 * 60 * 60;
+export const VELI_CEREZ_SURESI_SN = 30 * 60;
 
 const VARSAYILAN_KULLANICI = "admin";
 const VARSAYILAN_SIFRE = "admin";

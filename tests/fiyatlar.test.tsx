@@ -3,23 +3,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FiyatlarIcerik } from "@/components/parent";
 import { planOku, planYaz } from "@/lib/plan";
 
-const pushMock = vi.fn();
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: pushMock,
-  }),
-}));
+const assignMock = vi.fn();
+const orijinalLocation = window.location;
 
 describe("FiyatlarIcerik — plan akışı ve düzen", () => {
   beforeEach(() => {
     window.localStorage.clear();
     planYaz("ucretsiz");
-    pushMock.mockReset();
+    assignMock.mockReset();
+    Object.defineProperty(window, "location", {
+      value: { ...orijinalLocation, assign: assignMock },
+      configurable: true,
+      writable: true,
+    });
   });
 
   afterEach(() => {
     cleanup();
+    Object.defineProperty(window, "location", {
+      value: orijinalLocation,
+      configurable: true,
+      writable: true,
+    });
   });
 
   it("Ücretsiz plan seçilince /veli sayfasına yönlendirir ve 3 sütunlu ızgara kullanır", () => {
@@ -35,7 +40,7 @@ describe("FiyatlarIcerik — plan akışı ve düzen", () => {
       screen.getByRole("button", { name: "Ücretsiz planını seç" }),
     );
     expect(planOku().tur).toBe("ucretsiz");
-    expect(pushMock).toHaveBeenCalledWith("/veli");
+    expect(assignMock).toHaveBeenCalledWith("/veli");
   });
 
   it("ödeme simülasyonunda Vazgeç tıklanınca plan değişmez (negatif)", () => {
@@ -48,7 +53,7 @@ describe("FiyatlarIcerik — plan akışı ve düzen", () => {
       screen.queryByRole("region", { name: "Demo ödeme simülasyonu" }),
     ).toBeNull();
     expect(planOku().tur).toBe("ucretsiz");
-    expect(pushMock).not.toHaveBeenCalled();
+    expect(assignMock).not.toHaveBeenCalled();
   });
 
   it("yeni günlük sınır metinlerini gösterir; 'Haftada 3' ve 'Sınırsız' metinleri yoktur (negatif)", () => {

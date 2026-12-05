@@ -3,20 +3,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FiyatlarIcerik } from "@/components/parent/FiyatlarIcerik";
 import { PLAN_STORAGE_KEY } from "@/lib/plan";
 
-const pushMock = vi.fn();
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: pushMock }),
-}));
+const assignMock = vi.fn();
+const orijinalLocation = window.location;
 
 describe("FiyatlarIcerik — abonelik planları", () => {
   beforeEach(() => {
-    pushMock.mockReset();
+    assignMock.mockReset();
     window.localStorage.removeItem(PLAN_STORAGE_KEY);
+    Object.defineProperty(window, "location", {
+      value: { ...orijinalLocation, assign: assignMock },
+      configurable: true,
+      writable: true,
+    });
   });
 
   afterEach(() => {
     cleanup();
+    Object.defineProperty(window, "location", {
+      value: orijinalLocation,
+      configurable: true,
+      writable: true,
+    });
   });
 
   it("mevcut Ücretsiz, Aile ve Aile Yıllık kartlarını ve ödeme simülasyonunu korur", () => {
@@ -34,7 +41,7 @@ describe("FiyatlarIcerik — abonelik planları", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Demo: ödemeyi simüle et" }),
     );
-    expect(pushMock).toHaveBeenCalledWith("/veli?plan=guncellendi");
+    expect(assignMock).toHaveBeenCalledWith("/veli?plan=guncellendi");
   });
 
   it("okul kartı ve alt satırı göstermez (negatif)", () => {

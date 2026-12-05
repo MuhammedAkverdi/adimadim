@@ -70,7 +70,7 @@ export default function KutlamaSayfasi() {
 
         <div className="flex flex-wrap items-center justify-center gap-5">
           {mesaj ? (
-            <BaglantiButonu href="/ozet" ikon="/ikon/yildiz.svg">
+            <BaglantiButonu href="/ozet" prefetch={false} ikon="/ikon/yildiz.svg">
               Veline göster
             </BaglantiButonu>
           ) : null}
