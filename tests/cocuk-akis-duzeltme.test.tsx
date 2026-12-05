@@ -201,35 +201,61 @@ describe("T12: biten ödev anahtarı temizliği", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Okudum, sorulara geç" }),
     );
+    let molaGoruldu = false;
     for (let i = 0; i < DEMO_TURKCE.sorular.length; i++) {
       const soru = DEMO_TURKCE.sorular[i];
       if (soru.kontrol === "kendin_isaretle") {
         fireEvent.click(
           screen.getByRole("button", { name: "Defterime yazdım" }),
         );
-        continue;
-      }
-      if (soru.cevap_turu === "secenek") {
-        const dogruSecenek = soru.secenekler?.find(
-          (s) => s.harf === soru.dogru_cevap,
-        );
-        fireEvent.click(
-          screen.getByRole("button", {
-            name: new RegExp(`^${soru.dogru_cevap}\\s*${dogruSecenek?.metin ?? ""}`),
-          }),
-        );
       } else {
-        fireEvent.change(screen.getByRole("textbox", { name: "Cevabın" }), {
-          target: { value: soru.dogru_cevap },
-        });
-        fireEvent.click(screen.getByRole("button", { name: "Kontrol et" }));
+        if (soru.cevap_turu === "secenek") {
+          const dogruSecenek = soru.secenekler?.find(
+            (s) => s.harf === soru.dogru_cevap,
+          );
+          fireEvent.click(
+            screen.getByRole("button", {
+              name: new RegExp(`^${soru.dogru_cevap}\\s*${dogruSecenek?.metin ?? ""}`),
+            }),
+          );
+        } else {
+          fireEvent.change(screen.getByRole("textbox", { name: "Cevabın" }), {
+            target: { value: soru.dogru_cevap },
+          });
+          fireEvent.click(screen.getByRole("button", { name: "Kontrol et" }));
+        }
+        const sonMu = i === DEMO_TURKCE.sorular.length - 1;
+        fireEvent.click(
+          screen.getByRole("button", { name: sonMu ? "Bitir" : "Sonraki soru" }),
+        );
       }
-      const sonMu = i === DEMO_TURKCE.sorular.length - 1;
-      fireEvent.click(
-        screen.getByRole("button", { name: sonMu ? "Bitir" : "Sonraki soru" }),
-      );
+      const devamBtn = screen.queryByRole("button", { name: "Hazırım, devam" });
+      if (devamBtn) {
+        molaGoruldu = true;
+        const molaMetni = document.body.textContent ?? "";
+        for (const denetlenecek of DEMO_TURKCE.sorular) {
+          if (denetlenecek.dogru_cevap) {
+            expect(
+              cevabiIceriyorMu(molaMetni, denetlenecek.dogru_cevap),
+            ).toBe(false);
+            if (denetlenecek.cevap_turu === "secenek") {
+              const secenek = denetlenecek.secenekler?.find(
+                (s) => s.harf === denetlenecek.dogru_cevap,
+              );
+              if (secenek) {
+                expect(cevabiIceriyorMu(molaMetni, secenek.metin)).toBe(false);
+              }
+            }
+          }
+          for (const kabul of denetlenecek.kabul_edilen_cevaplar ?? []) {
+            expect(cevabiIceriyorMu(molaMetni, kabul)).toBe(false);
+          }
+        }
+        fireEvent.click(devamBtn);
+      }
     }
 
+    expect(molaGoruldu).toBe(true);
     expect(window.localStorage.getItem(ODEV_STORAGE_KEY)).toBe(kayitli);
   });
 });
