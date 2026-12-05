@@ -10,6 +10,10 @@ import AnaSayfa from "@/app/page";
 import FiyatlarSayfasi from "@/app/(site)/fiyatlar/page";
 import VeliSayfasi from "@/app/(veli)/veli/page";
 import { AKTIF_ODEV_STORAGE_KEY } from "@/components/parent";
+import {
+  ODEV_FOTO_STORAGE_KEY,
+  odevFotoYaz,
+} from "@/components/parent/fotoKucult";
 import { kullanimOku, oturumKullan, planOku } from "@/lib/plan";
 import matematikOrnek from "../fixtures/matematik-bolme.json";
 import turkceOrnek from "../fixtures/turkce-okuma.json";
@@ -297,7 +301,7 @@ describe("/veli paneli", () => {
     ).toBe("/ozet");
     expect(
       screen.getByText(
-        "Fotoğraf sunucuda saklanmaz; çalışma verisi yalnız bu cihazda tutulur.",
+        "Fotoğraf yalnız bu cihazda tutulur; sunucuda saklanmaz.",
       ),
     ).toBeTruthy();
   });
@@ -360,6 +364,116 @@ describe("/veli paneli", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
     await screen.findByRole("button", { name: "Çocuğa ver" });
     expect(screen.queryByText(/soru hazırlanamadı/i)).toBeNull();
+  });
+
+  it("ödev hazır olunca küçültülmüş fotoğrafı adimadim.odev.foto anahtarına data URL olarak yazar ve Cevap Kalkanı rozetini gösterir", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        durum: "tamam",
+        odev: matematikOrnek,
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container } = render(<VeliSayfasi />);
+    sahteDosyaSec(container);
+
+    fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
+    await screen.findByRole("button", { name: "Çocuğa ver" });
+
+    const kayitliFoto = window.localStorage.getItem(ODEV_FOTO_STORAGE_KEY);
+    expect(kayitliFoto).not.toBeNull();
+    expect(kayitliFoto?.startsWith("data:image/jpeg;base64,")).toBe(true);
+    expect(
+      screen.getByText("Cevap Kalkanı: ipuçları cevabı vermez"),
+    ).toBeTruthy();
+  });
+
+  it("negatif: 2 MB üstü data URL adimadim.odev.foto anahtarına yazılmaz", async () => {
+    const buyukDataUrl = `data:image/jpeg;base64,${"A".repeat(2 * 1024 * 1024)}`;
+    expect(odevFotoYaz(buyukDataUrl)).toBe(false);
+    expect(window.localStorage.getItem(ODEV_FOTO_STORAGE_KEY)).toBeNull();
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        durum: "tamam",
+        odev: matematikOrnek,
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container } = render(<VeliSayfasi />);
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+    const buyukDosya = new File(
+      [new Uint8Array(2 * 1024 * 1024 + 10)],
+      "cok-buyuk.jpg",
+      { type: "image/jpeg" },
+    );
+    fireEvent.change(input!, { target: { files: [buyukDosya] } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
+    await screen.findByRole("button", { name: "Çocuğa ver" });
+
+    expect(window.localStorage.getItem(ODEV_FOTO_STORAGE_KEY)).toBeNull();
+  });
+
+  it("negatif: localStorage.setItem hata fırlatırsa akış bozulmaz ve ödev hazır görünür", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        durum: "tamam",
+        odev: matematikOrnek,
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("QuotaExceededError", "QuotaExceededError");
+    });
+
+    const { container } = render(<VeliSayfasi />);
+    sahteDosyaSec(container);
+
+    fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
+    const cocugaVer = await screen.findByRole("button", {
+      name: "Çocuğa ver",
+    });
+
+    expect(cocugaVer).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("yeni ödev hazırlanmaya başlarken eski adimadim.odev.foto anahtarı silinir", async () => {
+    window.localStorage.setItem(
+      ODEV_FOTO_STORAGE_KEY,
+      "data:image/jpeg;base64,eski",
+    );
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 422,
+      json: async () => ({
+        durum: "hata",
+        kod: "okunamadi",
+        mesaj: "Fotoğraf okunamadı.",
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container } = render(<VeliSayfasi />);
+    sahteDosyaSec(container);
+
+    fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Fotoğraf okunamadı.")).toBeTruthy();
+    });
+
+    expect(window.localStorage.getItem(ODEV_FOTO_STORAGE_KEY)).toBeNull();
   });
 });
 
