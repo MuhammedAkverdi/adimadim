@@ -54,7 +54,7 @@ export function AdimBalonu({
             <button
               type="button"
               onClick={() => onSesliOku(okunacakMetin)}
-              className="min-h-[36px] cursor-pointer rounded-[14px] border-2 border-cizgi bg-zemin px-3 py-1 font-arayuz text-[14px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+              className="min-h-[44px] cursor-pointer rounded-[14px] border-2 border-cizgi bg-zemin px-3 py-1 font-arayuz text-[14px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
             >
               Dinle
             </button>

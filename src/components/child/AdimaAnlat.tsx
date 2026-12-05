@@ -198,7 +198,7 @@ export function AdimaAnlat({
         <button
           type="button"
           onClick={handlePanelKapat}
-          className="min-h-[40px] cursor-pointer rounded-[14px] border-2 border-cizgi bg-kart px-3.5 py-1.5 font-arayuz text-[15px] font-extrabold text-metin-ikincil hover:bg-sari-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+          className="min-h-[44px] cursor-pointer rounded-[14px] border-2 border-cizgi bg-kart px-3.5 py-1.5 font-arayuz text-[15px] font-extrabold text-metin-ikincil hover:bg-sari-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
         >
           Kapat
         </button>

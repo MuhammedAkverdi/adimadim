@@ -167,9 +167,12 @@ describe("Çapraz akış cevap sızıntısı yasağı", () => {
       expect(screen.getByText(soru.govde)).toBeTruthy();
       tumAdimSizintisiniDenetle(container, soru, `${soru.id} başlangıç`);
 
-      // Tüm mikro adımlarda ipucu 1 -> 2 -> 3 aç ve denetle
+      // Yardım bölümünü aç ve tüm mikro adımlarda ipucu 1 -> 2 -> 3 aç ve denetle
+      fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
+      tumAdimSizintisiniDenetle(container, soru, `${soru.id} yardım aç`);
+
       for (let m = 0; m < soru.mikro_adimlar.length; m++) {
-        fireEvent.click(screen.getByRole("button", { name: "İpucu iste" }));
+        fireEvent.click(screen.getByRole("button", { name: "İpucu al" }));
         tumAdimSizintisiniDenetle(
           container,
           soru,

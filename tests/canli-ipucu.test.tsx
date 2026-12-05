@@ -140,6 +140,7 @@ describe("Canlı ipucu ve Adım'a anlat (MatematikAkisi)", () => {
     try {
       render(<MatematikAkisi odev={DEMO_ODEV} />);
 
+      fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
       fireEvent.click(screen.getByRole("button", { name: "Adım'a anlat" }));
 
       expect(screen.queryByRole("button", { name: "Konuş" })).toBeNull();
