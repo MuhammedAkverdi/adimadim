@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import {
   type FormEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useReducer,
@@ -18,7 +19,6 @@ import {
   Chip,
   Mascot,
   OdakToggle,
-  SpeechBubble,
   StarBurst,
   StepTrack,
   StickyNote,
@@ -29,7 +29,6 @@ import {
   akisBaslat,
   akisReducer,
   cevapKontrol,
-  MAKS_IPUCU_SEVIYESI,
   MAKS_YANLIS_DENEME,
 } from "@/lib/check";
 import { durdur } from "@/lib/ses/istemci";
@@ -107,6 +106,56 @@ function sureBicimle(saniye: number): string {
   return `${dakika}:${String(kalan).padStart(2, "0")}`;
 }
 
+function IpucuBalonu({
+  seviye,
+  toplam,
+  children,
+  className = "",
+}: {
+  seviye: number;
+  toplam: number;
+  children: ReactNode;
+  className?: string;
+}) {
+  const guvenliToplam = Math.min(Math.max(Math.round(toplam), 1), 3);
+  const guvenliSeviye = Math.min(
+    Math.max(Math.round(Number.isFinite(seviye) ? seviye : 1), 1),
+    guvenliToplam,
+  );
+  const noktalar = Array.from({ length: guvenliToplam }, (_, idx) => idx + 1);
+
+  return (
+    <div
+      className={[
+        "rounded-[40px] border-4 border-sari bg-kart p-7 sm:p-10",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      <div className="mb-5 flex items-center gap-3.5">
+        <span className="inline-flex items-center rounded-[20px] bg-sari px-4 py-1.5 font-arayuz text-[16px] font-extrabold leading-none text-metin-ana">
+          {`İpucu ${guvenliSeviye} / ${guvenliToplam}`}
+        </span>
+        <div className="inline-flex items-center gap-2" aria-hidden="true">
+          {noktalar.map((nokta) => (
+            <span
+              key={nokta}
+              data-testid="hint-dot"
+              data-filled={nokta <= guvenliSeviye ? "true" : "false"}
+              className={[
+                "h-3 w-3 rounded-full",
+                nokta <= guvenliSeviye ? "bg-sari" : "bg-cizgi",
+              ].join(" ")}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="text-metin-ana">{children}</div>
+    </div>
+  );
+}
+
 export function MatematikAkisi({
   odev,
   baslangicSoruIndeks = 0,
@@ -114,7 +163,8 @@ export function MatematikAkisi({
   onBitir,
 }: MatematikAkisiProps) {
   const [durum, dispatch] = useReducer(
-    akisReducer,
+    (onceki: Parameters<typeof akisReducer>[0], eylem: Parameters<typeof akisReducer>[1]) =>
+      akisReducer(onceki, eylem),
     { sorular: odev.sorular, baslangic: baslangicSoruIndeks },
     ({ sorular, baslangic }) => akisBaslat(sorular, baslangic),
   );
@@ -161,6 +211,8 @@ export function MatematikAkisi({
   const aktifMikroAdim =
     aktifSoru.mikro_adimlar[durum.mikroAdimIndeks] ??
     aktifSoru.mikro_adimlar[0];
+  const ipuclari = aktifMikroAdim.sokratik_ipuclari;
+  const ipucuSayisi = ipuclari.length;
 
   // Her yeni kart açıldığında kart_basladi olayını bildir
   const sonBaslayanKartRef = useRef<string | null>(null);
@@ -181,8 +233,7 @@ export function MatematikAkisi({
   // Kart veya ipucu görünür olunca metni önden ses önbelleğine getir
   const aktifIpucuMetni =
     durum.asama === "ipucu" && durum.ipucuSeviyesi > 0
-      ? (aktifMikroAdim.sokratik_ipuclari[durum.ipucuSeviyesi - 1] ??
-        aktifMikroAdim.sokratik_ipuclari[0])
+      ? (ipuclari[durum.ipucuSeviyesi - 1] ?? null)
       : null;
 
   useEffect(() => {
@@ -256,9 +307,7 @@ export function MatematikAkisi({
 
   function oncekiIpuclariniTopla(): string[] {
     const sabitAcilanlar =
-      durum.ipucuSeviyesi > 0
-        ? aktifMikroAdim.sokratik_ipuclari.slice(0, durum.ipucuSeviyesi)
-        : [];
+      durum.ipucuSeviyesi > 0 ? ipuclari.slice(0, durum.ipucuSeviyesi) : [];
     return [...sabitAcilanlar, ...oncekiCanliIpuclari];
   }
 
@@ -499,8 +548,8 @@ export function MatematikAkisi({
   }
 
   function handleIpucuIste() {
-    if (!aktifSoru || kilitli) return;
-    if (durum.ipucuSeviyesi < MAKS_IPUCU_SEVIYESI) {
+    if (!aktifSoru || kilitli || ipucuSayisi <= 0) return;
+    if (durum.ipucuSeviyesi < ipucuSayisi) {
       const yeniSeviye = (durum.ipucuSeviyesi + 1) as IpucuSeviyesi;
       olayBildir({
         tip: "ipucu_acildi",
@@ -509,7 +558,7 @@ export function MatematikAkisi({
         zaman: Date.now(),
       });
     }
-    dispatch({ tip: "IPUCU_ISTE" });
+    dispatch({ tip: "IPUCU_ISTE", maksIpucu: ipucuSayisi });
   }
 
   function handleIpucuKapat() {
@@ -721,89 +770,96 @@ export function MatematikAkisi({
   }
 
   // İPUCU EKRANI
-  if (durum.asama === "ipucu" && durum.ipucuSeviyesi > 0) {
-    const ipucuMetni =
-      aktifMikroAdim.sokratik_ipuclari[durum.ipucuSeviyesi - 1] ??
-      aktifMikroAdim.sokratik_ipuclari[0];
+  if (durum.asama === "ipucu" && durum.ipucuSeviyesi > 0 && ipucuSayisi > 0) {
+    const gosterilenSeviye = Math.min(durum.ipucuSeviyesi, ipucuSayisi);
+    const ipucuMetni = ipuclari[gosterilenSeviye - 1];
 
-    return (
-      <div className="relative min-h-screen overflow-x-clip bg-zemin">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-clip"
-        >
-          <div className="absolute -top-24 -right-24 h-72 w-72 max-w-full rounded-full bg-mavi-acik/80" />
-          <div className="absolute -bottom-28 -left-24 h-80 w-80 max-w-full rounded-full bg-sari-acik/80" />
-        </div>
-
-        <TopBar>
-          <StepTrack
-            toplam={odev.sorular.length}
-            simdiki={durum.soruIndeks + 1}
-          />
-          <OdakToggle />
-          <Timer kalanSn={kartSayaci.kalanSn} toplamSn={KART_SURESI_SN} />
-        </TopBar>
-
-        <main className="relative z-10 mx-auto flex max-w-[1040px] flex-col gap-8 px-6 py-6 sm:py-10">
-          <div className="rounded-[28px] border-2 border-cizgi bg-kart/90 px-7 py-5 font-arayuz text-[22px] font-bold text-metin-ikincil">
-            {aktifSoru.govde}
+    if (ipucuMetni) {
+      return (
+        <div className="relative min-h-screen overflow-x-clip bg-zemin">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-clip"
+          >
+            <div className="absolute -top-24 -right-24 h-72 w-72 max-w-full rounded-full bg-mavi-acik/80" />
+            <div className="absolute -bottom-28 -left-24 h-80 w-80 max-w-full rounded-full bg-sari-acik/80" />
           </div>
 
-          <motion.div
-            key={`ipucu-${durum.soruIndeks}-${durum.mikroAdimIndeks}-${durum.ipucuSeviyesi}`}
-            initial={gecisBaslangic}
-            animate={gecisHedef}
-            transition={{ duration: 0.3, ease: "easeOut" }}
-            className="flex flex-col items-center gap-8 md:flex-row md:items-end"
-          >
-            <div className="shrink-0">
-              <Mascot hal="dusunen" boyut={200} />
+          <TopBar>
+            <StepTrack
+              toplam={odev.sorular.length}
+              simdiki={durum.soruIndeks + 1}
+            />
+            <OdakToggle />
+            <Timer kalanSn={kartSayaci.kalanSn} toplamSn={KART_SURESI_SN} />
+          </TopBar>
+
+          <main className="relative z-10 mx-auto flex max-w-[1040px] flex-col gap-8 px-6 py-6 sm:py-10">
+            <div className="rounded-[28px] border-2 border-cizgi bg-kart/90 px-7 py-5 font-arayuz text-[22px] font-bold text-metin-ikincil">
+              {aktifSoru.govde}
             </div>
 
-            <SpeechBubble seviye={durum.ipucuSeviyesi} className="w-full flex-1">
-              <p className="font-okuma text-[24px] leading-[1.48] text-metin-ana sm:text-[30px]">
-                {ipucuMetni}
-              </p>
-              <p className="mt-4 font-arayuz text-[18px] font-bold text-metin-ikincil">
-                Cevabı ben söylemem; sen bulacaksın. Ben yanındayım.
-              </p>
-
-              <div className="mt-7 flex flex-wrap items-center gap-4">
-                <Button
-                  varyant="ana"
-                  ikon="/ikon/onay.svg"
-                  onClick={handleIpucuKapat}
-                >
-                  Anladım, deniyorum
-                </Button>
-
-                {durum.ipucuSeviyesi < MAKS_IPUCU_SEVIYESI ? (
-                  <Button
-                    varyant="ikincil"
-                    ikon="/ikon/ampul.svg"
-                    onClick={handleIpucuIste}
-                  >
-                    Bir ipucu daha
-                  </Button>
-                ) : null}
-
-                {sesliOkumaVar ? (
-                  <Button
-                    varyant="ikincil"
-                    ikon="/ikon/hoparlor.svg"
-                    aria-pressed={okunan === ipucuMetni.trim()}
-                    onClick={() => sesliOkuVeyaDurdur(ipucuMetni)}
-                  >
-                    {okunan === ipucuMetni.trim() ? "Dinleniyor…" : "Sesli Oku"}
-                  </Button>
-                ) : null}
+            <motion.div
+              key={`ipucu-${durum.soruIndeks}-${durum.mikroAdimIndeks}-${gosterilenSeviye}`}
+              initial={gecisBaslangic}
+              animate={gecisHedef}
+              transition={{ duration: 0.3, ease: "easeOut" }}
+              className="flex flex-col items-center gap-8 md:flex-row md:items-end"
+            >
+              <div className="shrink-0">
+                <Mascot hal="dusunen" boyut={200} />
               </div>
-            </SpeechBubble>
-          </motion.div>
-        </main>
-      </div>
-    );
+
+              <IpucuBalonu
+                seviye={gosterilenSeviye}
+                toplam={ipucuSayisi}
+                className="w-full flex-1"
+              >
+                <p className="font-okuma text-[24px] leading-[1.48] text-metin-ana sm:text-[30px]">
+                  {ipucuMetni}
+                </p>
+                <p className="mt-4 font-arayuz text-[18px] font-bold text-metin-ikincil">
+                  Cevabı ben söylemem; sen bulacaksın. Ben yanındayım.
+                </p>
+
+                <div className="mt-7 flex flex-wrap items-center gap-4">
+                  <Button
+                    varyant="ana"
+                    ikon="/ikon/onay.svg"
+                    onClick={handleIpucuKapat}
+                  >
+                    Anladım, deniyorum
+                  </Button>
+
+                  {durum.ipucuSeviyesi < ipucuSayisi ? (
+                    <Button
+                      varyant="ikincil"
+                      ikon="/ikon/ampul.svg"
+                      onClick={handleIpucuIste}
+                    >
+                      Bir ipucu daha
+                    </Button>
+                  ) : null}
+
+                  {sesliOkumaVar ? (
+                    <Button
+                      varyant="ikincil"
+                      ikon="/ikon/hoparlor.svg"
+                      aria-pressed={okunan === ipucuMetni.trim()}
+                      onClick={() => sesliOkuVeyaDurdur(ipucuMetni)}
+                    >
+                      {okunan === ipucuMetni.trim()
+                        ? "Dinleniyor…"
+                        : "Sesli Oku"}
+                    </Button>
+                  ) : null}
+                </div>
+              </IpucuBalonu>
+            </motion.div>
+          </main>
+        </div>
+      );
+    }
   }
 
   // KART / DOĞRU EKRANI
@@ -1184,17 +1240,19 @@ export function MatematikAkisi({
                 ) : null}
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <Button
-                  varyant="ipucu"
-                  ikon="/ikon/ampul.svg"
-                  disabled={kilitli}
-                  onClick={handleIpucuIste}
-                  className="max-w-full"
-                >
-                  İpucu al
-                </Button>
-              </div>
+              {ipucuSayisi > 0 && durum.ipucuSeviyesi < ipucuSayisi ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    varyant="ipucu"
+                    ikon="/ikon/ampul.svg"
+                    disabled={kilitli}
+                    onClick={handleIpucuIste}
+                    className="max-w-full"
+                  >
+                    İpucu al
+                  </Button>
+                </div>
+              ) : null}
 
               <AdimBalonu
                 mesaj={balonMesaj}
