@@ -12,12 +12,17 @@ import {
 import { AdimBalonu } from "@/components/child/AdimBalonu";
 import { DefterKamera } from "@/components/child/DefterKamera";
 import {
+  BOS_CEVAP_MESAJ,
+  CEVAP_BEKLEME_MESAJ,
   DEFTER_BEKLEME_MESAJ,
   DEFTER_BUTON_METNI,
   DEFTER_VELI_BUTON_METNI,
   DEFTER_VELI_MESAJ,
   DEFTER_YONERGE_METNI,
+  type DefterKontrolKarari,
+  kendinCevapKontrolEt,
   kendinDefterKontrolEt,
+  yerelKendinCevapKontrol,
 } from "@/components/child/defterKontrol";
 import {
   AnswerBox,
@@ -120,6 +125,9 @@ export function SoruKarti({
   const [metinAcik, setMetinAcik] = useState(false);
   const [yardimAcik, setYardimAcik] = useState(false);
   const [defterYukleniyor, setDefterYukleniyor] = useState(false);
+  const [defterBeklemeMetni, setDefterBeklemeMetni] = useState(
+    DEFTER_BEKLEME_MESAJ,
+  );
   const [defterBalonMesaj, setDefterBalonMesaj] = useState<string | null>(null);
   const [defterBalonAltMesaj, setDefterBalonAltMesaj] = useState<string | null>(null);
   const [defterHata, setDefterHata] = useState<string | null>(null);
@@ -193,27 +201,7 @@ export function SoruKarti({
     setSeviye(0);
   }
 
-  async function handleDefterDosyaSec(dosya: File) {
-    if (bitti) return;
-
-    defterAbortRef.current?.abort();
-    const controller = new AbortController();
-    defterAbortRef.current = controller;
-
-    setDefterYukleniyor(true);
-    setDefterBalonMesaj(null);
-    setDefterBalonAltMesaj(null);
-    setDefterHata(null);
-
-    const karar = await kendinDefterKontrolEt({
-      soru,
-      dosya,
-      signal: controller.signal,
-    });
-
-    if (controller.signal.aborted) return;
-    setDefterYukleniyor(false);
-
+  function kendinKararUygula(karar: DefterKontrolKarari) {
     if (karar.tip === "tamam") {
       olayEkleSimdi({ tip: "kendin_isaretledi", soru_id: soru.id });
       olayEkleSimdi({ tip: "cevap_verildi", soru_id: soru.id, dogru: true });
@@ -240,6 +228,70 @@ export function SoruKarti({
     }
 
     setDefterHata(karar.mesaj);
+  }
+
+  async function handleKendinCevapGonder(olay: FormEvent) {
+    olay.preventDefault();
+    if (bitti || defterYukleniyor) return;
+
+    const temiz = deger.trim();
+    if (temiz.length === 0) {
+      setUyari(true);
+      return;
+    }
+
+    setUyari(false);
+    setDefterBalonMesaj(null);
+    setDefterBalonAltMesaj(null);
+    setDefterHata(null);
+
+    if (yerelKendinCevapKontrol(soru, temiz) === "dogru") {
+      defterAbortRef.current?.abort();
+      kendinKararUygula({ tip: "tamam", tesvik: "" });
+      return;
+    }
+
+    defterAbortRef.current?.abort();
+    const controller = new AbortController();
+    defterAbortRef.current = controller;
+
+    setDefterBeklemeMetni(CEVAP_BEKLEME_MESAJ);
+    setDefterYukleniyor(true);
+
+    const karar = await kendinCevapKontrolEt({
+      soru,
+      cevap: temiz,
+      signal: controller.signal,
+    });
+
+    if (controller.signal.aborted) return;
+    setDefterYukleniyor(false);
+    kendinKararUygula(karar);
+  }
+
+  async function handleDefterDosyaSec(dosya: File) {
+    if (bitti) return;
+
+    defterAbortRef.current?.abort();
+    const controller = new AbortController();
+    defterAbortRef.current = controller;
+
+    setUyari(false);
+    setDefterBeklemeMetni(DEFTER_BEKLEME_MESAJ);
+    setDefterYukleniyor(true);
+    setDefterBalonMesaj(null);
+    setDefterBalonAltMesaj(null);
+    setDefterHata(null);
+
+    const karar = await kendinDefterKontrolEt({
+      soru,
+      dosya,
+      signal: controller.signal,
+    });
+
+    if (controller.signal.aborted) return;
+    setDefterYukleniyor(false);
+    kendinKararUygula(karar);
   }
 
   function handleDefterKameraHata(mesaj: string) {
@@ -276,6 +328,32 @@ export function SoruKarti({
         {soru.kontrol === "kendin_isaretle" ? (
           <div className="mt-7 flex flex-col items-start gap-4">
             <p className="text-[22px] font-bold sm:text-[24px]">{DEFTER_YONERGE_METNI}</p>
+            <form
+              onSubmit={handleKendinCevapGonder}
+              className="flex w-full flex-wrap items-center gap-4 sm:gap-5"
+            >
+              <AnswerBox
+                value={deger}
+                onChange={(v) => {
+                  setDeger(v);
+                  setUyari(false);
+                }}
+                aria-label="Cevabın"
+                inputMode={soru.cevap_turu === "sayi" ? "numeric" : "text"}
+                placeholder="Yaz"
+                disabled={bitti || defterYukleniyor}
+                maxLength={200}
+                className="w-full max-w-[420px]"
+              />
+              <Button
+                type="submit"
+                ikon="/ikon/onay.svg"
+                disabled={bitti || defterYukleniyor}
+                className="max-w-full"
+              >
+                Kontrol et
+              </Button>
+            </form>
           </div>
         ) : soru.cevap_turu === "secenek" ? (
           <div className="mt-7 flex flex-col gap-4 sm:gap-5">
@@ -341,7 +419,7 @@ export function SoruKarti({
           ) : kilitli ? (
             <p>{DEFTER_VELI_MESAJ}</p>
           ) : uyari ? (
-            <p>Cevabı kutuya yazar mısın?</p>
+            <p>{BOS_CEVAP_MESAJ}</p>
           ) : yanlis > 0 && soru.kontrol !== "kendin_isaretle" ? (
             <p>Bir daha bakalım.</p>
           ) : null}
@@ -353,7 +431,7 @@ export function SoruKarti({
               mesaj={defterHata ?? defterBalonMesaj}
               altMesaj={defterHata ? null : defterBalonAltMesaj}
               yukleniyor={defterYukleniyor}
-              yukleniyorMetni={DEFTER_BEKLEME_MESAJ}
+              yukleniyorMetni={defterBeklemeMetni}
               onSesliOku={sesli ? seslendir : null}
             />
             {defterHata ? (
@@ -432,7 +510,7 @@ export function SoruKarti({
               disabled={bitti}
               etiket={DEFTER_BUTON_METNI}
               boyut="kompakt"
-              varyant="ana"
+              varyant="ikincil"
             />
           ) : null}
         </div>
