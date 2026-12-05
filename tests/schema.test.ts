@@ -289,4 +289,31 @@ describe("Yardımcı işlevler, oturum ve API şemaları", () => {
     };
     expect(parseYanitiSemasi.safeParse(gecersizHata).success).toBe(false);
   });
+
+  it("parseYanitiSemasi atlanan_soru_sayisi olmadan ve >= 0 iken kabul eder, -1 iken reddeder", () => {
+    const gecerliOdev = odevSemasi.parse(matematikFixture);
+
+    expect(
+      parseYanitiSemasi.safeParse({
+        durum: "tamam",
+        odev: gecerliOdev,
+      }).success
+    ).toBe(true);
+
+    expect(
+      parseYanitiSemasi.safeParse({
+        durum: "tamam",
+        odev: gecerliOdev,
+        atlanan_soru_sayisi: 2,
+      }).success
+    ).toBe(true);
+
+    expect(
+      parseYanitiSemasi.safeParse({
+        durum: "tamam",
+        odev: gecerliOdev,
+        atlanan_soru_sayisi: -1,
+      }).success
+    ).toBe(false);
+  });
 });

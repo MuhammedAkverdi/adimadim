@@ -404,6 +404,7 @@ export const parseYanitiSemasi = z.discriminatedUnion("durum", [
   z.object({
     durum: z.literal("tamam"),
     odev: odevSemasi,
+    atlanan_soru_sayisi: z.number().int().min(0).optional(),
   }),
   z.object({
     durum: z.literal("hata"),

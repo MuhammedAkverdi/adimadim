@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { odevJsonSemasi, parseYanitiSemasi } from "@/lib/schema";
+import { cevabiIceriyorMu } from "@/lib/metin";
+import { odevDogrula, odevJsonSemasi, parseYanitiSemasi } from "@/lib/schema";
 import {
   DOGRU_CEVAP_TEKRAR_UYARISI,
   SISTEM_TALIMATI,
@@ -14,6 +15,7 @@ import {
 import {
   parseOdev,
   parseYanitiHttpDurumu,
+  soruKurtar,
   vertexSemasi,
 } from "@/lib/ai/parse";
 
@@ -511,6 +513,218 @@ describe("parseOdev — saf iş mantığı", () => {
     const logSatiri = errorSpy.mock.calls.flat().join(" ");
     expect(logSatiri).toContain("kod=ag");
     expect(logSatiri).toContain("http=503");
+    errorSpy.mockRestore();
+  });
+});
+
+function cokSoruluOdevOlustur(soruSayisi: number, sizintiliIndeksler: number[] = []) {
+  const sizintiKumesi = new Set(sizintiliIndeksler);
+  return {
+    surum: 1,
+    ders: "matematik",
+    sinif: 3,
+    baslik: "Çoklu Bölme Kartı",
+    sorular: Array.from({ length: soruSayisi }, (_, idx) => {
+      const no = idx + 1;
+      const bolen = 2;
+      const cevap = idx + 3;
+      const bolunen = cevap * bolen;
+      const ipucu1 = sizintiKumesi.has(idx)
+        ? `GIZLI_SIZINTI: doğru cevap ${cevap} olur`
+        : `${bolunen} sayısını ikişer gruplara ayırırken nasıl sayarsın?`;
+      return {
+        id: `s-${no}`,
+        no,
+        tur: "islem",
+        govde: `${bolunen} ÷ ${bolen} = ?`,
+        kontrol: "otomatik",
+        cevap_turu: "sayi",
+        dogru_cevap: String(cevap),
+        mikro_adimlar: [
+          {
+            yonerge: `Defterine ${bolunen} ÷ ${bolen} yaz ve ikişer ritmik say.`,
+            sokratik_ipuclari: [
+              ipucu1,
+              `Her adımda iki eklediğinde ${bolunen} sayısına yaklaşır mısın?`,
+              "Kaç kez ikişer saydığını parmaklarınla kontrol et.",
+            ],
+          },
+        ],
+      };
+    }),
+  };
+}
+
+describe("soruKurtar ve soru düzeyinde fail-closed kurtarma (ADR-1b)", () => {
+  it("10 soruda 1 sızıntı (deneme 1): tekrar yapmadan tamam döner, o soru çıkarılır, no korunur ve hiçbir ipucu cevabı içermez", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const odev10 = cokSoruluOdevOlustur(10, [3]);
+    const modelCagir = vi.fn<ModelCagirici>(async () => JSON.stringify(odev10));
+
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", ders: "matematik" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(1);
+    expect(parseYanitiSemasi.safeParse(yanit).success).toBe(true);
+    expect(yanit.durum).toBe("tamam");
+    if (yanit.durum === "tamam") {
+      expect(yanit.atlanan_soru_sayisi).toBe(1);
+      expect(yanit.odev.sorular).toHaveLength(9);
+      expect(yanit.odev.sorular.some((s) => s.id === "s-4")).toBe(false);
+      // Kalan soru no alanlarına dokunulmaz, sıra korunur
+      expect(yanit.odev.sorular.map((s) => s.no)).toEqual([
+        1, 2, 3, 5, 6, 7, 8, 9, 10,
+      ]);
+      // Hiçbir ipucu kendi sorusunun cevabını içermez
+      for (const soru of yanit.odev.sorular) {
+        for (const adim of soru.mikro_adimlar) {
+          for (const ipucu of adim.sokratik_ipuclari) {
+            expect(cevabiIceriyorMu(ipucu, soru.dogru_cevap!)).toBe(false);
+          }
+        }
+      }
+    }
+
+    const warnLog = warnSpy.mock.calls.flat().join(" ");
+    expect(warnLog).toContain("[ai/parse] kurtarma deneme=1 atlanan=1 toplam=10");
+    expect(warnLog).not.toContain("GIZLI_SIZINTI");
+
+    warnSpy.mockRestore();
+    errorSpy.mockRestore();
+  });
+
+  it("10 soruda 3 sızıntı (%30) deneme 1'de tekrar yapar; deneme 2'de 2 sızıntıyla kurtarıp tamam döner", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const deneme1 = cokSoruluOdevOlustur(10, [0, 4, 8]);
+    const deneme2 = cokSoruluOdevOlustur(10, [2, 7]);
+    const modelCagir = vi
+      .fn<ModelCagirici>()
+      .mockResolvedValueOnce(JSON.stringify(deneme1))
+      .mockResolvedValueOnce(JSON.stringify(deneme2));
+
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", ders: "matematik" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(2);
+    expect(yanit.durum).toBe("tamam");
+    if (yanit.durum === "tamam") {
+      expect(yanit.atlanan_soru_sayisi).toBe(2);
+      expect(yanit.odev.sorular).toHaveLength(8);
+      expect(yanit.odev.sorular.map((s) => s.no)).toEqual([
+        1, 2, 4, 5, 6, 7, 9, 10,
+      ]);
+    }
+
+    const warnLog = warnSpy.mock.calls.flat().join(" ");
+    expect(warnLog).toContain("[ai/parse] kurtarma deneme=2 atlanan=2 toplam=10");
+
+    warnSpy.mockRestore();
+    errorSpy.mockRestore();
+  });
+
+  it("deneme 2'de 6/10 sızıntı varsa (kalan < %50) gecersiz_cikti döner", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const deneme1 = cokSoruluOdevOlustur(10, [0, 1, 2]);
+    const deneme2 = cokSoruluOdevOlustur(10, [0, 1, 2, 3, 4, 5]);
+    const modelCagir = vi
+      .fn<ModelCagirici>()
+      .mockResolvedValueOnce(JSON.stringify(deneme1))
+      .mockResolvedValueOnce(JSON.stringify(deneme2));
+
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", ders: "matematik" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(2);
+    expect(yanit.durum).toBe("hata");
+    if (yanit.durum === "hata") {
+      expect(yanit.kod).toBe("gecersiz_cikti");
+    }
+    expect(warnSpy).not.toHaveBeenCalled();
+
+    warnSpy.mockRestore();
+    errorSpy.mockRestore();
+  });
+
+  it("metin.cumleler (üst düzey) veya indekssiz sorular hatasında kurtarma yapılmaz", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const metinHatali = {
+      ...cokSoruluOdevOlustur(5),
+      ders: "turkce",
+      metin: {
+        baslik: "Kısa Parça",
+        cumleler: [{ no: 2, metin: "Birinci cümle iki ile başlayamaz." }],
+      },
+    };
+    const dogrulama = odevDogrula(metinHatali);
+    expect(dogrulama.ok).toBe(false);
+    if (!dogrulama.ok) {
+      expect(soruKurtar(metinHatali, dogrulama.hatalar)).toBeNull();
+    }
+
+    // İndekssiz sorular hatasında da null döner
+    expect(
+      soruKurtar(cokSoruluOdevOlustur(5), [
+        "sorular: Ödevde en fazla 30 soru bulunabilir.",
+      ])
+    ).toBeNull();
+
+    const modelCagir = vi.fn<ModelCagirici>(async () =>
+      JSON.stringify(metinHatali)
+    );
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", ders: "turkce" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(2);
+    expect(yanit.durum).toBe("hata");
+    if (yanit.durum === "hata") {
+      expect(yanit.kod).toBe("gecersiz_cikti");
+    }
+
+    errorSpy.mockRestore();
+  });
+
+  it("tek soruluk ödevde o soru sızıyorsa kurtarma yapılmaz (en az 1 soru kalmalı) ve tekrar sonrası hata döner", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const tekSoruluSizinti = cokSoruluOdevOlustur(1, [0]);
+    const dogrulama = odevDogrula(tekSoruluSizinti);
+    expect(dogrulama.ok).toBe(false);
+    if (!dogrulama.ok) {
+      expect(soruKurtar(tekSoruluSizinti, dogrulama.hatalar)).toBeNull();
+    }
+
+    const modelCagir = vi.fn<ModelCagirici>(async () =>
+      JSON.stringify(tekSoruluSizinti)
+    );
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", ders: "matematik" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(2);
+    expect(yanit.durum).toBe("hata");
+    if (yanit.durum === "hata") {
+      expect(yanit.kod).toBe("gecersiz_cikti");
+    }
+    expect(warnSpy).not.toHaveBeenCalled();
+
+    warnSpy.mockRestore();
     errorSpy.mockRestore();
   });
 });

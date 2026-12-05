@@ -3,7 +3,7 @@ import {
   odevJsonSemasi,
   parseYanitiSemasi,
 } from "@/lib/schema";
-import type { ParseHataKodu, ParseYaniti } from "@/lib/types";
+import type { Odev, ParseHataKodu, ParseYaniti } from "@/lib/types";
 import {
   VARSAYILAN_ZAMAN_ASIMI_MS,
   hataDurumKodunuAl,
@@ -180,6 +180,66 @@ function dogrulamaHatasiniLogla(
   );
 }
 
+function kurtarmayiLogla(
+  denemeNo: number,
+  atlanan: number,
+  toplam: number
+): void {
+  console.warn(
+    `[ai/parse] kurtarma deneme=${denemeNo} atlanan=${atlanan} toplam=${toplam}`
+  );
+}
+
+export interface SoruKurtarmaSonucu {
+  odev: Odev;
+  atlanan: number;
+  toplam: number;
+}
+
+const SORU_HATA_YOLU_DESENI = /^sorular\.(\d+)(?:\.[A-Za-z0-9_]+)*:/;
+
+export function soruKurtar(
+  veri: unknown,
+  hatalar: readonly string[]
+): SoruKurtarmaSonucu | null {
+  if (!duzNesneMi(veri)) return null;
+  if (!Array.isArray(veri.sorular) || veri.sorular.length === 0) return null;
+  if (hatalar.length === 0) return null;
+
+  const toplam = veri.sorular.length;
+  const hataliIndeksler = new Set<number>();
+
+  for (const hata of hatalar) {
+    const eslesme = SORU_HATA_YOLU_DESENI.exec(hata);
+    if (!eslesme) return null;
+
+    const indeks = Number(eslesme[1]);
+    if (!Number.isInteger(indeks) || indeks < 0 || indeks >= toplam) {
+      return null;
+    }
+    hataliIndeksler.add(indeks);
+  }
+
+  if (hataliIndeksler.size === 0) return null;
+
+  const kalanSorular = veri.sorular.filter(
+    (_, idx) => !hataliIndeksler.has(idx)
+  );
+  if (kalanSorular.length === 0) return null;
+
+  const dogrulama = odevDogrula({
+    ...veri,
+    sorular: kalanSorular,
+  });
+  if (!dogrulama.ok) return null;
+
+  return {
+    odev: dogrulama.odev,
+    atlanan: hataliIndeksler.size,
+    toplam,
+  };
+}
+
 function modelHatasiniLogla(
   kod: ParseHataKodu,
   hata: unknown,
@@ -305,6 +365,25 @@ export async function parseOdev(
     }
 
     dogrulamaHatasiniLogla(deneme + 1, dogrulama.hatalar);
+
+    const kurtarilan = soruKurtar(ayristirilmis, dogrulama.hatalar);
+    if (kurtarilan) {
+      const kalan = kurtarilan.odev.sorular.length;
+      const kurtarmaKabul =
+        deneme === 0
+          ? kurtarilan.atlanan * 5 <= kurtarilan.toplam && kalan >= 1
+          : kalan * 2 >= kurtarilan.toplam && kalan >= 1;
+
+      if (kurtarmaKabul) {
+        kurtarmayiLogla(deneme + 1, kurtarilan.atlanan, kurtarilan.toplam);
+        return parseYanitiSemasi.parse({
+          durum: "tamam",
+          odev: kurtarilan.odev,
+          atlanan_soru_sayisi: kurtarilan.atlanan,
+        });
+      }
+    }
+
     oncekiHatalar = dogrulama.hatalar.slice(0, MAKS_HATA_SATIRI);
   }
 

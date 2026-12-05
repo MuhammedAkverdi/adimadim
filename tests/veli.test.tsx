@@ -204,6 +204,66 @@ describe("/veli paneli", () => {
       ),
     ).toBeTruthy();
   });
+
+  it("atlanan_soru_sayisi 2 iken ödev hazır kartında sakin not görünür", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        durum: "tamam",
+        odev: matematikOrnek,
+        atlanan_soru_sayisi: 2,
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container } = render(<VeliSayfasi />);
+    sahteDosyaSec(container);
+
+    fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          "2 soru hazırlanamadı — onları defterden birlikte yapabilirsiniz.",
+        ),
+      ).toBeTruthy();
+    });
+  });
+
+  it("negatif: atlanan_soru_sayisi 0 veya yokken atlanan soru notu görünmez", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          durum: "tamam",
+          odev: matematikOrnek,
+          atlanan_soru_sayisi: 0,
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          durum: "tamam",
+          odev: matematikOrnek,
+        }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container } = render(<VeliSayfasi />);
+    sahteDosyaSec(container);
+
+    fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
+    await screen.findByRole("button", { name: "Çocuğa ver" });
+    expect(screen.queryByText(/soru hazırlanamadı/i)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
+    await screen.findByRole("button", { name: "Çocuğa ver" });
+    expect(screen.queryByText(/soru hazırlanamadı/i)).toBeNull();
+  });
 });
 
 describe("/fiyatlar sayfası", () => {
