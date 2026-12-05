@@ -17,5 +17,13 @@ export {
 } from "./StepStone";
 export { StepTrack, type StepTrackProps } from "./StepTrack";
 export { StickyNote, type StickyNoteProps } from "./StickyNote";
+export {
+  basamakliSeviye,
+  erimeDurumu,
+  type ErimeAsama,
+  type ErimeDurumu,
+  type ErimeSecenekleri,
+  type SabitSeviye,
+} from "./dondurma";
 export { Timer, type TimerProps } from "./Timer";
 export { TopBar, type TopBarProps } from "./TopBar";
