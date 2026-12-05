@@ -13,6 +13,29 @@ import {
 import { useOdak } from "@/components/ui/useOdak";
 
 const KAPANMA_SURESI_MS = 260;
+const ACILMA_YEDEK_SURESI_MS = 60;
+
+const ODAKLANABILIR_SECICI = [
+  "a[href]",
+  "area[href]",
+  "button:not([disabled])",
+  "input:not([disabled]):not([type='hidden'])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  "summary",
+  "[tabindex]:not([tabindex='-1'])",
+].join(", ");
+
+function odaklanabilirOgeleriAl(kapsayici: HTMLElement): HTMLElement[] {
+  return Array.from(
+    kapsayici.querySelectorAll<HTMLElement>(ODAKLANABILIR_SECICI),
+  ).filter(
+    (oge) =>
+      !oge.hasAttribute("disabled") &&
+      oge.getAttribute("aria-hidden") !== "true" &&
+      !oge.closest("[hidden], [inert]"),
+  );
+}
 
 export interface YardimPaneliProps {
   acik: boolean;
@@ -58,13 +81,39 @@ export function YardimPaneli({
 
   useEffect(() => {
     if (!acik || animasyonsuz) return;
-    let iptal = false;
-    const frame = window.requestAnimationFrame(() => {
-      if (!iptal) setGirildi(true);
-    });
+    let tamamlandi = false;
+    let frame: number | null = null;
+    let yedekZamanlayici: number | null = null;
+
+    const temizle = () => {
+      if (frame !== null) {
+        window.cancelAnimationFrame(frame);
+        frame = null;
+      }
+      if (yedekZamanlayici !== null) {
+        window.clearTimeout(yedekZamanlayici);
+        yedekZamanlayici = null;
+      }
+    };
+
+    const girisiTamamla = () => {
+      if (tamamlandi) return;
+      tamamlandi = true;
+      temizle();
+      setGirildi(true);
+    };
+
+    frame = window.requestAnimationFrame(girisiTamamla);
+    if (!tamamlandi) {
+      yedekZamanlayici = window.setTimeout(
+        girisiTamamla,
+        ACILMA_YEDEK_SURESI_MS,
+      );
+    }
+
     return () => {
-      iptal = true;
-      window.cancelAnimationFrame(frame);
+      tamamlandi = true;
+      temizle();
     };
   }, [acik, animasyonsuz]);
 
@@ -91,6 +140,28 @@ export function YardimPaneli({
       if (e.key === "Escape") {
         e.preventDefault();
         onKapat();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const panel = panelRef.current;
+      if (!panel) return;
+      const ogeler = odaklanabilirOgeleriAl(panel);
+      if (ogeler.length === 0) {
+        e.preventDefault();
+        panel.focus();
+        return;
+      }
+      const ilk = ogeler[0];
+      const son = ogeler[ogeler.length - 1];
+      const aktif = document.activeElement as HTMLElement | null;
+      if (e.shiftKey) {
+        if (!aktif || !panel.contains(aktif) || aktif === panel || aktif === ilk) {
+          e.preventDefault();
+          son.focus();
+        }
+      } else if (!aktif || !panel.contains(aktif) || aktif === son) {
+        e.preventDefault();
+        ilk.focus();
       }
     }
     window.addEventListener("keydown", handleKeyDown);

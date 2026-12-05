@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  MAKS_SES_METIN_UZUNLUGU,
   SES_ZAMAN_ASIMI_MS,
   pcmdenWav,
+  sesGirdisiSemasi,
   sesIstemiOlustur,
   sesUret,
   type HamSesCiktisi,
@@ -153,7 +155,11 @@ describe("sesUret", () => {
     }
   });
 
-  it("izinsiz ses adı veya 401 karakterlik metinde modeli çağırmadan gecersiz_istek döndürür", async () => {
+  it("1000 karakterlik ses metni şemadan geçer; 1201 karakter reddedilir", async () => {
+    expect(MAKS_SES_METIN_UZUNLUGU).toBe(1200);
+    expect(sesGirdisiSemasi.safeParse({ metin: "a".repeat(1000) }).success).toBe(true);
+    expect(sesGirdisiSemasi.safeParse({ metin: "a".repeat(1201) }).success).toBe(false);
+
     const modelCagir = vi.fn();
 
     const gecersizSes = await sesUret(
@@ -166,7 +172,7 @@ describe("sesUret", () => {
     }
 
     const uzunMetin = await sesUret(
-      { metin: "a".repeat(401) },
+      { metin: "a".repeat(1201) },
       { modelCagir }
     );
     expect(uzunMetin.tamam).toBe(false);

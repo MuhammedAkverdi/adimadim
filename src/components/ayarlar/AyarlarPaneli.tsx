@@ -46,6 +46,28 @@ const SES_SECENEKLERI: readonly { deger: SesTercihi; etiket: string }[] = [
   { deger: "erkek", etiket: "Erkek sesi" },
 ];
 
+const ODAKLANABILIR_SECICI = [
+  "a[href]",
+  "area[href]",
+  "button:not([disabled])",
+  "input:not([disabled]):not([type='hidden'])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  "summary",
+  "[tabindex]:not([tabindex='-1'])",
+].join(", ");
+
+function odaklanabilirOgeleriAl(kapsayici: HTMLElement): HTMLElement[] {
+  return Array.from(
+    kapsayici.querySelectorAll<HTMLElement>(ODAKLANABILIR_SECICI),
+  ).filter(
+    (oge) =>
+      !oge.hasAttribute("disabled") &&
+      oge.getAttribute("aria-hidden") !== "true" &&
+      !oge.closest("[hidden], [inert]"),
+  );
+}
+
 export type AyarlarKapsami = "veli" | "cocuk";
 
 export interface AyarlarPaneliProps {
@@ -99,7 +121,7 @@ export function AyarlarPaneli({
     panelRef.current?.focus();
   }, [acik]);
 
-  // Esc tuşu ile kapatma.
+  // Esc tuşu ile kapatma ve Tab odak tuzağı.
   useEffect(() => {
     if (!acik) return;
     function handleKeyDown(e: KeyboardEvent) {
@@ -108,6 +130,28 @@ export function AyarlarPaneli({
         setAdTaslak(null);
         setSilmeOnayiAcik(false);
         onKapat();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const panel = panelRef.current;
+      if (!panel) return;
+      const ogeler = odaklanabilirOgeleriAl(panel);
+      if (ogeler.length === 0) {
+        e.preventDefault();
+        panel.focus();
+        return;
+      }
+      const ilk = ogeler[0];
+      const son = ogeler[ogeler.length - 1];
+      const aktif = document.activeElement as HTMLElement | null;
+      if (e.shiftKey) {
+        if (!aktif || !panel.contains(aktif) || aktif === panel || aktif === ilk) {
+          e.preventDefault();
+          son.focus();
+        }
+      } else if (!aktif || !panel.contains(aktif) || aktif === son) {
+        e.preventDefault();
+        ilk.focus();
       }
     }
     window.addEventListener("keydown", handleKeyDown);
@@ -361,7 +405,7 @@ export function AyarlarPaneli({
               </p>
             </div>
 
-            <div className="flex flex-nowrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
               <div
                 role="radiogroup"
                 aria-label="Adım'ın sesi"

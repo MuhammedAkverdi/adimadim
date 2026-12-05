@@ -22,7 +22,7 @@ export type IzinliSes = (typeof IZINLI_SESLER)[number];
 export const VARSAYILAN_SES: IzinliSes = "Aoede";
 export const VARSAYILAN_TTS_MODEL = "gemini-3.8-flash-tts";
 export const SES_ZAMAN_ASIMI_MS = 20_000;
-export const MAKS_SES_METIN_UZUNLUGU = 400;
+export const MAKS_SES_METIN_UZUNLUGU = 1200;
 export const MAKS_SES_GOVDE_BAYT = 4 * 1024;
 export const VARSAYILAN_PCM_HIZI = 24_000;
 
