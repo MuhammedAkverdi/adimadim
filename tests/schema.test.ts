@@ -127,14 +127,57 @@ describe("Zorunlu negatif şema ve sızıntı testleri", () => {
     expect(sonuc.ok).toBe(false);
   });
 
-  it("sokratik_ipuclari 2 elemanlı olduğunda reddeder", () => {
-    const bozuk = klonla(matematikFixture);
-    bozuk.sorular[0].mikro_adimlar[0].sokratik_ipuclari = [
+  it("sokratik_ipuclari 0, 1 ve 2 elemanlı olduğunda kabul eder; 4 elemanlı olduğunda reddeder", () => {
+    for (const ipuclari of [
+      [],
+      ["Tek yönlendirici soru?"],
+      ["İlk ipucu sorusu?", "İkinci ipucu sorusu?"],
+    ]) {
+      const gecerli = klonla(matematikFixture);
+      gecerli.sorular[0].mikro_adimlar[0].sokratik_ipuclari = ipuclari;
+      expect(odevDogrula(gecerli).ok).toBe(true);
+    }
+
+    const dortIpuclu = klonla(matematikFixture);
+    dortIpuclu.sorular[0].mikro_adimlar[0].sokratik_ipuclari = [
       "İlk ipucu sorusu?",
       "İkinci ipucu sorusu?",
+      "Üçüncü ipucu sorusu?",
+      "Dördüncü ipucu sorusu?",
     ];
-    const sonuc = odevDogrula(bozuk);
-    expect(sonuc.ok).toBe(false);
+    expect(odevDogrula(dortIpuclu).ok).toBe(false);
+  });
+
+  it("dogru_ara_deger yalnız ≥ 2 ipuçlu adımın son ipucunda geçebilir; 1. ipucunda veya tek ipuçlu adımda reddeder", () => {
+    // 1. soru 1. adım dogru_ara_deger = "20"
+    const ucIpucluSon = klonla(matematikFixture);
+    ucIpucluSon.sorular[0].mikro_adimlar[0].sokratik_ipuclari = [
+      "Önce kaçar kaçar sayacağımızı düşünelim mi?",
+      "Beş adım saydığında nereye ulaşırsın?",
+      "Beş kere dört 20 eder; 36'ya varmak için devam et.",
+    ];
+    expect(odevDogrula(ucIpucluSon).ok).toBe(true);
+
+    const ikiIpucluSon = klonla(matematikFixture);
+    ikiIpucluSon.sorular[0].mikro_adimlar[0].sokratik_ipuclari = [
+      "Önce beş adım saymayı dener misin?",
+      "Beş kere dört 20 eder; kalanını sen tamamla.",
+    ];
+    expect(odevDogrula(ikiIpucluSon).ok).toBe(true);
+
+    const ilkIpucta = klonla(matematikFixture);
+    ilkIpucta.sorular[0].mikro_adimlar[0].sokratik_ipuclari = [
+      "Beş kere dört 20 eder.",
+      "Şimdi kalanını dörder sayar mısın?",
+      "Toplam kaç adım saydığını kontrol et.",
+    ];
+    expect(odevDogrula(ilkIpucta).ok).toBe(false);
+
+    const tekIpuclu = klonla(matematikFixture);
+    tekIpuclu.sorular[0].mikro_adimlar[0].sokratik_ipuclari = [
+      "Beş kere dört 20 eder.",
+    ];
+    expect(odevDogrula(tekIpuclu).ok).toBe(false);
   });
 
   it("tekrarlanan soru id değerlerini reddeder", () => {

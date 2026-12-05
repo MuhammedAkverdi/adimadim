@@ -38,6 +38,19 @@ function odevdeIpucuSizintisiYok(odev: Odev): void {
     }
 
     for (const adim of soru.mikro_adimlar) {
+      for (const yasakli of yasaklilar) {
+        expect(
+          cevabiIceriyorMu(adim.yonerge, yasakli),
+          `${soru.id} yönerge içinde "${yasakli}" sızıntısı var`,
+        ).toBe(false);
+      }
+      if (adim.dogru_ara_deger) {
+        expect(
+          cevabiIceriyorMu(adim.yonerge, adim.dogru_ara_deger),
+          `${soru.id} yönerge ara değeri içeriyor`,
+        ).toBe(false);
+      }
+      const ipucuSayisi = adim.sokratik_ipuclari.length;
       adim.sokratik_ipuclari.forEach((ipucu, idx) => {
         for (const yasakli of yasaklilar) {
           expect(
@@ -45,7 +58,8 @@ function odevdeIpucuSizintisiYok(odev: Odev): void {
             `${soru.id} ipucu ${idx + 1} içinde "${yasakli}" sızıntısı var`,
           ).toBe(false);
         }
-        if (idx < 2 && adim.dogru_ara_deger) {
+        const araDegerIzinli = ipucuSayisi >= 2 && idx === ipucuSayisi - 1;
+        if (!araDegerIzinli && adim.dogru_ara_deger) {
           expect(
             cevabiIceriyorMu(ipucu, adim.dogru_ara_deger),
             `${soru.id} ipucu ${idx + 1} ara değeri içeriyor`,
@@ -114,9 +128,9 @@ describe("parseOdev fail-closed kuralları", () => {
     yanitGecerliVeCagriSinirli(yanit4, hataCagir);
   });
 
-  it("(b, e) kurtarma sonrası dönen ödevde hiçbir ipucu cevabı içermez", async () => {
+  it("(b, e) ayıklama sonrası dönen ödevde hiçbir ipucu cevabı içermez ve soru atılmaz", async () => {
     const sizintili = klonla(matematikFixture);
-    // 6 sorudan 1'inde ipucu cevabı sızdırıyor (1*5 <= 6 → ilk denemede kurtarma)
+    // 6 sorudan 1'inde ipucu cevabı sızdırıyor → ipucu ayıklanır, tüm sorular kalır
     sizintili.sorular[4].mikro_adimlar[0].sokratik_ipuclari[1] =
       "Burada cevap 9 çıkar mı diye düşün.";
 
@@ -130,23 +144,25 @@ describe("parseOdev fail-closed kuralları", () => {
     yanitGecerliVeCagriSinirli(yanit, modelCagir);
     expect(yanit.durum).toBe("tamam");
     if (yanit.durum === "tamam") {
-      expect(yanit.atlanan_soru_sayisi).toBe(1);
-      expect(yanit.odev.sorular).toHaveLength(5);
+      expect(yanit.atlanan_soru_sayisi).toBe(0);
+      expect(yanit.odev.sorular).toHaveLength(6);
       odevdeIpucuSizintisiYok(yanit.odev);
     }
   });
 
   it("(b, e) ikinci denemedeki kurtarmada da kalan sorularda sızıntı bulunmaz", async () => {
     const cokHatali = klonla(matematikFixture);
-    // İlk denemede 3/6 soru hatalı -> 1. denemede kurtarma eşiği geçilmez, yeniden denenir
-    cokHatali.sorular[0].mikro_adimlar[0].sokratik_ipuclari[0] = "Cevap 9!";
-    cokHatali.sorular[1].mikro_adimlar[0].sokratik_ipuclari[0] = "Cevap 8!";
-    cokHatali.sorular[2].mikro_adimlar[0].sokratik_ipuclari[0] = "Cevap 7!";
+    // İlk denemede 3/6 soru şema hatalı -> 1. denemede kurtarma eşiği geçilmez, yeniden denenir
+    cokHatali.sorular[0].govde = "";
+    cokHatali.sorular[1].govde = "";
+    cokHatali.sorular[2].govde = "";
 
     const azHatali = klonla(matematikFixture);
-    // İkinci denemede 2/6 soru hatalı -> kalan 4 * 2 >= 6 olduğu için kurtarılır
-    azHatali.sorular[0].mikro_adimlar[0].sokratik_ipuclari[2] = "Yanıt 9!";
-    azHatali.sorular[3].mikro_adimlar[0].sokratik_ipuclari[0] = "Şık B veya 6!";
+    // İkinci denemede 2/6 soru şema hatalı -> kalan 4 * 2 >= 6 olduğu için kurtarılır
+    azHatali.sorular[0].govde = "";
+    azHatali.sorular[3].govde = "";
+    // Kalan sorulardan birinde de sızan ipucu olsun → ayıklanmalı
+    azHatali.sorular[4].mikro_adimlar[0].sokratik_ipuclari[0] = "Cevap 9!";
 
     const modelCagir = vi
       .fn()

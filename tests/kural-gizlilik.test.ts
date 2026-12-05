@@ -128,6 +128,7 @@ describe("/api/parse gizlilik kuralları", () => {
     const odev = klonla(matematikFixture);
     odev.sorular[0].mikro_adimlar[0].sokratik_ipuclari[0] = gizliIpucu;
     odev.sorular[4].mikro_adimlar[0].sokratik_ipuclari[1] = sizintiliIpucu;
+    odev.sorular[5].govde = "";
 
     modelCagirMock.mockResolvedValueOnce(JSON.stringify(odev));
 

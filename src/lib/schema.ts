@@ -79,7 +79,7 @@ export const mikroAdimSemasi = z
     yonerge: bosOlmayanMetin(120),
     sokratik_ipuclari: z
       .array(bosOlmayanMetin(140))
-      .length(3, "Her mikro adımda tam 3 Sokratik ipucu bulunmalıdır."),
+      .max(3, "Her mikro adımda en fazla 3 Sokratik ipucu bulunabilir."),
     dogru_ara_deger: bosOlmayanMetin().optional(),
   })
   .superRefine((adim, ctx) => {
@@ -103,8 +103,12 @@ export const mikroAdimSemasi = z
       return;
     }
 
-    // İpucu 1 ve 2 o adımın doğru ara değerini içeremez
-    for (let ipucuIdx = 0; ipucuIdx < 2; ipucuIdx++) {
+    // Bir ipucu doğru ara değeri yalnız adımın son ipucuysa ve adımda ≥ 2 ipucu varsa içerebilir
+    const ipucuSayisi = adim.sokratik_ipuclari.length;
+    for (let ipucuIdx = 0; ipucuIdx < ipucuSayisi; ipucuIdx++) {
+      const araDegerIzinli = ipucuSayisi >= 2 && ipucuIdx === ipucuSayisi - 1;
+      if (araDegerIzinli) continue;
+
       const ipucu = adim.sokratik_ipuclari[ipucuIdx];
       if (ipucu === undefined) continue;
 

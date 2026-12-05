@@ -25,8 +25,8 @@ Bu belge AI ayrıştırma motoru (`T2`), Matematik ekranı (`T3`), Veli akışı
 | | `kanit_cumle_no?` | `number[]` | `metin.cumleler` içindeki kanıt cümle numaraları |
 | | `mikro_adimlar` | `MikroAdim[]` (1–5) | Çocuğu kağıt üzerinde çözüme götüren küçük adımlar |
 | **MikroAdim** | `yonerge` | `string` (1–120 kr.) | Tek eylemli kısa yönerge |
-| | `sokratik_ipuclari` | `string[]` (tam 3 eleman, ≤140 kr.) | 3 kademeli yönlendirici ipucu |
-| | `dogru_ara_deger?` | `string` | Adımın ara sonucu (ipucu 1 ve 2'de geçemez) |
+| | `sokratik_ipuclari` | `string[]` (0–3 eleman, ≤140 kr.) | 0–3 kademeli yönlendirici ipucu (kolay adımda boş dizi `[]` geçerli) |
+| | `dogru_ara_deger?` | `string` | Adımın ara sonucu (yalnız adımda ≥ 2 ipucu varsa son ipucunda geçebilir) |
 | **Oturum** | `id`, `ders`, `baslangic`, `olaylar` | `OturumOlayi[]` | Cihaz içi (`localStorage`) oturum izi; olay tipleri: `kart_basladi`, `ipucu_acildi` (`seviye: 1\|2\|3`), `cevap_verildi` (`dogru`), `kendin_isaretledi`, `mola_basladi`, `mola_bitti`, `oturum_bitti` (`zaman` ≥ 0 epoch ms) |
 | **ParseYaniti** | `durum` | `"tamam" \| "hata"` | `{ durum: "tamam", odev }` veya `{ durum: "hata", kod: "okunamadi" \| "odev_degil" \| "gecersiz_cikti" \| "kota" \| "ag", mesaj }` |
 
@@ -39,8 +39,9 @@ Bu belge AI ayrıştırma motoru (`T2`), Matematik ekranı (`T3`), Veli akışı
 
 ## 3. Cevap Sızıntısı Yasağı (`src/lib/metin.ts`)
 
-- **Nihai cevap yasağı:** Bir sorudaki **hiçbir ipucu (1, 2 ve 3)** sorunun `dogru_cevap` değerini, `kabul_edilen_cevaplar` öğelerini veya (seçenekliyse) doğru seçeneğin `metin` değerini içeremez.
-- **Ara değer yasağı:** **İpucu 1 ve 2**, içinde bulunduğu mikro adımın `dogru_ara_deger` değerini içeremez.
+- **Nihai cevap yasağı:** Bir sorudaki **hiçbir yönerge veya ipucu (0–3)** sorunun `dogru_cevap` değerini, `kabul_edilen_cevaplar` öğelerini veya (seçenekliyse) doğru seçeneğin `metin` değerini içeremez.
+- **Ara değer yasağı:** Bir ipucu, içinde bulunduğu mikro adımın `dogru_ara_deger` değerini yalnız **adımın son ipucuysa ve adımda en az 2 ipucu varsa** içerebilir; diğer tüm ipuçları ve `yonerge` içeremez.
+- **Ayıklama (`sizanIpuclariniAyikla`):** Ayrıştırma akışı doğrulamadan önce kurala aykırı ipuçlarını siler (sıra korunur), yönergesi sızan adımları siler (hiç adım kalmazsa sabit yönergeli ve boş ipuçlu tek adım koyar) ve `kontrol: "otomatik"` olup `dogru_cevap` alanı boş/eksik soruları `kontrol: "kendin_isaretle"` yapar; böylece sorular gereksiz yere atılmaz.
 - **Eşleşme mantığı (`cevabiIceriyorMu`):** Sayısal değerler hem başka rakama bitişik olmayan rakam biçimiyle (`"4'e böl"` → sızıntı, `"14"` → temiz) hem de Türkçe yazı karşılığıyla (`sayiyiYaziyaCevir`: `"dört"`, `"on iki"` tam kelime/öbek olarak → sızıntı, `"dörtgen"` → temiz) denetlenir. Metin değerleri `normalizeTr` (`I→ı`, `İ→i`, noktalama temizliği) sonrası tam kelime/öbek olarak aranır. Boş veya geçersiz aranan değer hata fırlatır (fail-closed).
 
 ## 4. Kısa Geçerli Örnek

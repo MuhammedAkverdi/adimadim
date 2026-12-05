@@ -1,3 +1,4 @@
+import { cevabiIceriyorMu } from "@/lib/metin";
 import {
   odevDogrula,
   odevJsonSemasi,
@@ -182,6 +183,16 @@ function dogrulamaHatasiniLogla(
   );
 }
 
+function ayiklamayiLogla(
+  denemeNo: number,
+  ayiklananIpucu: number,
+  ayiklananAdim: number
+): void {
+  console.warn(
+    `[ai/parse] ayiklama deneme=${denemeNo} ayiklanan_ipucu=${ayiklananIpucu} ayiklanan_adim=${ayiklananAdim}`
+  );
+}
+
 function kurtarmayiLogla(
   denemeNo: number,
   atlanan: number,
@@ -190,6 +201,203 @@ function kurtarmayiLogla(
   console.warn(
     `[ai/parse] kurtarma deneme=${denemeNo} atlanan=${atlanan} toplam=${toplam}`
   );
+}
+
+export const SABIT_MIKRO_ADIM = {
+  yonerge: "Soruyu dikkatlice oku ve defterinde adım adım çöz.",
+  sokratik_ipuclari: [] as string[],
+} as const;
+
+export interface AyiklamaSonucu {
+  odev: unknown;
+  ayiklananIpucu: number;
+  ayiklananAdim: number;
+}
+
+function herhangiBiriniIceriyorMu(
+  metin: string,
+  degerler: readonly string[]
+): boolean {
+  for (const deger of degerler) {
+    try {
+      if (cevabiIceriyorMu(metin, deger)) {
+        return true;
+      }
+    } catch {
+      return true;
+    }
+  }
+  return false;
+}
+
+function soruYasakliDegerleriAl(soru: Record<string, unknown>): string[] {
+  const yasakliDegerler: string[] = [];
+
+  if (
+    typeof soru.dogru_cevap === "string" &&
+    soru.dogru_cevap.trim().length > 0
+  ) {
+    yasakliDegerler.push(soru.dogru_cevap);
+    if (Array.isArray(soru.secenekler)) {
+      const dogruSecenek = soru.secenekler.find(
+        (secenek): secenek is Record<string, unknown> =>
+          duzNesneMi(secenek) && secenek.harf === soru.dogru_cevap
+      );
+      if (
+        dogruSecenek &&
+        typeof dogruSecenek.metin === "string" &&
+        dogruSecenek.metin.trim().length > 0
+      ) {
+        yasakliDegerler.push(dogruSecenek.metin);
+      }
+    }
+  }
+
+  if (Array.isArray(soru.kabul_edilen_cevaplar)) {
+    for (const kabulEdilen of soru.kabul_edilen_cevaplar) {
+      if (typeof kabulEdilen === "string" && kabulEdilen.trim().length > 0) {
+        yasakliDegerler.push(kabulEdilen);
+      }
+    }
+  }
+
+  return yasakliDegerler;
+}
+
+/**
+ * Doğrulamadan önce sızan ipuçlarını/yönergeleri ayıklayan saf fonksiyon:
+ * - Kurala aykırı ipuçlarını siler (sıra korunur).
+ * - Yönergesi cevabı veya ara değeri içeren mikro adımı siler; hiç adım kalmazsa sabit adım koyar.
+ * - kontrol: "otomatik" ama dogru_cevap yok/boşsa kontrol: "kendin_isaretle" yapar.
+ */
+export function sizanIpuclariniAyikla(hamOdev: unknown): AyiklamaSonucu {
+  if (!duzNesneMi(hamOdev) || !Array.isArray(hamOdev.sorular)) {
+    return { odev: hamOdev, ayiklananIpucu: 0, ayiklananAdim: 0 };
+  }
+
+  let ayiklananIpucu = 0;
+  let ayiklananAdim = 0;
+
+  const yeniSorular = hamOdev.sorular.map((hamSoru) => {
+    if (!duzNesneMi(hamSoru)) return hamSoru;
+
+    const soru: Record<string, unknown> = { ...hamSoru };
+
+    const dogruCevapBos =
+      soru.dogru_cevap === undefined ||
+      soru.dogru_cevap === null ||
+      (typeof soru.dogru_cevap === "string" &&
+        soru.dogru_cevap.trim().length === 0);
+
+    if (soru.kontrol === "otomatik" && dogruCevapBos) {
+      soru.kontrol = "kendin_isaretle";
+      delete soru.dogru_cevap;
+    }
+
+    const yasakliDegerler = soruYasakliDegerleriAl(soru);
+
+    if (Array.isArray(soru.mikro_adimlar)) {
+      const kalanAdimlar: unknown[] = [];
+      let buSorudaAyiklananAdim = 0;
+
+      for (const hamAdim of soru.mikro_adimlar) {
+        if (!duzNesneMi(hamAdim)) {
+          kalanAdimlar.push(hamAdim);
+          continue;
+        }
+
+        const araDeger =
+          typeof hamAdim.dogru_ara_deger === "string" &&
+          hamAdim.dogru_ara_deger.trim().length > 0
+            ? hamAdim.dogru_ara_deger
+            : undefined;
+
+        const yonergeYasaklilari =
+          araDeger !== undefined
+            ? [...yasakliDegerler, araDeger]
+            : yasakliDegerler;
+
+        if (
+          typeof hamAdim.yonerge === "string" &&
+          yonergeYasaklilari.length > 0 &&
+          herhangiBiriniIceriyorMu(hamAdim.yonerge, yonergeYasaklilari)
+        ) {
+          ayiklananAdim += 1;
+          buSorudaAyiklananAdim += 1;
+          continue;
+        }
+
+        if (!Array.isArray(hamAdim.sokratik_ipuclari)) {
+          kalanAdimlar.push({ ...hamAdim });
+          continue;
+        }
+
+        // 1. Sorunun nihai cevabını içeren ipuçlarını sil (sıra korunur)
+        let kalanIpuclari: unknown[] = [];
+        for (const ipucu of hamAdim.sokratik_ipuclari) {
+          if (
+            typeof ipucu === "string" &&
+            yasakliDegerler.length > 0 &&
+            herhangiBiriniIceriyorMu(ipucu, yasakliDegerler)
+          ) {
+            ayiklananIpucu += 1;
+            continue;
+          }
+          kalanIpuclari.push(ipucu);
+        }
+
+        // 2. Ara değer kuralı: yalnız son ipucu ve adımda >= 2 ipucu varsa izinli
+        if (araDeger !== undefined) {
+          let degisti = true;
+          while (degisti) {
+            degisti = false;
+            const n = kalanIpuclari.length;
+            const sonraki: unknown[] = [];
+            for (let i = 0; i < n; i++) {
+              const ipucu = kalanIpuclari[i];
+              const araDegerIzinli = n >= 2 && i === n - 1;
+              if (
+                !araDegerIzinli &&
+                typeof ipucu === "string" &&
+                herhangiBiriniIceriyorMu(ipucu, [araDeger])
+              ) {
+                ayiklananIpucu += 1;
+                degisti = true;
+                continue;
+              }
+              sonraki.push(ipucu);
+            }
+            kalanIpuclari = sonraki;
+          }
+        }
+
+        kalanAdimlar.push({
+          ...hamAdim,
+          sokratik_ipuclari: kalanIpuclari,
+        });
+      }
+
+      if (buSorudaAyiklananAdim > 0 && kalanAdimlar.length === 0) {
+        kalanAdimlar.push({
+          yonerge: SABIT_MIKRO_ADIM.yonerge,
+          sokratik_ipuclari: [],
+        });
+      }
+
+      soru.mikro_adimlar = kalanAdimlar;
+    }
+
+    return soru;
+  });
+
+  return {
+    odev: {
+      ...hamOdev,
+      sorular: yeniSorular,
+    },
+    ayiklananIpucu,
+    ayiklananAdim,
+  };
 }
 
 export interface SoruKurtarmaSonucu {
@@ -365,17 +573,27 @@ export async function parseOdev(
       return hataYaniti("odev_degil");
     }
 
-    const dogrulama = odevDogrula(ayristirilmis);
+    const ayiklama = sizanIpuclariniAyikla(ayristirilmis);
+    if (ayiklama.ayiklananIpucu > 0 || ayiklama.ayiklananAdim > 0) {
+      ayiklamayiLogla(
+        deneme + 1,
+        ayiklama.ayiklananIpucu,
+        ayiklama.ayiklananAdim
+      );
+    }
+
+    const dogrulama = odevDogrula(ayiklama.odev);
     if (dogrulama.ok) {
       return parseYanitiSemasi.parse({
         durum: "tamam",
         odev: dogrulama.odev,
+        atlanan_soru_sayisi: 0,
       });
     }
 
     dogrulamaHatasiniLogla(deneme + 1, dogrulama.hatalar);
 
-    const kurtarilan = soruKurtar(ayristirilmis, dogrulama.hatalar);
+    const kurtarilan = soruKurtar(ayiklama.odev, dogrulama.hatalar);
     if (kurtarilan) {
       const kalan = kurtarilan.odev.sorular.length;
       const kurtarmaKabul =
