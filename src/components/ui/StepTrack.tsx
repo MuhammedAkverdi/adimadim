@@ -170,7 +170,7 @@ export function StepTrack({
         <div
           data-testid="step-track-pencere"
           data-gorunur-tas={String(GORUNUR_TAS_SAYISI)}
-          className="relative w-[288px] shrink-0 overflow-hidden px-0 py-1.5 [mask-image:linear-gradient(to_right,transparent,black_8px,black_calc(100%-8px),transparent)] sm:w-[372px] sm:px-2"
+          className="relative w-[300px] shrink-0 overflow-hidden px-1.5 py-1.5 [mask-image:linear-gradient(to_right,transparent,black_8px,black_calc(100%-8px),transparent)] sm:w-[372px] sm:px-2"
         >
           <div
             data-testid="step-track-serit"

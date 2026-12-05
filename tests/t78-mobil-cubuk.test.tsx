@@ -108,7 +108,7 @@ describe("kaydirmaHedefiHesapla mobil ve masaüstü ölçüleri", () => {
 });
 
 describe("StepTrack mobil pencere, sarma ve kaydırma", () => {
-  it("matchMedia mobil dönerken translateX mobil ölçüyle hesaplanır ve pencere 288 px + sarma sınıfları taşır", () => {
+  it("matchMedia mobil dönerken translateX mobil ölçüyle hesaplanır ve pencere 300 px + sarma sınıfları taşır", () => {
     matchMediaKur(false);
     const { rerender } = render(<StepTrack toplam={15} simdiki={5} />);
 
@@ -118,7 +118,7 @@ describe("StepTrack mobil pencere, sarma ve kaydırma", () => {
 
     expect(kapsayici.className.split(/\s+/)).toContain("flex-wrap");
     expect(kapsayici.className.split(/\s+/)).toContain("sm:flex-nowrap");
-    expect(pencere.className.split(/\s+/)).toContain("w-[288px]");
+    expect(pencere.className.split(/\s+/)).toContain("w-[300px]");
     expect(pencere.className.split(/\s+/)).toContain("sm:w-[372px]");
     expect(serit.style.transform).toBe("translateX(-42px)");
 

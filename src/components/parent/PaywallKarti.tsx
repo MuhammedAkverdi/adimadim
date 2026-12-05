@@ -16,9 +16,9 @@ export function PaywallKarti({ onKapat }: PaywallKartiProps) {
       className="border-sari bg-sari-acik/45 px-6 py-6 sm:px-8 sm:py-7"
     >
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-4">
+        <div className="flex flex-col items-start gap-4 sm:flex-row">
           <Mascot hal="dusunen" boyut={84} className="shrink-0" />
-          <div className="space-y-2">
+          <div className="min-w-0 flex-1 space-y-2">
             <Chip renk="sari">Günlük limit doldu</Chip>
             <h3 className="font-baslik text-[26px] font-extrabold leading-tight text-metin-ana">
               Bugünkü {UCRETSIZ_GUNLUK_LIMIT} ödev hakkın tamamlandı

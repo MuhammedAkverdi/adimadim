@@ -2,10 +2,12 @@
 
 import { useReducedMotion } from "motion/react";
 import {
+  useCallback,
   useEffect,
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
   type RefObject,
   type TransitionEvent,
@@ -35,6 +37,35 @@ function odaklanabilirOgeleriAl(kapsayici: HTMLElement): HTMLElement[] {
       oge.getAttribute("aria-hidden") !== "true" &&
       !oge.closest("[hidden], [inert]"),
   );
+}
+
+function ustCubukAltKenarOlc(): number | null {
+  if (typeof document === "undefined") return null;
+  const ustCubuk = document.querySelector("header");
+  if (!ustCubuk) return null;
+  const alt = Math.round(ustCubuk.getBoundingClientRect().bottom);
+  return alt > 0 ? alt : null;
+}
+
+function ustCubukAboneOl(bildir: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("resize", bildir);
+  let gozlemci: ResizeObserver | null = null;
+  if (typeof ResizeObserver === "function") {
+    const ustCubuk = document.querySelector("header");
+    if (ustCubuk) {
+      gozlemci = new ResizeObserver(bildir);
+      gozlemci.observe(ustCubuk);
+    }
+  }
+  return () => {
+    window.removeEventListener("resize", bildir);
+    gozlemci?.disconnect();
+  };
+}
+
+function ustCubukSunucuDeger(): number | null {
+  return null;
 }
 
 export interface YardimPaneliProps {
@@ -170,6 +201,20 @@ export function YardimPaneli({
 
   const domda = acik || (!animasyonsuz && kapaniyor);
 
+  const ustCubukAbone = useCallback(
+    (bildir: () => void) => (domda ? ustCubukAboneOl(bildir) : () => {}),
+    [domda],
+  );
+  const ustCubukAl = useCallback(
+    () => (domda ? ustCubukAltKenarOlc() : null),
+    [domda],
+  );
+  const ustBosluk = useSyncExternalStore(
+    ustCubukAbone,
+    ustCubukAl,
+    ustCubukSunucuDeger,
+  );
+
   if (!domda) {
     return null;
   }
@@ -185,6 +230,7 @@ export function YardimPaneli({
   return (
     <div
       data-testid="yardim-kapsayici"
+      style={ustBosluk !== null ? { top: `${ustBosluk}px` } : undefined}
       className={[
         "fixed inset-x-0 bottom-0 top-[52px] z-50 flex justify-end overflow-hidden sm:top-[60px]",
         !acik ? "pointer-events-none" : "",
