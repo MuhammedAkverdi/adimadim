@@ -40,7 +40,13 @@ import {
   odevFotoSil,
   odevFotoYaz,
 } from "./fotoKucult";
-import { GuvenlikRozeti } from "./GuvenlikRozeti";
+import {
+  gunlukSinirAboneOl,
+  gunlukSinirOzetiAnlik,
+  gunlukYuklemeArtir,
+  gunlukYuklemeHakkiVarMi,
+  VARSAYILAN_GUNLUK_OZET,
+} from "./gunlukSinir";
 import { PaywallKarti } from "./PaywallKarti";
 
 export const AKTIF_ODEV_STORAGE_KEY = "adimadim.odev.aktif";
@@ -87,17 +93,9 @@ function planGuncellendiAnlik(): boolean {
   );
 }
 
-export type DersSecimi = "otomatik" | "matematik" | "turkce";
+export type DersSecimi = "otomatik";
 
-export interface VeliPaneliProps {
-  varsayilanDers?: DersSecimi;
-}
-
-const DERS_SECENEKLERI: readonly { deger: DersSecimi; etiket: string }[] = [
-  { deger: "otomatik", etiket: "Otomatik" },
-  { deger: "matematik", etiket: "Matematik" },
-  { deger: "turkce", etiket: "Türkçe" },
-];
+export type VeliPaneliProps = Record<string, never>;
 
 const SES_SECENEKLERI: readonly { deger: SesTercihi; etiket: string }[] = [
   { deger: "kadin", etiket: "Kadın sesi" },
@@ -121,11 +119,11 @@ function aktifOdeviYaz(odev: Odev): void {
 const FOTOGRAF_DEGIL_UYARISI =
   "Bu dosya bir fotoğraf değil. JPG, PNG veya WEBP seçer misin?";
 
-export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
+export function VeliPaneli() {
   const router = useRouter();
   const dosyaInputId = useId();
+  const dosyaInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [ders, setDers] = useState<DersSecimi>(varsayilanDers);
   const [secilenDosya, setSecilenDosya] = useState<File | null>(null);
   const [onizlemeUrl, setOnizlemeUrl] = useState<string | null>(null);
   const [surukleniyor, setSurukleniyor] = useState(false);
@@ -148,6 +146,11 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
     planAboneOl,
     planOzetiAnlik,
     () => VARSAYILAN_PLAN_OZETI,
+  );
+  const gunlukOzet = useSyncExternalStore(
+    gunlukSinirAboneOl,
+    gunlukSinirOzetiAnlik,
+    () => VARSAYILAN_GUNLUK_OZET,
   );
   const planGuncellendiUrl = useSyncExternalStore(
     planGuncellendiAboneOl,
@@ -225,9 +228,29 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
     setYukleniyor(false);
   }
 
+  function handleFotografiKaldir() {
+    if (yukleniyor) return;
+    setSecilenDosya(null);
+    setOnizlemeUrl(null);
+    setDosyaUyarisi(null);
+    setHataMesaji(null);
+    setHataKodu(null);
+    setHazirOdev(null);
+    setHazirOdevKimligi(null);
+    setAtlananSoruSayisi(0);
+    setPaywallAcik(false);
+    if (dosyaInputRef.current) {
+      dosyaInputRef.current.value = "";
+    }
+  }
+
   async function handleOdeviHazirla() {
     if (!secilenDosya) {
       setHataMesaji("Lütfen önce bir ödev fotoğrafı seç.");
+      return;
+    }
+
+    if (!gunlukYuklemeHakkiVarMi()) {
       return;
     }
 
@@ -254,7 +277,7 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
       if (istek.signal.aborted) return;
       const formData = new FormData();
       formData.append("foto", kucultulmus);
-      formData.append("ders", ders);
+      formData.append("ders", "otomatik");
 
       const yanit = await fetch("/api/parse", {
         method: "POST",
@@ -298,6 +321,7 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
       if (istek.signal.aborted) return;
 
       aktifOdeviYaz(dogrulama.data.odev);
+      gunlukYuklemeArtir();
       if (fotoDataUrl !== null) {
         odevFotoYaz(fotoDataUrl);
       }
@@ -319,9 +343,7 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
   }
 
   function handleOrnekleDevam() {
-    router.push(
-      `${cocukRotasi(ders === "turkce" ? "turkce" : "matematik")}?demo=1`,
-    );
+    router.push(`${cocukRotasi("matematik")}?demo=1`);
   }
 
   function handleCocugaVer() {
@@ -419,93 +441,81 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
                 <Chip renk="mavi">2–4. sınıf</Chip>
               </div>
 
-              {/* Ders seçimi */}
-              <div
-                role="radiogroup"
-                aria-label="Ders seçimi"
-                className="inline-flex flex-wrap gap-2 rounded-[22px] border-2 border-cizgi bg-zemin p-1.5"
-              >
-                {DERS_SECENEKLERI.map((secenek) => {
-                  const secili = ders === secenek.deger;
-                  return (
-                    <button
-                      key={secenek.deger}
-                      type="button"
-                      role="radio"
-                      aria-checked={secili}
-                      onClick={() => setDers(secenek.deger)}
-                      className={[
-                        "inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[18px] px-5 font-arayuz text-[16px] font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60",
-                        secili
-                          ? "bg-yesil text-metin-ters"
-                          : "bg-transparent text-metin-ikincil hover:text-metin-ana",
-                      ].join(" ")}
-                    >
-                      {secenek.etiket}
-                    </button>
-                  );
-                })}
-              </div>
-
               {/* Yükleme alanı */}
-              <label
-                htmlFor={dosyaInputId}
-                onDragEnter={handleDragOver}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                data-surukleniyor={surukleniyor}
-                className={[
-                  "flex cursor-pointer flex-col items-center justify-center gap-3 rounded-[30px] border-[3px] px-6 py-8 text-center focus-within:ring-4 focus-within:ring-mavi/60",
-                  surukleniyor
-                    ? "border-solid border-yesil-koyu bg-mavi-acik"
-                    : "border-dashed border-yesil bg-yesil-acik hover:bg-yesil-acik/80",
-                ].join(" ")}
-              >
-                {onizlemeUrl ? (
-                  <Image
-                    src={onizlemeUrl}
-                    alt="Seçilen fotoğrafın önizlemesi"
-                    width={160}
-                    height={160}
-                    unoptimized
-                    className="h-40 w-40 rounded-[22px] border-2 border-cizgi bg-kart object-contain"
-                  />
-                ) : (
-                  <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-kart shadow-sm">
+              <div className="space-y-3">
+                <label
+                  htmlFor={dosyaInputId}
+                  onDragEnter={handleDragOver}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  data-surukleniyor={surukleniyor}
+                  className={[
+                    "flex cursor-pointer flex-col items-center justify-center gap-3 rounded-[30px] border-[3px] px-6 py-8 text-center focus-within:ring-4 focus-within:ring-mavi/60",
+                    surukleniyor
+                      ? "border-solid border-yesil-koyu bg-mavi-acik"
+                      : "border-dashed border-yesil bg-yesil-acik hover:bg-yesil-acik/80",
+                  ].join(" ")}
+                >
+                  {onizlemeUrl ? (
                     <Image
-                      src="/ikon/kamera.svg"
-                      alt=""
-                      width={32}
-                      height={32}
+                      src={onizlemeUrl}
+                      alt="Seçilen fotoğrafın önizlemesi"
+                      width={160}
+                      height={160}
                       unoptimized
-                      aria-hidden="true"
+                      className="h-40 w-40 rounded-[22px] border-2 border-cizgi bg-kart object-contain"
                     />
+                  ) : (
+                    <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-kart shadow-sm">
+                      <Image
+                        src="/ikon/kamera.svg"
+                        alt=""
+                        width={32}
+                        height={32}
+                        unoptimized
+                        aria-hidden="true"
+                      />
+                    </span>
+                  )}
+                  <span className="break-all font-baslik text-[22px] font-bold text-metin-ana">
+                    {secilenDosya
+                      ? `Seçilen fotoğraf: ${secilenDosya.name}`
+                      : "Ödev sayfasının fotoğrafını çek, seç ya da buraya bırak"}
                   </span>
-                )}
-                <span className="break-all font-baslik text-[22px] font-bold text-metin-ana">
-                  {secilenDosya
-                    ? `Seçilen fotoğraf: ${secilenDosya.name}`
-                    : "Ödev sayfasının fotoğrafını çek, seç ya da buraya bırak"}
-                </span>
+                  {secilenDosya ? (
+                    <span className="font-arayuz text-[16px] font-extrabold text-yesil-koyu">
+                      Değiştir: dokun ya da yeni fotoğrafı buraya bırak
+                    </span>
+                  ) : null}
+                  <span className="text-[15px] text-metin-ikincil">
+                    Matematik ve Türkçe · Uzun kenar otomatik küçültülür (≤ 1600
+                    px)
+                  </span>
+                  <input
+                    ref={dosyaInputRef}
+                    id={dosyaInputId}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    capture="environment"
+                    onChange={handleDosyaDegisimi}
+                    className="sr-only"
+                  />
+                </label>
+
                 {secilenDosya ? (
-                  <span className="font-arayuz text-[16px] font-extrabold text-yesil-koyu">
-                    Değiştir: dokun ya da yeni fotoğrafı buraya bırak
-                  </span>
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={handleFotografiKaldir}
+                      disabled={yukleniyor}
+                      className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[18px] border-2 border-cizgi bg-kart px-4 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Fotoğrafı kaldır
+                    </button>
+                  </div>
                 ) : null}
-                <span className="text-[15px] text-metin-ikincil">
-                  Matematik ve Türkçe · Uzun kenar otomatik küçültülür (≤ 1600
-                  px)
-                </span>
-                <input
-                  id={dosyaInputId}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  capture="environment"
-                  onChange={handleDosyaDegisimi}
-                  className="sr-only"
-                />
-              </label>
+              </div>
 
               {dosyaUyarisi ? (
                 <p
@@ -525,11 +535,23 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
                   varyant="ana"
                   ikon="/ikon/ok.svg"
                   onClick={handleOdeviHazirla}
-                  disabled={yukleniyor || !secilenDosya}
+                  disabled={yukleniyor || !secilenDosya || gunlukOzet.doldu}
                 >
                   Ödevi hazırla
                 </Button>
+                <p className="text-[14px] font-semibold text-metin-ikincil">
+                  Bugün kalan: {gunlukOzet.kalan} ödev
+                </p>
               </div>
+
+              {gunlukOzet.doldu ? (
+                <p
+                  role="status"
+                  className="rounded-[22px] border-2 border-cizgi bg-zemin px-5 py-3 text-[15px] font-bold text-metin-ana"
+                >
+                  Bugünlük 3 ödev hakkı doldu. Yarın yeniden yükleyebilirsin.
+                </p>
+              ) : null}
 
               {hataMesaji ? (
                 <div
@@ -542,7 +564,11 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
                       : hataMesaji}
                   </p>
                   <div className="mt-4 flex flex-wrap items-center gap-4">
-                    <Button varyant="ikincil" onClick={handleOdeviHazirla}>
+                    <Button
+                      varyant="ikincil"
+                      onClick={handleOdeviHazirla}
+                      disabled={yukleniyor || gunlukOzet.doldu}
+                    >
                       Tekrar dene
                     </Button>
                     {hataKodu === "ag" ? (
@@ -588,10 +614,6 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
                       Çocuğa ver
                     </Button>
                   </div>
-                  <GuvenlikRozeti
-                    odev={hazirOdev}
-                    atlananSoruSayisi={atlananSoruSayisi}
-                  />
                 </div>
               ) : null}
             </section>

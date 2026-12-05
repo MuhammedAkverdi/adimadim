@@ -14,7 +14,7 @@ import {
   ODEV_FOTO_STORAGE_KEY,
   odevFotoYaz,
 } from "@/components/parent/fotoKucult";
-import { kullanimOku, oturumKullan, planOku } from "@/lib/plan";
+import { kullanimOku, oturumKullan, planOku, planYaz } from "@/lib/plan";
 import { SES_ORNEK_METIN, SES_TERCIHI_ANAHTARI } from "@/lib/ses/ayar";
 import * as sesIstemci from "@/lib/ses/istemci";
 import matematikOrnek from "../fixtures/matematik-bolme.json";
@@ -369,7 +369,7 @@ describe("/veli paneli", () => {
     expect(screen.queryByText(/soru hazırlanamadı/i)).toBeNull();
   });
 
-  it("ödev hazır olunca küçültülmüş fotoğrafı adimadim.odev.foto anahtarına data URL olarak yazar ve Cevap Kalkanı rozetini gösterir", async () => {
+  it("ödev hazır olunca küçültülmüş fotoğrafı adimadim.odev.foto anahtarına data URL olarak yazar ve Cevap Kalkanı metni görünmez", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
@@ -381,6 +381,7 @@ describe("/veli paneli", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const { container } = render(<VeliSayfasi />);
+    expect(screen.queryByText(/Cevap Kalkanı/i)).toBeNull();
     sahteDosyaSec(container);
 
     fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
@@ -389,9 +390,104 @@ describe("/veli paneli", () => {
     const kayitliFoto = window.localStorage.getItem(ODEV_FOTO_STORAGE_KEY);
     expect(kayitliFoto).not.toBeNull();
     expect(kayitliFoto?.startsWith("data:image/jpeg;base64,")).toBe(true);
+    expect(screen.queryByText(/Cevap Kalkanı/i)).toBeNull();
+  });
+
+  it("negatif: ders seçimi yoktur ve gönderilen FormData her zaman ders=otomatik taşır", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        durum: "tamam",
+        odev: matematikOrnek,
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container } = render(<VeliSayfasi />);
+
+    expect(screen.queryByRole("radiogroup", { name: "Ders seçimi" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Matematik" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Türkçe" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Otomatik" })).toBeNull();
+
+    sahteDosyaSec(container);
+    fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
+    await screen.findByRole("button", { name: "Çocuğa ver" });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const body = fetchMock.mock.calls[0][1]?.body as FormData;
+    expect(body.get("ders")).toBe("otomatik");
     expect(
-      screen.getByText("Cevap Kalkanı: ipuçları cevabı vermez"),
+      screen.getByText(`Matematik · ${matematikOrnek.sorular.length} soru kartı`),
     ).toBeTruthy();
+  });
+
+  it("negatif: 3 başarılı yüklemeden sonra 4. istekte fetch çağrılmaz, buton pasif olur ve sakin mesaj görünür (Aile planında da)", async () => {
+    planYaz("aile_aylik");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        durum: "tamam",
+        odev: matematikOrnek,
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container } = render(<VeliSayfasi />);
+    expect(screen.getByText("Bugün kalan: 3 ödev")).toBeTruthy();
+    sahteDosyaSec(container);
+
+    const hazirlaButon = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Ödevi hazırla",
+    });
+
+    for (let i = 1; i <= 3; i++) {
+      fireEvent.click(hazirlaButon);
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenCalledTimes(i);
+        expect(screen.getByText(`Bugün kalan: ${3 - i} ödev`)).toBeTruthy();
+      });
+    }
+
+    expect(hazirlaButon.disabled).toBe(true);
+    expect(
+      screen.getByText(
+        "Bugünlük 3 ödev hakkı doldu. Yarın yeniden yükleyebilirsin.",
+      ),
+    ).toBeTruthy();
+
+    fireEvent.click(hazirlaButon);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("negatif: hata yanıtı günlük yükleme hakkını düşürmez", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 422,
+      json: async () => ({
+        durum: "hata",
+        kod: "okunamadi",
+        mesaj: "Fotoğraf okunamadı.",
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container } = render(<VeliSayfasi />);
+    sahteDosyaSec(container);
+
+    fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
+    await waitFor(() => {
+      expect(screen.getByText("Fotoğraf okunamadı.")).toBeTruthy();
+    });
+
+    expect(screen.getByText("Bugün kalan: 3 ödev")).toBeTruthy();
+    expect(
+      screen.queryByText(
+        "Bugünlük 3 ödev hakkı doldu. Yarın yeniden yükleyebilirsin.",
+      ),
+    ).toBeNull();
   });
 
   it("negatif: 2 MB üstü data URL adimadim.odev.foto anahtarına yazılmaz", async () => {
@@ -659,6 +755,89 @@ describe("/veli fotoğraf seçimi", () => {
     expect(revokeMock).toHaveBeenLastCalledWith("blob:onizleme-1");
     unmount();
     expect(revokeMock).toHaveBeenLastCalledWith("blob:onizleme-2");
+  });
+
+  it("Fotoğrafı kaldır düğmesi seçimi, önizlemeyi ve uyarıları temizler; sonra yeni dosya seçilebilir", () => {
+    const { container } = render(<VeliSayfasi />);
+    const { alan, buton } = ogeler(container);
+
+    expect(
+      screen.queryByRole("button", { name: "Fotoğrafı kaldır" }),
+    ).toBeNull();
+
+    birak(alan, resim("ilk.png"));
+    birak(alan, metin());
+    expect(screen.getByRole("alert").textContent).toBe(UYARI);
+
+    const kaldirButon = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Fotoğrafı kaldır",
+    });
+    fireEvent.click(kaldirButon);
+
+    expect(buton.disabled).toBe(true);
+    expect(screen.queryByAltText("Seçilen fotoğrafın önizlemesi")).toBeNull();
+    expect(revokeMock).toHaveBeenCalledWith("blob:onizleme-1");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(
+      screen.getByText(
+        "Ödev sayfasının fotoğrafını çek, seç ya da buraya bırak",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Fotoğrafı kaldır" }),
+    ).toBeNull();
+
+    birak(alan, resim("yeni.png"));
+    expect(screen.getByText("Seçilen fotoğraf: yeni.png")).toBeTruthy();
+    expect(
+      screen.getByAltText("Seçilen fotoğrafın önizlemesi").getAttribute("src"),
+    ).toBe("blob:onizleme-2");
+    expect(buton.disabled).toBe(false);
+  });
+
+  it("Fotoğrafı kaldır düğmesi hazır ödev kartını temizler ve istek sürerken pasif olur", async () => {
+    let yanitVer!: (value: unknown) => void;
+    const fetchMock = vi.fn().mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          yanitVer = resolve;
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container } = render(<VeliSayfasi />);
+    const { alan } = ogeler(container);
+
+    birak(alan, resim("odev.png"));
+    fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
+
+    await waitFor(() => {
+      const kaldirSirada = screen.getByRole<HTMLButtonElement>("button", {
+        name: "Fotoğrafı kaldır",
+        hidden: true,
+      });
+      expect(kaldirSirada.disabled).toBe(true);
+    });
+
+    yanitVer({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        durum: "tamam",
+        odev: matematikOrnek,
+      }),
+    });
+
+    await screen.findByRole("button", { name: "Çocuğa ver" });
+
+    const kaldirButon = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Fotoğrafı kaldır",
+    });
+    expect(kaldirButon.disabled).toBe(false);
+
+    fireEvent.click(kaldirButon);
+    expect(screen.queryByRole("button", { name: "Çocuğa ver" })).toBeNull();
+    expect(revokeMock).toHaveBeenCalledWith("blob:onizleme-1");
   });
 });
 
