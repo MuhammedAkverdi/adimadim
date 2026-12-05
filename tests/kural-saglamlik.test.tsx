@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import OzetSayfasi from "@/app/(veli)/ozet/page";
 import VeliSayfasi from "@/app/(veli)/veli/page";
@@ -6,6 +12,7 @@ import KutlamaSayfasi from "@/app/cocuk/bitti/page";
 import MatematikSayfasi from "@/app/cocuk/matematik/page";
 import CocukKarsilamaSayfasi from "@/app/cocuk/page";
 import TurkceSayfasi from "@/app/cocuk/turkce/page";
+import { sesIstemcisiniSifirla } from "@/lib/ses/istemci";
 
 const pushMock = vi.fn();
 let aramaParametreleri = "";
@@ -84,7 +91,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  sesIstemcisiniSifirla();
   cleanup();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   if (orijinalLocalStorage) {
     Object.defineProperty(window, "localStorage", orijinalLocalStorage);
@@ -175,7 +184,8 @@ describe("Sağlamlık: bozuk/kapalı localStorage ve tanımsız speechSynthesis"
     ).toBeTruthy();
   });
 
-  it("negatif: speechSynthesis undefined iken tüm çocuk sayfaları ve sesli okuma akışı çökmez", () => {
+  it("negatif: hem Audio hem speechSynthesis undefined iken tüm çocuk sayfaları çökmez ve sesli okuma düğmeleri gizlenir", () => {
+    vi.stubGlobal("Audio", undefined);
     speechSynthesisUndefinedYap();
     expect(window.speechSynthesis).toBeUndefined();
 
@@ -210,5 +220,43 @@ describe("Sağlamlık: bozuk/kapalı localStorage ve tanımsız speechSynthesis"
     aramaParametreleri = "";
     render(<KutlamaSayfasi />);
     expect(screen.getByText("Bugün çalışmaya hazırız")).toBeTruthy();
+  });
+
+  it("negatif: speechSynthesis undefined iken Audio varsa düğmeler görünür ve /api/ses hata verse de tıklama çökmez", async () => {
+    class SahteAudio {
+      src = "";
+      currentTime = 0;
+      onended: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      play = vi.fn().mockResolvedValue(undefined);
+      pause = vi.fn();
+    }
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+      headers: new Headers(),
+    });
+
+    vi.stubGlobal("Audio", SahteAudio);
+    vi.stubGlobal("fetch", fetchMock);
+    speechSynthesisUndefinedYap();
+
+    // /cocuk/matematik?demo=1
+    aramaParametreleri = "demo=1";
+    render(<MatematikSayfasi />);
+    const matDugme = screen.getByRole("button", { name: "Sesli Oku" });
+    expect(() => fireEvent.click(matDugme)).not.toThrow();
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalled();
+    });
+    cleanup();
+
+    // /cocuk/turkce?demo=1
+    render(<TurkceSayfasi />);
+    const turkceDugme = screen.getByLabelText("1. cümleyi dinle");
+    expect(() => fireEvent.click(turkceDugme)).not.toThrow();
+    await waitFor(() => {
+      expect(screen.getByLabelText("1. cümleyi dinle")).toBeTruthy();
+    });
   });
 });

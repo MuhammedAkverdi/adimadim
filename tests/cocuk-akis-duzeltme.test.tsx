@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import KutlamaSayfasi from "@/app/cocuk/bitti/page";
@@ -16,6 +17,7 @@ import TurkceSayfasi from "@/app/cocuk/turkce/page";
 import { KART_SURESI_SN, MatematikAkisi } from "@/components/child";
 import { cevabiIceriyorMu } from "@/lib/metin";
 import { odevDogrula } from "@/lib/schema";
+import { sesIstemcisiniSifirla } from "@/lib/ses/istemci";
 import { aktifOturum, oturumlariOku } from "@/lib/session/oturum";
 import type { Odev } from "@/lib/types";
 import demoMatematikJson from "../fixtures/matematik-bolme.json";
@@ -54,8 +56,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  sesIstemcisiniSifirla();
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -390,39 +394,116 @@ describe("T12: 3 yanlıştan sonra kilit, şıklı boş kontrol, Sesli Oku, mola
     ).toBeTruthy();
   });
 
-  it("SpeechSynthesisUtterance yokken speechSynthesis olsa bile Sesli Oku düğmesi gösterilmez", () => {
-    const oncekiSynth = Object.getOwnPropertyDescriptor(
-      window,
-      "speechSynthesis",
+  it("hem Audio hem speechSynthesis yokken Sesli Oku düğmesi gösterilmez", () => {
+    vi.stubGlobal("Audio", undefined);
+    vi.stubGlobal("speechSynthesis", undefined);
+    vi.stubGlobal("SpeechSynthesisUtterance", undefined);
+
+    render(<MatematikAkisi odev={DEMO_MAT} />);
+    expect(screen.queryByRole("button", { name: "Sesli Oku" })).toBeNull();
+  });
+
+  it("speechSynthesis yokken Audio varsa Sesli Oku görünür ve /api/ses ile çalar", async () => {
+    const playMock = vi.fn().mockResolvedValue(undefined);
+    const pauseMock = vi.fn();
+    class SahteAudio {
+      src = "";
+      currentTime = 0;
+      onended: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      play = playMock;
+      pause = pauseMock;
+    }
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers({ "content-type": "audio/wav" }),
+      blob: async () => new Blob(["sahte-ses"], { type: "audio/wav" }),
+    });
+
+    const oncekiCreateObjectURL = Object.getOwnPropertyDescriptor(
+      URL,
+      "createObjectURL",
     );
-    const oncekiUtterance = Object.getOwnPropertyDescriptor(
-      window,
-      "SpeechSynthesisUtterance",
+    const oncekiRevokeObjectURL = Object.getOwnPropertyDescriptor(
+      URL,
+      "revokeObjectURL",
     );
 
-    Object.defineProperty(window, "speechSynthesis", {
+    vi.stubGlobal("Audio", SahteAudio);
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("speechSynthesis", undefined);
+    vi.stubGlobal("SpeechSynthesisUtterance", undefined);
+    Object.defineProperty(URL, "createObjectURL", {
       configurable: true,
-      value: { speak: vi.fn(), cancel: vi.fn() },
+      writable: true,
+      value: vi.fn(() => "blob:sahte-ses"),
     });
-    Reflect.deleteProperty(window, "SpeechSynthesisUtterance");
+    Object.defineProperty(URL, "revokeObjectURL", {
+      configurable: true,
+      writable: true,
+      value: vi.fn(),
+    });
 
     try {
       render(<MatematikAkisi odev={DEMO_MAT} />);
-      expect(screen.queryByRole("button", { name: "Sesli Oku" })).toBeNull();
+      const dugme = screen.getByRole("button", { name: "Sesli Oku" });
+      fireEvent.click(dugme);
+
+      await waitFor(() => {
+        expect(playMock).toHaveBeenCalledTimes(1);
+      });
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/ses",
+        expect.objectContaining({ method: "POST" }),
+      );
     } finally {
-      if (oncekiSynth) {
-        Object.defineProperty(window, "speechSynthesis", oncekiSynth);
+      if (oncekiCreateObjectURL) {
+        Object.defineProperty(URL, "createObjectURL", oncekiCreateObjectURL);
       } else {
-        Reflect.deleteProperty(window, "speechSynthesis");
+        Reflect.deleteProperty(URL, "createObjectURL");
       }
-      if (oncekiUtterance) {
-        Object.defineProperty(
-          window,
-          "SpeechSynthesisUtterance",
-          oncekiUtterance,
-        );
+      if (oncekiRevokeObjectURL) {
+        Object.defineProperty(URL, "revokeObjectURL", oncekiRevokeObjectURL);
+      } else {
+        Reflect.deleteProperty(URL, "revokeObjectURL");
       }
     }
+  });
+
+  it("negatif: /api/ses hata verip speechSynthesis de yokken Sesli Oku tıklaması çökmez", async () => {
+    const playMock = vi.fn().mockResolvedValue(undefined);
+    class SahteAudio {
+      src = "";
+      currentTime = 0;
+      onended: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      play = playMock;
+      pause = vi.fn();
+    }
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      headers: new Headers(),
+    });
+
+    vi.stubGlobal("Audio", SahteAudio);
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("speechSynthesis", undefined);
+    vi.stubGlobal("SpeechSynthesisUtterance", undefined);
+
+    render(<MatematikAkisi odev={DEMO_MAT} />);
+    const dugme = screen.getByRole("button", { name: "Sesli Oku" });
+    expect(() => fireEvent.click(dugme)).not.toThrow();
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalled();
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Sesli Oku" })).toBeTruthy();
+    });
+    expect(playMock).not.toHaveBeenCalled();
   });
 
   it("süre dolunca mola aynı sorunun adımını gösterir ve Hazırım, devam sonrası sayaç sıfırlanır", () => {
