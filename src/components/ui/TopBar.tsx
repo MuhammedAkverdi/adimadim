@@ -17,7 +17,7 @@ export function TopBar({
     <header
       data-kompakt={kompakt ? "true" : "false"}
       className={[
-        "mx-auto flex w-full max-w-[1360px] flex-nowrap items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6",
+        "relative z-10 mx-auto flex w-full max-w-[1360px] flex-wrap items-center justify-between gap-2 px-3 sm:flex-nowrap sm:gap-4 sm:px-6",
         kompakt
           ? "py-1.5 sm:py-2"
           : "py-2 sm:py-4 [@media(max-height:800px)]:py-2",
@@ -45,7 +45,7 @@ export function TopBar({
         </span>
       </Link>
       {children ? (
-        <div className="flex shrink-0 flex-nowrap items-center gap-1.5 sm:gap-3">
+        <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5 sm:max-w-none sm:flex-nowrap sm:gap-3">
           {children}
         </div>
       ) : null}
