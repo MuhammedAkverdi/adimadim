@@ -14,7 +14,9 @@ export interface KartGezinmeProps {
 }
 
 const DUGME_STIL =
-  "inline-flex min-h-[36px] min-w-[36px] shrink-0 items-center justify-center gap-1 sm:gap-1.5 rounded-[14px] sm:rounded-[16px] border-2 border-cizgi bg-kart px-2.5 sm:px-3.5 font-baslik text-[13px] sm:text-[15px] font-extrabold leading-none text-yesil-koyu whitespace-nowrap select-none cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:opacity-45 disabled:cursor-not-allowed sm:min-h-[40px] sm:min-w-[40px]";
+  "inline-flex h-[48px] min-h-[48px] sm:h-[52px] sm:min-h-[52px] shrink-0 items-center justify-center gap-1.5 sm:gap-2 rounded-[22px] border-2 border-cizgi bg-kart px-5 font-baslik text-[16px] sm:text-[19px] font-extrabold leading-none text-yesil-koyu whitespace-nowrap select-none cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:opacity-45 disabled:cursor-not-allowed";
+
+const IKON_STIL = "h-[22px] w-[22px] shrink-0";
 
 export function KartGezinme({
   geriMumkun,
@@ -43,7 +45,7 @@ export function KartGezinme({
           .filter(Boolean)
           .join(" ")}
       >
-        <GezinmeIkonu tur="ana-sayfa" className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+        <GezinmeIkonu tur="ana-sayfa" className={IKON_STIL} />
         <span>Ana sayfa</span>
       </Link>
 
@@ -71,7 +73,7 @@ export function KartGezinme({
           onClick={onGeri}
           className={DUGME_STIL}
         >
-          <GezinmeIkonu tur="geri" className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+          <GezinmeIkonu tur="geri" className={IKON_STIL} />
           <span>Geri</span>
         </button>
 
@@ -83,7 +85,7 @@ export function KartGezinme({
           className={DUGME_STIL}
         >
           <span>İleri</span>
-          <GezinmeIkonu tur="ileri" className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+          <GezinmeIkonu tur="ileri" className={IKON_STIL} />
         </button>
       </div>
     </nav>

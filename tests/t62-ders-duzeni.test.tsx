@@ -112,7 +112,7 @@ describe("T62 üst bölge tek satır ve kompakt düzen", () => {
       geri.compareDocumentPosition(ileri) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
-    expect(stepTrack.getAttribute("data-kompakt")).toBe("true");
+    expect(stepTrack.getAttribute("data-pencere")).toBe("true");
     expect(within(stepTrack).getAllByRole("listitem")).toHaveLength(14);
     expect(within(stepTrack).getByRole("list").className).toContain("flex-nowrap");
   });
