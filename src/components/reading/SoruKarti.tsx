@@ -54,6 +54,7 @@ import {
 } from "./sesliOku";
 
 const EN_FAZLA_YANLIS = 3;
+const UZUN_SORU_ESIGI = 200;
 
 const KUCUK_IKINCIL_BTN =
   "inline-flex min-h-[44px] max-w-full cursor-pointer items-center justify-center gap-2 rounded-[18px] border-2 border-cizgi bg-kart px-3.5 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50";
@@ -362,23 +363,38 @@ export function SoruKarti({
       : cevapOdaklandi
         ? "Şimdi: defterinde çöz, cevabı yaz."
         : "Şimdi: soruyu oku.";
+  const uzunSoru = soru.govde.length >= UZUN_SORU_ESIGI;
+  const durumMesajiVar =
+    dogru ||
+    kilitli ||
+    uyari ||
+    (yanlis > 0 && soru.kontrol !== "kendin_isaretle");
 
   return (
     <div
       onPointerDownCapture={odakEtkilesimdeSesiDurdur}
       onKeyDownCapture={odakEtkilesimdeSesiDurdur}
-      className="mx-auto flex min-h-0 w-full max-w-[820px] min-w-0 flex-1 flex-col gap-3 overflow-y-auto pb-2 sm:gap-4"
+      className={[
+        "mx-auto flex min-h-0 w-full max-w-[820px] min-w-0 flex-1 flex-col gap-3 pb-2 sm:gap-4",
+        metin && metinAcik ? "overflow-y-auto" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       <Card
         data-testid="soru-karti"
-        className="flex max-h-full min-h-0 w-full min-w-0 shrink-0 flex-col overflow-hidden !px-4 !py-4 sm:!px-10 sm:!py-6 [@media(max-height:800px)]:!py-4"
+        className="flex max-h-full min-h-0 w-full min-w-0 shrink-0 flex-col overflow-hidden !rounded-[28px] !px-4 !py-3.5 sm:!rounded-[36px] sm:!px-8 sm:!py-5 [@media(max-height:800px)]:!py-3.5 [@media(max-height:700px)]:!py-3"
       >
-        <div className="min-h-0 shrink overflow-y-auto">
+        <div
+          data-testid="soru-metni-alani"
+          data-uzun-soru={uzunSoru ? "true" : "false"}
+          className={uzunSoru ? "min-h-0 shrink overflow-y-auto" : "min-h-0 shrink"}
+        >
           {odakModu ? (
             !bitti ? (
               <p
                 data-testid="simdi-satiri"
-                className="font-arayuz text-[16px] font-extrabold text-yesil-koyu sm:text-[20px] [@media(max-height:800px)]:text-[17px]"
+                className="font-arayuz text-[15px] font-extrabold text-yesil-koyu sm:text-[18px] [@media(max-height:760px)]:text-[16px]"
               >
                 {simdiMetni}
               </p>
@@ -392,8 +408,8 @@ export function SoruKarti({
           <h1
             className={
               odakModu
-                ? "mt-3 max-w-[30ch] break-words font-baslik text-[26px] font-extrabold leading-[1.5] sm:mt-4 sm:text-[42px] sm:leading-[1.6] [@media(max-height:800px)]:mt-2.5 [@media(max-height:800px)]:text-[28px] [@media(max-height:800px)]:leading-[1.4]"
-                : "mt-3 break-words font-baslik text-[22px] font-extrabold leading-tight sm:mt-4 sm:text-[34px] [@media(max-height:800px)]:mt-2.5 [@media(max-height:800px)]:text-[26px]"
+                ? "mt-2 max-w-[30ch] break-words font-baslik text-[clamp(1.35rem,3.6vh,2.35rem)] font-extrabold leading-[1.45] sm:mt-3 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:text-[clamp(1.2rem,3vh,1.7rem)] [@media(max-height:700px)]:leading-[1.35]"
+                : "mt-2 break-words font-baslik text-[clamp(1.25rem,3.2vh,2rem)] font-extrabold leading-[1.25] sm:mt-3 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:text-[clamp(1.15rem,2.8vh,1.5rem)]"
             }
           >
             {soru.govde}
@@ -402,20 +418,20 @@ export function SoruKarti({
           <SoruGorseli
             soru={soru}
             demoModu={demoModu}
-            className="mt-3 sm:mt-4 [@media(max-height:800px)]:mt-2.5"
+            className="mt-2.5 sm:mt-3 [@media(max-height:760px)]:mt-2"
           />
         </div>
 
-        <div className="mt-4 shrink-0 sm:mt-6 [@media(max-height:800px)]:mt-3">
+        <div className="mt-3 shrink-0 sm:mt-4 [@media(max-height:760px)]:mt-2.5">
         {soru.kontrol === "kendin_isaretle" ? (
-          <div className="flex flex-col items-start gap-3 sm:gap-4 [@media(max-height:800px)]:gap-2.5">
+          <div className="flex flex-col items-start gap-2.5 sm:gap-3 [@media(max-height:760px)]:gap-2">
             {!odakModu ? (
-              <p className="text-[18px] font-bold sm:text-[22px] [@media(max-height:800px)]:text-[18px]">{DEFTER_YONERGE_METNI}</p>
+              <p className="text-[16px] font-bold sm:text-[19px] [@media(max-height:760px)]:text-[16px]">{DEFTER_YONERGE_METNI}</p>
             ) : null}
             <form
               onSubmit={handleKendinCevapGonder}
               onFocus={() => setCevapOdaklandi(true)}
-              className="flex w-full flex-wrap items-center gap-3 sm:gap-4"
+              className="flex w-full flex-wrap items-center gap-2.5 sm:gap-3.5"
             >
               <AnswerBox
                 value={deger}
@@ -428,13 +444,13 @@ export function SoruKarti({
                 placeholder="Yaz"
                 disabled={bitti || defterYukleniyor}
                 maxLength={200}
-                className="h-[60px] w-full max-w-[420px] text-[24px] sm:h-[76px] sm:text-[32px] [@media(max-height:800px)]:h-[60px]"
+                className="h-[52px] w-full max-w-[420px] text-[22px] sm:h-[64px] sm:text-[28px] [@media(max-height:760px)]:h-[52px] [@media(max-height:760px)]:text-[22px]"
               />
               <Button
                 type="submit"
                 ikon="/ikon/onay.svg"
                 disabled={bitti || defterYukleniyor}
-                className="max-w-full min-h-[56px] text-[20px] sm:min-h-[72px] sm:text-[26px] [@media(max-height:800px)]:min-h-[56px] [@media(max-height:800px)]:text-[22px]"
+                className="max-w-full min-h-[50px] text-[19px] sm:min-h-[60px] sm:text-[23px] [@media(max-height:760px)]:min-h-[50px] [@media(max-height:760px)]:text-[20px]"
               >
                 Kontrol et
               </Button>
@@ -443,7 +459,7 @@ export function SoruKarti({
         ) : soru.cevap_turu === "secenek" ? (
           <div
             onFocus={() => setCevapOdaklandi(true)}
-            className="flex flex-col gap-2.5 sm:gap-3.5 [@media(max-height:800px)]:gap-2"
+            className="flex flex-col gap-2 sm:gap-2.5 [@media(max-height:760px)]:gap-1.5"
           >
             {soru.secenekler?.map((secenek) => (
               <button
@@ -457,11 +473,11 @@ export function SoruKarti({
                   kontrolEt(secenek.harf);
                 }}
                 className={[
-                  "flex min-h-[52px] w-full min-w-0 cursor-pointer items-center gap-3 rounded-[20px] border-[3px] bg-zemin px-3.5 py-2 text-left text-[18px] font-extrabold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed sm:min-h-[68px] sm:gap-4 sm:rounded-[24px] sm:px-4 sm:py-2.5 sm:text-[24px] [@media(max-height:800px)]:min-h-[48px] [@media(max-height:800px)]:py-2 [@media(max-height:800px)]:text-[19px]",
+                  "flex min-h-[46px] w-full min-w-0 cursor-pointer items-center gap-3 rounded-[18px] border-[3px] bg-zemin px-3 py-1.5 text-left text-[17px] font-extrabold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed sm:min-h-[56px] sm:gap-3.5 sm:rounded-[20px] sm:px-4 sm:py-2 sm:text-[21px] [@media(max-height:760px)]:min-h-[44px] [@media(max-height:760px)]:py-1.5 [@media(max-height:760px)]:text-[17px]",
                   secilen === secenek.harf ? "border-lila" : "border-cizgi",
                 ].join(" ")}
               >
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lila font-baslik text-[18px] text-metin-ters sm:h-[48px] sm:w-[48px] sm:text-[22px] [@media(max-height:800px)]:h-8 [@media(max-height:800px)]:w-8 [@media(max-height:800px)]:text-[18px]">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lila font-baslik text-[17px] text-metin-ters sm:h-10 sm:w-10 sm:text-[20px] [@media(max-height:760px)]:h-8 [@media(max-height:760px)]:w-8 [@media(max-height:760px)]:text-[16px]">
                   {secenek.harf}
                 </span>
                 <span className="min-w-0 break-words">{secenek.metin}</span>
@@ -472,7 +488,7 @@ export function SoruKarti({
           <form
             onSubmit={gonder}
             onFocus={() => setCevapOdaklandi(true)}
-            className="flex flex-wrap items-center gap-3 sm:gap-4"
+            className="flex flex-wrap items-center gap-2.5 sm:gap-3.5"
           >
             <AnswerBox
               value={deger}
@@ -484,20 +500,27 @@ export function SoruKarti({
               inputMode={soru.cevap_turu === "sayi" ? "numeric" : "text"}
               placeholder="Yaz"
               disabled={bitti}
-              className="h-[60px] w-full max-w-[420px] text-[24px] sm:h-[76px] sm:text-[32px] [@media(max-height:800px)]:h-[60px]"
+              className="h-[52px] w-full max-w-[420px] text-[22px] sm:h-[64px] sm:text-[28px] [@media(max-height:760px)]:h-[52px] [@media(max-height:760px)]:text-[22px]"
             />
             <Button
               type="submit"
               ikon="/ikon/onay.svg"
               disabled={bitti}
-              className="max-w-full min-h-[56px] text-[20px] sm:min-h-[72px] sm:text-[26px] [@media(max-height:800px)]:min-h-[56px] [@media(max-height:800px)]:text-[22px]"
+              className="max-w-full min-h-[50px] text-[19px] sm:min-h-[60px] sm:text-[23px] [@media(max-height:760px)]:min-h-[50px] [@media(max-height:760px)]:text-[20px]"
             >
               Kontrol et
             </Button>
           </form>
         )}
 
-        <div role="status" className="mt-3 text-[19px] font-extrabold sm:mt-5 sm:text-[24px] [@media(max-height:800px)]:mt-2.5 [@media(max-height:800px)]:text-[19px]">
+        <div
+          role="status"
+          className={
+            durumMesajiVar
+              ? "mt-2.5 text-[18px] font-extrabold sm:mt-3.5 sm:text-[22px] [@media(max-height:760px)]:mt-2 [@media(max-height:760px)]:text-[18px]"
+              : "sr-only"
+          }
+        >
           {dogru ? (
             odakModu ? (
               <div className="flex flex-col items-start gap-2">
@@ -571,7 +594,7 @@ export function SoruKarti({
         ) : null}
 
         {odakModu ? (
-          <div className="mt-4 flex flex-wrap items-center gap-3 border-t-2 border-cizgi/70 pt-3.5 sm:mt-6 sm:pt-5 [@media(max-height:800px)]:mt-3 [@media(max-height:800px)]:pt-3">
+          <div className="mt-3 flex flex-wrap items-center gap-3 border-t-2 border-cizgi/70 pt-3 sm:mt-4 sm:pt-3.5 [@media(max-height:760px)]:mt-2.5 [@media(max-height:760px)]:pt-2.5">
             <button
               ref={yardimBtnRef}
               type="button"
@@ -641,7 +664,7 @@ export function SoruKarti({
             ) : null}
           </div>
         ) : (
-          <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t-2 border-cizgi/70 pt-3.5 sm:mt-6 sm:gap-3 sm:pt-5 [@media(max-height:800px)]:mt-3 [@media(max-height:800px)]:pt-3">
+          <div className="mt-3 flex flex-wrap items-center gap-2.5 border-t-2 border-cizgi/70 pt-3 sm:mt-4 sm:gap-3 sm:pt-3.5 [@media(max-height:760px)]:mt-2.5 [@media(max-height:760px)]:pt-2.5">
             <button
               ref={yardimBtnRef}
               type="button"

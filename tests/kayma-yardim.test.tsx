@@ -110,9 +110,10 @@ describe("T26: Yardım açılınca yana kayma engelleme", () => {
     expect(bolumFocusCagrilari).toHaveLength(1);
     expect(bolumFocusCagrilari[0]?.[0]).toEqual({ preventScroll: true });
 
-    // Negatif: Kapat'a basınca yardım paneli kaldırılır ve odak düğmeye döner
+    // Negatif: Kapat'a basınca yardım paneli kapanma geçişi bitince kaldırılır ve odak düğmeye döner
     focusSpy.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "Kapat" }));
+    fireEvent.transitionEnd(bolum);
     expect(screen.queryByTestId("yardim-bolumu")).toBeNull();
     expect(document.activeElement).toBe(yardimBtn);
     expect(

@@ -165,8 +165,8 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
           odakModu ? "bg-zemin" : "bg-mavi-acik",
         ].join(" ")}
       >
-        <TopBar className="shrink-0">
-          <OdakToggle />
+        <TopBar kompakt className="shrink-0">
+          <OdakToggle className="!min-h-[38px] !py-1.5 sm:!min-h-[40px]" />
         </TopBar>
 
         <div className="mx-auto flex w-full max-w-[820px] shrink-0 justify-center px-4 pt-1 sm:px-6">
@@ -266,8 +266,8 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-zemin">
-      <TopBar className="shrink-0">
-        <OdakToggle />
+      <TopBar kompakt className="shrink-0">
+        <OdakToggle className="!min-h-[38px] !py-1.5 sm:!min-h-[40px]" />
       </TopBar>
       {asama.ad === "okuma" && odev.metin ? (
         <main className="mx-auto flex min-h-0 w-full max-w-[1080px] flex-1 flex-col items-center gap-4 px-4 pt-2 pb-5 sm:px-6">
@@ -294,34 +294,34 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
         </main>
       ) : asama.ad === "soru" ? (
         <>
-          <div className="mx-auto flex w-full max-w-[820px] shrink-0 flex-col items-center gap-1.5 px-3 pt-1 pb-0.5 sm:gap-2.5 sm:px-6 sm:pt-2 sm:pb-1 [@media(max-height:800px)]:gap-1.5 [@media(max-height:800px)]:pt-1">
+          <div className="mx-auto flex w-full max-w-[820px] shrink-0 items-center px-3 pt-0.5 pb-0.5 sm:px-6 sm:pt-1 sm:pb-1">
             <KartGezinme
               geriMumkun={asama.sira > 0 || Boolean(odev.metin)}
               ileriMumkun={asama.sira < odev.sorular.length - 1}
               onGeri={() => geriGit(asama.sira)}
               onIleri={() => ileriGit(asama.sira)}
               className="shrink-0"
+              orta={
+                odakModu ? (
+                  <span
+                    data-testid="kalan-kart"
+                    className="font-arayuz text-[15px] font-extrabold text-metin-ana sm:text-[17px]"
+                  >
+                    {`${Math.max(1, odev.sorular.length - cozulenSoruIndeksleri.length)} kart kaldı`}
+                  </span>
+                ) : (
+                  <StepTrack
+                    toplam={odev.sorular.length}
+                    simdiki={asama.sira + 1}
+                    cozulenler={cozulenSoruIndeksleri}
+                    onAdimSec={adimSec}
+                  />
+                )
+              }
             />
-            <div className="flex w-full shrink-0 justify-center">
-              {odakModu ? (
-                <span
-                  data-testid="kalan-kart"
-                  className="font-arayuz text-[15px] font-extrabold text-metin-ana sm:text-[18px]"
-                >
-                  {`${Math.max(1, odev.sorular.length - cozulenSoruIndeksleri.length)} kart kaldı`}
-                </span>
-              ) : (
-                <StepTrack
-                  toplam={odev.sorular.length}
-                  simdiki={asama.sira + 1}
-                  cozulenler={cozulenSoruIndeksleri}
-                  onAdimSec={adimSec}
-                />
-              )}
-            </div>
           </div>
-          <main className="mx-auto flex min-h-0 w-full max-w-[820px] flex-1 flex-col items-center px-3 pt-1 pb-2 sm:px-6 sm:pt-2 sm:pb-4 [@media(max-height:800px)]:pt-1 [@media(max-height:800px)]:pb-2">
-            <div className="flex min-h-0 w-full flex-1 flex-col pb-2 sm:pb-3 [@media(max-height:800px)]:pb-1.5">
+          <main className="mx-auto flex min-h-0 w-full max-w-[820px] flex-1 flex-col items-center px-3 pt-1 pb-2 sm:px-6 sm:pt-1.5 sm:pb-3">
+            <div className="flex min-h-0 w-full flex-1 flex-col pb-1.5 sm:pb-2">
               <SoruKarti
                 key={`${asama.sira}:${odev.sorular[asama.sira].id}`}
                 soru={odev.sorular[asama.sira]}

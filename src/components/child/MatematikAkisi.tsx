@@ -77,6 +77,7 @@ export const MOLA_SURESI_SN = 60;
 export const ODAK_MOLA_SURESI_SN = 45;
 export const ODAK_MOLA_BEKLEME_SN = 15;
 export const ODAK_MOLA_GRUP_BOYUTU = 2;
+const UZUN_SORU_ESIGI = 200;
 
 export interface MatematikAkisiProps {
   odev: Odev;
@@ -856,8 +857,8 @@ export function MatematikAkisi({
           </div>
         ) : null}
 
-        <TopBar className="shrink-0">
-          <OdakToggle />
+        <TopBar kompakt className="shrink-0">
+          <OdakToggle className="!min-h-[38px] !py-1.5 sm:!min-h-[40px]" />
         </TopBar>
 
         <div className="relative z-10 mx-auto flex w-full max-w-[1040px] shrink-0 justify-center px-4 pt-1 sm:px-6">
@@ -983,8 +984,8 @@ export function MatematikAkisi({
           </div>
         ) : null}
 
-        <TopBar className="shrink-0">
-          <OdakToggle />
+        <TopBar kompakt className="shrink-0">
+          <OdakToggle className="!min-h-[38px] !py-1.5 sm:!min-h-[40px]" />
         </TopBar>
 
         <div className="relative z-10 mx-auto flex w-full max-w-[1040px] shrink-0 justify-center px-4 pt-1 sm:px-6">
@@ -1075,38 +1076,38 @@ export function MatematikAkisi({
             </div>
           ) : null}
 
-          <TopBar className="shrink-0">
-            <OdakToggle />
+          <TopBar kompakt className="shrink-0">
+            <OdakToggle className="!min-h-[38px] !py-1.5 sm:!min-h-[40px]" />
             {!odakModu ? (
               <Timer kalanSn={kartSayaci.kalanSn} toplamSn={KART_SURESI_SN} />
             ) : null}
           </TopBar>
 
-          <div className="relative z-10 mx-auto flex w-full max-w-[1040px] shrink-0 flex-col items-center gap-1.5 px-3 pt-1 pb-0.5 sm:gap-2.5 sm:px-6 sm:pt-2 sm:pb-1 [@media(max-height:800px)]:gap-1.5 [@media(max-height:800px)]:pt-1">
+          <div className="relative z-10 mx-auto flex w-full max-w-[1040px] shrink-0 items-center px-3 pt-0.5 pb-0.5 sm:px-6 sm:pt-1 sm:pb-1">
             <KartGezinme
               geriMumkun={durum.soruIndeks > 0}
               ileriMumkun={durum.soruIndeks < durum.toplamSoru - 1}
               onGeri={() => handleKartaGit(durum.soruIndeks - 1)}
               onIleri={() => handleKartaGit(durum.soruIndeks + 1)}
               className="shrink-0"
+              orta={
+                odakModu ? (
+                  <span
+                    data-testid="kalan-kart"
+                    className="font-arayuz text-[15px] font-extrabold text-metin-ana sm:text-[17px]"
+                  >
+                    {`${kalanKart} kart kaldı`}
+                  </span>
+                ) : (
+                  <StepTrack
+                    toplam={odev.sorular.length}
+                    simdiki={durum.soruIndeks + 1}
+                    cozulenler={durum.cozulenSoruIndeksleri}
+                    onAdimSec={handleKartaGit}
+                  />
+                )
+              }
             />
-            <div className="flex w-full shrink-0 justify-center">
-              {odakModu ? (
-                <span
-                  data-testid="kalan-kart"
-                  className="font-arayuz text-[15px] font-extrabold text-metin-ana sm:text-[18px]"
-                >
-                  {`${kalanKart} kart kaldı`}
-                </span>
-              ) : (
-                <StepTrack
-                  toplam={odev.sorular.length}
-                  simdiki={durum.soruIndeks + 1}
-                  cozulenler={durum.cozulenSoruIndeksleri}
-                  onAdimSec={handleKartaGit}
-                />
-              )}
-            </div>
           </div>
 
           <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col gap-3 overflow-y-auto px-3 pt-1.5 pb-3 sm:gap-4 sm:px-6 sm:pt-2 sm:pb-4 [@media(max-height:800px)]:gap-2.5 [@media(max-height:800px)]:pt-1 [@media(max-height:800px)]:pb-2">
@@ -1198,6 +1199,7 @@ export function MatematikAkisi({
   const cokluMikroAdim = aktifSoru.mikro_adimlar.length > 1;
   const sonrakiMikroAdimVar =
     durum.mikroAdimIndeks < aktifSoru.mikro_adimlar.length - 1;
+  const uzunSoru = aktifSoru.govde.length >= UZUN_SORU_ESIGI;
 
   return (
     <div
@@ -1215,58 +1217,62 @@ export function MatematikAkisi({
         </div>
       ) : null}
 
-      <TopBar className="shrink-0">
-        <OdakToggle />
+      <TopBar kompakt className="shrink-0">
+        <OdakToggle className="!min-h-[38px] !py-1.5 sm:!min-h-[40px]" />
         {!odakModu ? (
           <Timer kalanSn={kartSayaci.kalanSn} toplamSn={KART_SURESI_SN} />
         ) : null}
       </TopBar>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-[1040px] shrink-0 flex-col items-center gap-1.5 px-3 pt-1 pb-0.5 sm:gap-2.5 sm:px-6 sm:pt-2 sm:pb-1 [@media(max-height:800px)]:gap-1.5 [@media(max-height:800px)]:pt-1">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1040px] shrink-0 items-center px-3 pt-0.5 pb-0.5 sm:px-6 sm:pt-1 sm:pb-1">
         <KartGezinme
           geriMumkun={durum.soruIndeks > 0}
           ileriMumkun={durum.soruIndeks < durum.toplamSoru - 1}
           onGeri={() => handleKartaGit(durum.soruIndeks - 1)}
           onIleri={() => handleKartaGit(durum.soruIndeks + 1)}
           className="shrink-0"
+          orta={
+            odakModu ? (
+              <span
+                data-testid="kalan-kart"
+                className="font-arayuz text-[15px] font-extrabold text-metin-ana sm:text-[17px]"
+              >
+                {`${kalanKart} kart kaldı`}
+              </span>
+            ) : (
+              <StepTrack
+                toplam={odev.sorular.length}
+                simdiki={durum.soruIndeks + 1}
+                cozulenler={durum.cozulenSoruIndeksleri}
+                onAdimSec={handleKartaGit}
+              />
+            )
+          }
         />
-        <div className="flex w-full shrink-0 justify-center">
-          {odakModu ? (
-            <span
-              data-testid="kalan-kart"
-              className="font-arayuz text-[15px] font-extrabold text-metin-ana sm:text-[18px]"
-            >
-              {`${kalanKart} kart kaldı`}
-            </span>
-          ) : (
-            <StepTrack
-              toplam={odev.sorular.length}
-              simdiki={durum.soruIndeks + 1}
-              cozulenler={durum.cozulenSoruIndeksleri}
-              onAdimSec={handleKartaGit}
-            />
-          )}
-        </div>
       </div>
 
-      <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col items-center px-3 pt-1 pb-2 sm:px-6 sm:pt-2 sm:pb-4 [@media(max-height:800px)]:pt-1 [@media(max-height:800px)]:pb-2">
+      <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col items-center px-3 pt-1 pb-2 sm:px-6 sm:pt-1.5 sm:pb-3">
         <motion.div
           key={`kart-${durum.soruIndeks}-${durum.asama}`}
           initial={gecisBaslangic}
           animate={gecisHedef}
           transition={{ duration: gecisSure, ease: "easeOut" }}
-          className="flex min-h-0 w-full flex-1 flex-col pb-2 sm:pb-3 [@media(max-height:800px)]:pb-1.5"
+          className="flex min-h-0 w-full flex-1 flex-col pb-1.5 sm:pb-2"
         >
           <Card
             data-testid="soru-karti"
-            className="flex max-h-full min-h-0 w-full min-w-0 flex-col overflow-hidden !px-4 !py-4 sm:!px-10 sm:!py-6 [@media(max-height:800px)]:!py-4"
+            className="flex max-h-full min-h-0 w-full min-w-0 flex-col overflow-hidden !rounded-[28px] !px-4 !py-3.5 sm:!rounded-[36px] sm:!px-8 sm:!py-5 [@media(max-height:800px)]:!py-3.5 [@media(max-height:700px)]:!py-3"
           >
-            <div className="min-h-0 shrink overflow-y-auto">
+            <div
+              data-testid="soru-metni-alani"
+              data-uzun-soru={uzunSoru ? "true" : "false"}
+              className={uzunSoru ? "min-h-0 shrink overflow-y-auto" : "min-h-0 shrink"}
+            >
               {odakModu ? (
                 durum.asama === "kart" ? (
                   <p
                     data-testid="simdi-satiri"
-                    className="font-arayuz text-[16px] font-extrabold text-yesil-koyu sm:text-[20px] [@media(max-height:800px)]:text-[17px]"
+                    className="font-arayuz text-[15px] font-extrabold text-yesil-koyu sm:text-[18px] [@media(max-height:760px)]:text-[16px]"
                   >
                     {simdiMetni}
                   </p>
@@ -1281,8 +1287,8 @@ export function MatematikAkisi({
               <h1
                 className={
                   odakModu
-                    ? "mt-3 max-w-[30ch] break-words font-baslik text-[28px] font-extrabold leading-[1.5] text-metin-ana sm:mt-5 sm:text-[48px] sm:leading-[1.6] [@media(max-height:800px)]:mt-2.5 [@media(max-height:800px)]:text-[30px] [@media(max-height:800px)]:leading-[1.4]"
-                    : "mt-3 break-words font-baslik text-[24px] font-extrabold leading-tight text-metin-ana sm:mt-5 sm:text-[40px] [@media(max-height:800px)]:mt-2.5 [@media(max-height:800px)]:text-[28px]"
+                    ? "mt-2 max-w-[30ch] break-words font-baslik text-[clamp(1.4rem,3.8vh,2.5rem)] font-extrabold leading-[1.45] text-metin-ana sm:mt-3 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:text-[clamp(1.25rem,3.1vh,1.8rem)] [@media(max-height:700px)]:leading-[1.35]"
+                    : "mt-2 break-words font-baslik text-[clamp(1.3rem,3.4vh,2.25rem)] font-extrabold leading-[1.25] text-metin-ana sm:mt-3 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:text-[clamp(1.15rem,2.9vh,1.6rem)]"
                 }
               >
                 {aktifSoru.govde}
@@ -1291,7 +1297,7 @@ export function MatematikAkisi({
               <SoruGorseli
                 soru={aktifSoru}
                 demoModu={demoModu ?? fixtureOdevMi(odev)}
-                className="mt-3 sm:mt-5 [@media(max-height:800px)]:mt-2.5"
+                className="mt-2.5 sm:mt-3 [@media(max-height:760px)]:mt-2"
               />
             </div>
 
@@ -1347,18 +1353,18 @@ export function MatematikAkisi({
                 </Button>
               </div>
             ) : (
-              <div className="mt-4 shrink-0 sm:mt-6 [@media(max-height:800px)]:mt-3">
+              <div className="mt-3 shrink-0 sm:mt-4 [@media(max-height:760px)]:mt-2.5">
                 {aktifSoru.kontrol === "kendin_isaretle" ? (
-                  <div className="flex flex-col gap-3 sm:gap-4 [@media(max-height:800px)]:gap-2.5">
+                  <div className="flex flex-col gap-2.5 sm:gap-3 [@media(max-height:760px)]:gap-2">
                     {!odakModu ? (
-                      <p className="font-arayuz text-[18px] font-extrabold text-metin-ana sm:text-[22px] [@media(max-height:800px)]:text-[18px]">
+                      <p className="font-arayuz text-[16px] font-extrabold text-metin-ana sm:text-[19px] [@media(max-height:760px)]:text-[16px]">
                         {DEFTER_YONERGE_METNI}
                       </p>
                     ) : null}
                     <form
                       onSubmit={handleKendinCevapKontrol}
                       onFocus={() => setCevapOdaklandi(true)}
-                      className="flex flex-wrap items-center gap-3 sm:gap-4"
+                      className="flex flex-wrap items-center gap-2.5 sm:gap-3.5"
                     >
                       <AnswerBox
                         id="cevap-kutusu"
@@ -1376,8 +1382,8 @@ export function MatematikAkisi({
                         }
                         className={
                           aktifSoru.cevap_turu === "metin"
-                            ? "h-[60px] w-full max-w-[360px] text-[22px] sm:h-[76px] sm:text-[24px] [@media(max-height:800px)]:h-[60px]"
-                            : "h-[60px] w-full max-w-[240px] text-[28px] sm:h-[76px] sm:max-w-[260px] sm:text-[36px] [@media(max-height:800px)]:h-[60px] [@media(max-height:800px)]:text-[28px]"
+                            ? "h-[52px] w-full max-w-[360px] text-[20px] sm:h-[64px] sm:text-[22px] [@media(max-height:760px)]:h-[52px]"
+                            : "h-[52px] w-full max-w-[240px] text-[24px] sm:h-[64px] sm:max-w-[260px] sm:text-[30px] [@media(max-height:760px)]:h-[52px] [@media(max-height:760px)]:text-[24px]"
                         }
                       />
                       <Button
@@ -1385,7 +1391,7 @@ export function MatematikAkisi({
                         varyant="ana"
                         ikon="/ikon/onay.svg"
                         disabled={kilitli || kendinDefterYukleniyor}
-                        className="min-h-[56px] text-[20px] sm:min-h-[72px] sm:text-[26px] [@media(max-height:800px)]:min-h-[56px] [@media(max-height:800px)]:text-[22px]"
+                        className="min-h-[50px] text-[19px] sm:min-h-[60px] sm:text-[23px] [@media(max-height:760px)]:min-h-[50px] [@media(max-height:760px)]:text-[20px]"
                       >
                         Kontrol et
                       </Button>
@@ -1472,8 +1478,8 @@ export function MatematikAkisi({
                       }
                       className={
                         aktifSoru.cevap_turu === "metin"
-                          ? "h-[60px] w-full max-w-[240px] text-[22px] sm:h-[76px] sm:max-w-[260px] sm:text-[24px] [@media(max-height:800px)]:h-[60px]"
-                          : "h-[60px] w-full max-w-[180px] text-[28px] sm:h-[76px] sm:max-w-[260px] sm:text-[36px] [@media(max-height:800px)]:h-[60px] [@media(max-height:800px)]:text-[28px]"
+                          ? "h-[52px] w-full max-w-[240px] text-[20px] sm:h-[64px] sm:max-w-[260px] sm:text-[22px] [@media(max-height:760px)]:h-[52px]"
+                          : "h-[52px] w-full max-w-[180px] text-[24px] sm:h-[64px] sm:max-w-[260px] sm:text-[30px] [@media(max-height:760px)]:h-[52px] [@media(max-height:760px)]:text-[24px]"
                       }
                     />
                     <Button
@@ -1481,7 +1487,7 @@ export function MatematikAkisi({
                       varyant="ana"
                       ikon="/ikon/onay.svg"
                       disabled={kilitli}
-                      className="min-h-[56px] text-[20px] sm:min-h-[72px] sm:text-[26px] [@media(max-height:800px)]:min-h-[56px] [@media(max-height:800px)]:text-[22px]"
+                      className="min-h-[50px] text-[19px] sm:min-h-[60px] sm:text-[23px] [@media(max-height:760px)]:min-h-[50px] [@media(max-height:760px)]:text-[20px]"
                     >
                       Kontrol et
                     </Button>
@@ -1588,7 +1594,7 @@ export function MatematikAkisi({
                 ) : null}
 
                 {odakModu ? (
-                  <div className="mt-4 flex flex-wrap items-center gap-3 border-t-2 border-cizgi/70 pt-3.5 sm:mt-6 sm:pt-5 [@media(max-height:800px)]:mt-3 [@media(max-height:800px)]:pt-3">
+                  <div className="mt-3 flex flex-wrap items-center gap-3 border-t-2 border-cizgi/70 pt-3 sm:mt-4 sm:pt-3.5 [@media(max-height:760px)]:mt-2.5 [@media(max-height:760px)]:pt-2.5">
                     <button
                       ref={yardimBtnRef}
                       type="button"
@@ -1651,7 +1657,7 @@ export function MatematikAkisi({
                     ) : null}
                   </div>
                 ) : aktifSoru.kontrol === "kendin_isaretle" ? (
-                  <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t-2 border-cizgi/70 pt-3.5 sm:mt-6 sm:gap-3 sm:pt-5 [@media(max-height:800px)]:mt-3 [@media(max-height:800px)]:pt-3">
+                  <div className="mt-3 flex flex-wrap items-center gap-2.5 border-t-2 border-cizgi/70 pt-3 sm:mt-4 sm:gap-3 sm:pt-3.5 [@media(max-height:760px)]:mt-2.5 [@media(max-height:760px)]:pt-2.5">
                     <button
                       ref={yardimBtnRef}
                       type="button"
@@ -1710,7 +1716,7 @@ export function MatematikAkisi({
                     />
                   </div>
                 ) : (
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t-2 border-cizgi/70 pt-3.5 sm:mt-6 sm:gap-3 sm:pt-5 [@media(max-height:800px)]:mt-3 [@media(max-height:800px)]:pt-3">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t-2 border-cizgi/70 pt-3 sm:mt-4 sm:gap-3 sm:pt-3.5 [@media(max-height:760px)]:mt-2.5 [@media(max-height:760px)]:pt-2.5">
                     <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                       {sesliOkumaVar ? (
                         <button

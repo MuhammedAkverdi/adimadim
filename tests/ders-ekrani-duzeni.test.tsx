@@ -111,8 +111,8 @@ describe("Ders ekranı düzeni ve kaydırmasız ekran (T54)", () => {
     expect(track14.getAttribute("data-kompakt")).toBe("true");
     const taslar14 = within(track14).getAllByRole("listitem");
     expect(taslar14).toHaveLength(14);
-    expect(taslar14[0].className).toContain("h-8");
-    expect(taslar14[0].className).toContain("w-10");
+    expect(taslar14[0].className).toContain("sm:h-7");
+    expect(taslar14[0].className).toContain("sm:w-8");
     unmount();
 
     render(<StepTrack toplam={4} simdiki={2} />);
@@ -121,9 +121,9 @@ describe("Ders ekranı düzeni ve kaydırmasız ekran (T54)", () => {
     expect(track4.getAttribute("data-kompakt")).toBe("false");
     const taslar4 = within(track4).getAllByRole("listitem");
     expect(taslar4).toHaveLength(4);
-    expect(taslar4[0].className).toContain("h-12");
-    expect(taslar4[0].className).toContain("w-16");
-    expect(taslar4[0].className).not.toContain("h-8");
+    expect(taslar4[0].className).toContain("sm:h-9");
+    expect(taslar4[0].className).toContain("sm:w-12");
+    expect(taslar4[0].className).not.toContain("sm:w-8");
   });
 });
 
