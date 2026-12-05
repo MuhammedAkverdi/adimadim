@@ -60,6 +60,26 @@ Ayrıca: **Ödev sayfana bak** (soru "yukarıdaki tablo" gibi sayfaya atıf yap�
 | Sakin tasarım: çözerken hareket yok; Odak (DEHB) modu ve `prefers-reduced-motion` desteği | `src/components/ui/*`, `docs/design/README.md` |
 | Teşhis/tedavi iddiası yok | tüm arayüz metinleri |
 
+## Model Usage
+
+Uygulamadaki tüm yapay zekâ işleri **Google Gemini** modelleriyle, **Vertex AI** üzerinden (@google/genai, ADC kimlik doğrulaması, konum global) yapılır. Her çağrı sunucu tarafındaki bir API rotasından geçer; tarayıcıya anahtar gitmez.
+
+| # | Özellik | Model | Girdi → Çıktı | Kod |
+|---|---|---|---|---|
+| 1 | **Ödev sayfasını okuma** | gemini-3.8-flash (çok kipli) | Ödev fotoğrafı → katı JSON şemasında ödev: ders (otomatik), sorular, tablolar / şekil kutuları, 1–2 mikro adım, 0–3 Sokratik ipucu | src/lib/ai/parse.ts, src/lib/ai/istem.ts, src/app/api/parse |
+| 2 | **Yanlışa özel canlı ipucu / Adım'a anlat** | gemini-3.8-flash | Soru + çocuğun yanlış cevabı veya anlattığı düşünce → tek Sokratik yanıt + yanılgı türü | src/lib/ai/ipucu.ts, src/app/api/ipucu |
+| 3 | **Defter kontrolü** | gemini-3.8-flash (çok kipli) | Defter fotoğrafı **veya** yazılı cevap → durum (tamam / hata_bulundu / doğru_yolda / okunamadı) + hatalı adım açıklaması + Sokratik soru | src/lib/ai/defter.ts, src/app/api/defter |
+| 4 | **Veli içgörüsü** | gemini-3.8-flash | Son oturumların sayısal özeti + ödev başlığı → güçlü yan, zorlanılan konu, konuya özel 5 dk ekransız oyun | src/lib/ai/icgoru.ts, src/app/api/icgoru |
+| 5 | **Doğal Türkçe ses** | gemini-3.8-flash-tts | Okunacak metin → WAV (kadın: Aoede, erkek: Puck) | src/lib/ai/ses.ts, src/app/api/ses |
+
+**Güvenlik ve doğruluk (kodla korunur, model kararına bırakılmaz):**
+- Her model çıktısı esponseJsonSchema ile istenir ve sunucuda **zod** ile doğrulanır; geçersizse en fazla 1 tekrar (istek başına en fazla 2 model çağrısı).
+- **Cevap Kalkanı:** ipuçları, yönergeler ve canlı yanıtlar doğru cevabı veya ara değerleri (rakamla ya da Türkçe yazıyla) içeremez — src/lib/metin.ts (cevabiIceriyorMu). Sızan ipucu ayıklanır; içerik uydurulmaz.
+- İçgörü metinlerinde teşhis/tedavi dili kodla yasaktır.
+- Fotoğraflar sunucuda saklanmaz ve loglanmaz; çalışma verisi yalnız cihazda (localStorage).
+- İnternetsiz yedek: ?demo=1 / DEMO_MODE=true → elle doğrulanmış örnek ödevler, model çağrısı yok.
+
+**Ölçülen süreler (gerçek Vertex):** sayfa → kartlar 20–50 sn · canlı ipucu ~5 sn · defter kontrolü ~8 sn · içgörü ~8–13 sn · ses ~3 sn.
 ## Teknoloji
 
 Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · `motion` · zod 4 · `@google/genai` (Vertex AI, ADC) · Vitest + Testing Library · Tasarım: Figma (tasarım sözleşmesi `docs/design/`).
@@ -97,4 +117,8 @@ docs/               PLAN · veri-sozlesmesi · arastirma · design
 
 ## Ekip
 
-YTU × Meta Hackathon 2026 ekibi. Geliştirme, bir lider yapay zekâ ajanının koordinasyonunda birden çok kodlama ajanıyla yürütüldü; her iş birim testleri, gerçek API ölçümü ve tarayıcı kontrolüyle kabul edildi.
+**TensorMinds** — Abdulsamet Arslan (Mekatronik Müh., UI/UX tasarım) · Muhammed Ali Akverdi (Mekatronik Müh., geliştirme) · Eren Kıraç (Matematik Müh., ürün yönetimi ve sunum). Geliştirme, bir lider yapay zekâ ajanının koordinasyonunda birden çok kodlama ajanıyla yürütüldü; her iş birim testleri, gerçek API ölçümü ve tarayıcı kontrolüyle kabul edildi.
+
+## Lisans
+
+[MIT](LICENSE) © 2026 TensorMinds
