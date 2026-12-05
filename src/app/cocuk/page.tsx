@@ -55,7 +55,7 @@ export default function CocukKarsilamaSayfasi() {
         <ProfilDugmesi kapsam="cocuk" />
       </TopBar>
 
-      <main className="relative mx-auto flex min-h-0 w-full max-w-[1200px] flex-1 flex-col items-center justify-center gap-10 overflow-y-auto px-6 py-10 md:flex-row md:gap-20">
+      <main className="relative mx-auto flex min-h-0 w-full max-w-[1200px] flex-1 flex-col items-center justify-center-safe gap-10 overflow-y-auto px-6 py-10 md:flex-row md:gap-20">
         <div className="flex flex-col items-center gap-3">
           {!odakModu ? (
             <Mascot hal="mutlu" boyut={360} className="max-w-full h-auto" />
