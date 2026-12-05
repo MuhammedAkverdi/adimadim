@@ -1,0 +1,109 @@
+import type { Soru } from "@/lib/types";
+import {
+  DEFTER_FALLBACK_MESAJ,
+  DEFTER_OKUNAMADI_MESAJ,
+  defterKontrolIste,
+  type DefterIstemciSonucu,
+} from "./canliAi";
+
+export const DEFTER_KONTROL_ZAMAN_ASIMI_MS = 20_000;
+export const DEFTER_BEKLEME_MESAJ = "Adım defterine bakıyor…";
+export const DEFTER_VELI_MESAJ = "Bu soruya velinle birlikte bakın.";
+export const DEFTER_KAMERA_YOK_MESAJ =
+  "Şu an kamera açılamadı. Velinle birlikte kontrol edebilirsin.";
+export const DEFTER_VELI_BUTON_METNI = "Velimle kontrol ettik";
+export const DEFTER_BUTON_METNI = "Defterimi kontrol et";
+export const DEFTER_YONERGE_METNI = "Cevabını defterine yaz.";
+
+export type DefterKontrolKarari =
+  | {
+      tip: "tamam";
+      tesvik: string;
+    }
+  | {
+      tip: "yanlis";
+      mesaj: string;
+      altMesaj: string | null;
+    }
+  | {
+      tip: "okunamadi";
+      mesaj: string;
+    }
+  | {
+      tip: "hata";
+      mesaj: string;
+    };
+
+export function defterSonucunuYorumla(
+  sonuc: DefterIstemciSonucu,
+): DefterKontrolKarari {
+  if (!sonuc.tamam) {
+    const mesaj = sonuc.mesaj.trim();
+    return {
+      tip: "hata",
+      mesaj: mesaj.length > 0 ? mesaj : DEFTER_FALLBACK_MESAJ,
+    };
+  }
+
+  const { yanit } = sonuc;
+  if (yanit.durum === "tamam") {
+    return {
+      tip: "tamam",
+      tesvik: yanit.tesvik.trim(),
+    };
+  }
+
+  if (yanit.durum === "okunamadi") {
+    return {
+      tip: "okunamadi",
+      mesaj: DEFTER_OKUNAMADI_MESAJ,
+    };
+  }
+
+  // hata_bulundu | dogru_yolda
+  const aciklama = yanit.adim_aciklamasi.trim();
+  const soruMetni = yanit.sokratik_soru.trim();
+  const tesvik = yanit.tesvik.trim();
+
+  if (aciklama.length > 0) {
+    return {
+      tip: "yanlis",
+      mesaj: aciklama,
+      altMesaj: soruMetni.length > 0 ? soruMetni : null,
+    };
+  }
+
+  if (soruMetni.length > 0) {
+    return {
+      tip: "yanlis",
+      mesaj: soruMetni,
+      altMesaj: null,
+    };
+  }
+
+  return {
+    tip: "yanlis",
+    mesaj: tesvik.length > 0 ? tesvik : "Bir daha bakalım.",
+    altMesaj: null,
+  };
+}
+
+export interface KendinDefterKontrolSecenekleri {
+  soru: Soru;
+  dosya: File;
+  signal?: AbortSignal;
+  zamanAsimiMs?: number;
+}
+
+export async function kendinDefterKontrolEt(
+  secenekler: KendinDefterKontrolSecenekleri,
+): Promise<DefterKontrolKarari> {
+  const sonuc = await defterKontrolIste({
+    soru: secenekler.soru,
+    dosya: secenekler.dosya,
+    signal: secenekler.signal,
+    zamanAsimiMs: secenekler.zamanAsimiMs ?? DEFTER_KONTROL_ZAMAN_ASIMI_MS,
+  });
+
+  return defterSonucunuYorumla(sonuc);
+}

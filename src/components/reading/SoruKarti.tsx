@@ -1,7 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { AdimBalonu } from "@/components/child/AdimBalonu";
+import { DefterKamera } from "@/components/child/DefterKamera";
+import {
+  DEFTER_BEKLEME_MESAJ,
+  DEFTER_BUTON_METNI,
+  DEFTER_VELI_BUTON_METNI,
+  DEFTER_VELI_MESAJ,
+  DEFTER_YONERGE_METNI,
+  kendinDefterKontrolEt,
+} from "@/components/child/defterKontrol";
 import {
   AnswerBox,
   Button,
@@ -45,6 +55,12 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
   const [mikroAdimIndeks, setMikroAdimIndeks] = useState(0);
   const [metinAcik, setMetinAcik] = useState(false);
   const [yardimAcik, setYardimAcik] = useState(false);
+  const [defterYukleniyor, setDefterYukleniyor] = useState(false);
+  const [defterBalonMesaj, setDefterBalonMesaj] = useState<string | null>(null);
+  const [defterBalonAltMesaj, setDefterBalonAltMesaj] = useState<string | null>(null);
+  const [defterHata, setDefterHata] = useState<string | null>(null);
+  const [defterTesvik, setDefterTesvik] = useState<string | null>(null);
+  const defterAbortRef = useRef<AbortController | null>(null);
   const sesli = useSesliOkumaVar();
   const okunan = useOkunanMetin();
   const yardimPanelId = useId();
@@ -52,6 +68,8 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
   useEffect(() => {
     return () => {
       sesiDurdur();
+      defterAbortRef.current?.abort();
+      defterAbortRef.current = null;
     };
   }, []);
 
@@ -108,7 +126,65 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
     setSeviye(0);
   }
 
+  async function handleDefterDosyaSec(dosya: File) {
+    if (bitti) return;
+
+    defterAbortRef.current?.abort();
+    const controller = new AbortController();
+    defterAbortRef.current = controller;
+
+    setDefterYukleniyor(true);
+    setDefterBalonMesaj(null);
+    setDefterBalonAltMesaj(null);
+    setDefterHata(null);
+
+    const karar = await kendinDefterKontrolEt({
+      soru,
+      dosya,
+      signal: controller.signal,
+    });
+
+    if (controller.signal.aborted) return;
+    setDefterYukleniyor(false);
+
+    if (karar.tip === "tamam") {
+      olayEkleSimdi({ tip: "kendin_isaretledi", soru_id: soru.id });
+      olayEkleSimdi({ tip: "cevap_verildi", soru_id: soru.id, dogru: true });
+      setDogru(true);
+      setDefterTesvik(karar.tesvik || null);
+      return;
+    }
+
+    if (karar.tip === "yanlis") {
+      olayEkleSimdi({ tip: "cevap_verildi", soru_id: soru.id, dogru: false });
+      const yeniYanlis = yanlis + 1;
+      setYanlis(yeniYanlis);
+      if (yeniYanlis < EN_FAZLA_YANLIS) {
+        setDefterBalonMesaj(karar.mesaj);
+        setDefterBalonAltMesaj(karar.altMesaj);
+      }
+      return;
+    }
+
+    if (karar.tip === "okunamadi") {
+      setDefterBalonMesaj(karar.mesaj);
+      setDefterBalonAltMesaj(null);
+      return;
+    }
+
+    setDefterHata(karar.mesaj);
+  }
+
+  function handleDefterKameraHata(mesaj: string) {
+    if (bitti) return;
+    setDefterYukleniyor(false);
+    setDefterBalonMesaj(null);
+    setDefterBalonAltMesaj(null);
+    setDefterHata(mesaj);
+  }
+
   function kendimYaptim() {
+    defterAbortRef.current?.abort();
     sesiDurdur();
     olayEkleSimdi({ tip: "kendin_isaretledi", soru_id: soru.id });
     onSonraki();
@@ -131,11 +207,8 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
         </h1>
 
         {soru.kontrol === "kendin_isaretle" ? (
-          <div className="mt-7 flex flex-col items-start gap-5">
-            <p className="text-[22px] font-bold sm:text-[24px]">Cevabını defterine yaz.</p>
-            <Button ikon="/ikon/onay.svg" onClick={kendimYaptim} className="max-w-full">
-              Defterime yazdım
-            </Button>
+          <div className="mt-7 flex flex-col items-start gap-4">
+            <p className="text-[22px] font-bold sm:text-[24px]">{DEFTER_YONERGE_METNI}</p>
           </div>
         ) : soru.cevap_turu === "secenek" ? (
           <div className="mt-7 flex flex-col gap-4 sm:gap-5">
@@ -183,18 +256,52 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
 
         <div role="status" className="mt-6 text-[22px] font-extrabold sm:text-[26px]">
           {dogru ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <p>Harika! Doğru yaptın.</p>
-              <StarBurst />
+            <div className="flex flex-col items-start gap-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <p>
+                  {soru.kontrol === "kendin_isaretle"
+                    ? "Harika!"
+                    : "Harika! Doğru yaptın."}
+                </p>
+                <StarBurst />
+              </div>
+              {defterTesvik ? (
+                <p className="font-okuma text-[20px] font-bold text-metin-ana sm:text-[22px]">
+                  {defterTesvik}
+                </p>
+              ) : null}
             </div>
           ) : kilitli ? (
-            <p>Bu soruya velinle birlikte bakın.</p>
+            <p>{DEFTER_VELI_MESAJ}</p>
           ) : uyari ? (
             <p>Cevabı kutuya yazar mısın?</p>
-          ) : yanlis > 0 ? (
+          ) : yanlis > 0 && soru.kontrol !== "kendin_isaretle" ? (
             <p>Bir daha bakalım.</p>
           ) : null}
         </div>
+
+        {soru.kontrol === "kendin_isaretle" && !bitti ? (
+          <>
+            <AdimBalonu
+              mesaj={defterHata ?? defterBalonMesaj}
+              altMesaj={defterHata ? null : defterBalonAltMesaj}
+              yukleniyor={defterYukleniyor}
+              yukleniyorMetni={DEFTER_BEKLEME_MESAJ}
+              onSesliOku={sesli ? seslendir : null}
+            />
+            {defterHata ? (
+              <div className="mt-4">
+                <button
+                  type="button"
+                  onClick={kendimYaptim}
+                  className={KUCUK_IKINCIL_BTN}
+                >
+                  {DEFTER_VELI_BUTON_METNI}
+                </button>
+              </div>
+            ) : null}
+          </>
+        ) : null}
 
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t-2 border-cizgi/70 pt-5">
           <button
@@ -249,14 +356,37 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
               </span>
             </button>
           ) : null}
+
+          {soru.kontrol === "kendin_isaretle" ? (
+            <DefterKamera
+              onDosyaSec={handleDefterDosyaSec}
+              onHata={handleDefterKameraHata}
+              yukleniyor={defterYukleniyor}
+              disabled={bitti}
+              etiket={DEFTER_BUTON_METNI}
+              boyut="kompakt"
+              varyant="ana"
+            />
+          ) : null}
         </div>
       </Card>
 
       {bitti ? (
         <div className="flex flex-wrap items-center gap-4">
-          <Button ikon="/ikon/ok.svg" onClick={sonrakiSoru} className="max-w-full">
-            {sonSoruMu ? "Bitir" : "Sonraki soru"}
-          </Button>
+          {soru.kontrol === "kendin_isaretle" && kilitli ? (
+            <Button
+              varyant="ikincil"
+              ikon="/ikon/ok.svg"
+              onClick={kendimYaptim}
+              className="max-w-full"
+            >
+              {DEFTER_VELI_BUTON_METNI}
+            </Button>
+          ) : (
+            <Button ikon="/ikon/ok.svg" onClick={sonrakiSoru} className="max-w-full">
+              {sonSoruMu ? "Bitir" : "Sonraki soru"}
+            </Button>
+          )}
         </div>
       ) : null}
 

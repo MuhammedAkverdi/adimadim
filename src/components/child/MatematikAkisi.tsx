@@ -49,6 +49,13 @@ import {
   defterKontrolIste,
 } from "./canliAi";
 import { DefterKamera } from "./DefterKamera";
+import {
+  DEFTER_BEKLEME_MESAJ,
+  DEFTER_BUTON_METNI,
+  DEFTER_VELI_BUTON_METNI,
+  DEFTER_YONERGE_METNI,
+  kendinDefterKontrolEt,
+} from "./defterKontrol";
 import { OdevSayfasi } from "./OdevSayfasi";
 import { useGeriSayim } from "./useGeriSayim";
 
@@ -120,6 +127,13 @@ export function MatematikAkisi({
   const [oncekiCanliIpuclari, setOncekiCanliIpuclari] = useState<string[]>([]);
   const [adimaAnlatAcik, setAdimaAnlatAcik] = useState(false);
   const [yardimAcik, setYardimAcik] = useState(false);
+  const [kendinDefterYukleniyor, setKendinDefterYukleniyor] = useState(false);
+  const [kendinBalonMesaj, setKendinBalonMesaj] = useState<string | null>(null);
+  const [kendinBalonAltMesaj, setKendinBalonAltMesaj] = useState<string | null>(
+    null,
+  );
+  const [defterHata, setDefterHata] = useState<string | null>(null);
+  const [defterTesvik, setDefterTesvik] = useState<string | null>(null);
 
   const canliAbortRef = useRef<AbortController | null>(null);
   const yardimBolumuRef = useRef<HTMLElement | null>(null);
@@ -203,10 +217,15 @@ export function MatematikAkisi({
     setBalonMesaj(null);
     setBalonAltMesaj(null);
     setBalonYukleniyor(false);
+    setKendinDefterYukleniyor(false);
+    setKendinBalonMesaj(null);
+    setKendinBalonAltMesaj(null);
+    setDefterHata(null);
     if (tamSifirla) {
       setOncekiCanliIpuclari([]);
       setAdimaAnlatAcik(false);
       setYardimAcik(false);
+      setDefterTesvik(null);
     }
   }, []);
 
@@ -374,6 +393,90 @@ export function MatematikAkisi({
     }
   }
 
+  async function handleKendinDefterDosyaSec(dosya: File) {
+    if (!aktifSoru || durum.asama !== "kart" || kilitli) return;
+
+    canliAbortRef.current?.abort();
+    const controller = new AbortController();
+    canliAbortRef.current = controller;
+
+    setKendinDefterYukleniyor(true);
+    setKendinBalonMesaj(null);
+    setKendinBalonAltMesaj(null);
+    setDefterHata(null);
+
+    const karar = await kendinDefterKontrolEt({
+      soru: aktifSoru,
+      dosya,
+      signal: controller.signal,
+    });
+
+    if (controller.signal.aborted) return;
+    setKendinDefterYukleniyor(false);
+
+    if (karar.tip === "tamam") {
+      canliDurumuSifirla(true);
+      setDefterTesvik(karar.tesvik || null);
+      olayBildir({
+        tip: "kendin_isaretledi",
+        soru_id: aktifSoru.id,
+        zaman: Date.now(),
+      });
+      olayBildir({
+        tip: "cevap_verildi",
+        soru_id: aktifSoru.id,
+        dogru: true,
+        zaman: Date.now(),
+      });
+      dispatch({
+        tip: "CEVAP_SONUCU",
+        sonuc: "dogru",
+        cevapTuru: aktifSoru.cevap_turu,
+      });
+      return;
+    }
+
+    if (karar.tip === "yanlis") {
+      olayBildir({
+        tip: "cevap_verildi",
+        soru_id: aktifSoru.id,
+        dogru: false,
+        zaman: Date.now(),
+      });
+      const yeniYanlis = durum.yanlisSayisi + 1;
+      dispatch({
+        tip: "CEVAP_SONUCU",
+        sonuc: "yanlis",
+        cevapTuru: aktifSoru.cevap_turu,
+      });
+      if (yeniYanlis >= MAKS_YANLIS_DENEME) {
+        setKendinBalonMesaj(null);
+        setKendinBalonAltMesaj(null);
+        setYardimAcik(false);
+      } else {
+        setKendinBalonMesaj(karar.mesaj);
+        setKendinBalonAltMesaj(karar.altMesaj);
+      }
+      return;
+    }
+
+    if (karar.tip === "okunamadi") {
+      setKendinBalonMesaj(karar.mesaj);
+      setKendinBalonAltMesaj(null);
+      return;
+    }
+
+    setDefterHata(karar.mesaj);
+  }
+
+  function handleKendinDefterHata(mesaj: string) {
+    if (!aktifSoru || durum.asama !== "kart" || kilitli) return;
+    setKendinDefterYukleniyor(false);
+    setKendinBalonMesaj(null);
+    setKendinBalonAltMesaj(null);
+    setDefterHata(mesaj);
+  }
+
   function handleKendinIsaretle() {
     if (!aktifSoru || durum.asama !== "kart") return;
     canliDurumuSifirla(true);
@@ -383,6 +486,16 @@ export function MatematikAkisi({
       zaman: Date.now(),
     });
     dispatch({ tip: "KENDIN_ISARETLE" });
+  }
+
+  function handleVeliyleGec() {
+    if (!aktifSoru) return;
+    olayBildir({
+      tip: "kendin_isaretledi",
+      soru_id: aktifSoru.id,
+      zaman: Date.now(),
+    });
+    handleSonrakiKart();
   }
 
   function handleIpucuIste() {
@@ -748,6 +861,11 @@ export function MatematikAkisi({
                 <p className="font-baslik text-[40px] font-extrabold text-yesil-koyu">
                   Harika!
                 </p>
+                {defterTesvik ? (
+                  <p className="font-okuma text-[20px] font-bold text-metin-ana sm:text-[22px]">
+                    {defterTesvik}
+                  </p>
+                ) : null}
                 <Button
                   varyant="ana"
                   ikon="/ikon/ok.svg"
@@ -759,15 +877,9 @@ export function MatematikAkisi({
             ) : (
               <div className="mt-8">
                 {aktifSoru.kontrol === "kendin_isaretle" ? (
-                  <div className="flex flex-wrap items-center gap-4">
-                    <Button
-                      varyant="ana"
-                      ikon="/ikon/onay.svg"
-                      onClick={handleKendinIsaretle}
-                    >
-                      Yaptım
-                    </Button>
-                  </div>
+                  <p className="font-arayuz text-[22px] font-extrabold text-metin-ana sm:text-[24px]">
+                    {DEFTER_YONERGE_METNI}
+                  </p>
                 ) : aktifSoru.cevap_turu === "secenek" &&
                   aktifSoru.secenekler ? (
                   <form
@@ -856,7 +968,8 @@ export function MatematikAkisi({
                   </form>
                 )}
 
-                {durum.geriBildirimMesaji ? (
+                {durum.geriBildirimMesaji &&
+                (aktifSoru.kontrol !== "kendin_isaretle" || kilitli) ? (
                   <div
                     role="status"
                     className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[22px] border-2 border-sari bg-sari-acik px-5 py-4"
@@ -865,15 +978,48 @@ export function MatematikAkisi({
                       {durum.geriBildirimMesaji}
                     </p>
                     {durum.sonrakiMumkun ? (
-                      <Button
-                        varyant="ikincil"
-                        ikon="/ikon/ok.svg"
-                        onClick={handleSonrakiKart}
-                      >
-                        {sonSoruMu ? "Bitir" : "Sonraki soru"}
-                      </Button>
+                      aktifSoru.kontrol === "kendin_isaretle" && kilitli ? (
+                        <Button
+                          varyant="ikincil"
+                          ikon="/ikon/ok.svg"
+                          onClick={handleVeliyleGec}
+                        >
+                          {DEFTER_VELI_BUTON_METNI}
+                        </Button>
+                      ) : (
+                        <Button
+                          varyant="ikincil"
+                          ikon="/ikon/ok.svg"
+                          onClick={handleSonrakiKart}
+                        >
+                          {sonSoruMu ? "Bitir" : "Sonraki soru"}
+                        </Button>
+                      )
                     ) : null}
                   </div>
+                ) : null}
+
+                {aktifSoru.kontrol === "kendin_isaretle" && !kilitli ? (
+                  <>
+                    <AdimBalonu
+                      mesaj={defterHata ?? kendinBalonMesaj}
+                      altMesaj={defterHata ? null : kendinBalonAltMesaj}
+                      yukleniyor={kendinDefterYukleniyor}
+                      yukleniyorMetni={DEFTER_BEKLEME_MESAJ}
+                      onSesliOku={sesliOkumaVar ? sesliOkuVeyaDurdur : null}
+                    />
+                    {defterHata ? (
+                      <div className="mt-4">
+                        <button
+                          type="button"
+                          onClick={handleKendinIsaretle}
+                          className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center justify-center gap-2 rounded-[18px] border-2 border-cizgi bg-kart px-4 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                        >
+                          {DEFTER_VELI_BUTON_METNI}
+                        </button>
+                      </div>
+                    ) : null}
+                  </>
                 ) : null}
 
                 {kartSayaci.sureBitti ? (
@@ -895,14 +1041,34 @@ export function MatematikAkisi({
                   </div>
                 ) : null}
 
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-cizgi/70 pt-5">
-                  <div>
+                {aktifSoru.kontrol === "kendin_isaretle" ? (
+                  <div className="mt-6 flex flex-wrap items-center gap-3 border-t-2 border-cizgi/70 pt-5">
+                    <button
+                      type="button"
+                      aria-expanded={yardimAcik}
+                      aria-controls="yardim-bolumu"
+                      disabled={kilitli}
+                      onClick={() => setYardimAcik((acik) => !acik)}
+                      className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center justify-center gap-2 rounded-[18px] border-2 border-cizgi bg-kart px-4 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Image
+                        src="/maskot/kaplumbaga-mutlu.svg"
+                        alt=""
+                        width={24}
+                        height={20}
+                        unoptimized
+                        aria-hidden="true"
+                        className="h-5 w-6 shrink-0 object-contain"
+                      />
+                      <span>Yardım iste</span>
+                    </button>
+
                     {sesliOkumaVar ? (
                       <button
                         type="button"
                         aria-pressed={okunan === aktifSoru.govde.trim()}
                         onClick={() => sesliOkuVeyaDurdur(aktifSoru.govde)}
-                        className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center gap-2 rounded-[18px] border-2 border-cizgi bg-zemin px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                        className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center gap-2 rounded-[18px] border-2 border-cizgi bg-zemin px-4 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
                       >
                         <Image
                           src="/ikon/hoparlor.svg"
@@ -920,20 +1086,58 @@ export function MatematikAkisi({
                         </span>
                       </button>
                     ) : null}
-                  </div>
 
-                  <Button
-                    varyant="ikincil"
-                    ikon="/maskot/kaplumbaga-mutlu.svg"
-                    aria-expanded={yardimAcik}
-                    aria-controls="yardim-bolumu"
-                    disabled={kilitli}
-                    onClick={() => setYardimAcik((acik) => !acik)}
-                    className="max-w-full"
-                  >
-                    Yardım iste
-                  </Button>
-                </div>
+                    <DefterKamera
+                      onDosyaSec={handleKendinDefterDosyaSec}
+                      onHata={handleKendinDefterHata}
+                      yukleniyor={kendinDefterYukleniyor}
+                      disabled={kilitli}
+                      etiket={DEFTER_BUTON_METNI}
+                      boyut="kompakt"
+                      varyant="ana"
+                    />
+                  </div>
+                ) : (
+                  <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-cizgi/70 pt-5">
+                    <div>
+                      {sesliOkumaVar ? (
+                        <button
+                          type="button"
+                          aria-pressed={okunan === aktifSoru.govde.trim()}
+                          onClick={() => sesliOkuVeyaDurdur(aktifSoru.govde)}
+                          className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center gap-2 rounded-[18px] border-2 border-cizgi bg-zemin px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                        >
+                          <Image
+                            src="/ikon/hoparlor.svg"
+                            alt=""
+                            width={20}
+                            height={20}
+                            unoptimized
+                            aria-hidden="true"
+                            className="h-5 w-5 shrink-0 object-contain"
+                          />
+                          <span>
+                            {okunan === aktifSoru.govde.trim()
+                              ? "Dinleniyor…"
+                              : "Sesli Oku"}
+                          </span>
+                        </button>
+                      ) : null}
+                    </div>
+
+                    <Button
+                      varyant="ikincil"
+                      ikon="/maskot/kaplumbaga-mutlu.svg"
+                      aria-expanded={yardimAcik}
+                      aria-controls="yardim-bolumu"
+                      disabled={kilitli}
+                      onClick={() => setYardimAcik((acik) => !acik)}
+                      className="max-w-full"
+                    >
+                      Yardım iste
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
           </Card>
@@ -1013,7 +1217,8 @@ export function MatematikAkisi({
                       />
                     ) : null}
 
-                    {durum.yanlisSayisi >= 1 ? (
+                    {aktifSoru.kontrol !== "kendin_isaretle" &&
+                    durum.yanlisSayisi >= 1 ? (
                       <DefterKamera
                         onDosyaSec={handleDefterDosyaSec}
                         yukleniyor={balonYukleniyor}

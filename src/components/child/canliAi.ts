@@ -14,12 +14,13 @@ export interface IpucuSoruYuk {
 
 export interface DefterSoruYuk {
   govde: string;
-  dogru_cevap: string;
+  dogru_cevap?: string;
   ara_degerler?: string[];
+  secenekler?: string[];
 }
 
 export interface DefterYanitiVeri {
-  durum: "hata_bulundu" | "dogru_yolda" | "okunamadi";
+  durum: "tamam" | "hata_bulundu" | "dogru_yolda" | "okunamadi";
   adim_aciklamasi: string;
   sokratik_soru: string;
   tesvik: string;
@@ -68,18 +69,23 @@ export function ipucuSorusuHazirla(soru: Soru): IpucuSoruYuk | null {
 }
 
 export function defterSorusuHazirla(soru: Soru): DefterSoruYuk | null {
-  const dogruCevap = soru.dogru_cevap?.trim();
   const govde = soru.govde.trim();
-  if (!dogruCevap || !govde) {
+  if (!govde) {
     return null;
   }
 
+  const dogruCevap = soru.dogru_cevap?.trim();
   const araDegerler = araDegerleriTopla(soru);
+  const secenekler = soru.secenekler
+    ?.map((s) => `${s.harf}) ${s.metin}`.trim())
+    .filter((s) => s.length > 0)
+    .slice(0, 10);
 
   return {
     govde: govde.slice(0, 500),
-    dogru_cevap: dogruCevap.slice(0, 200),
+    ...(dogruCevap ? { dogru_cevap: dogruCevap.slice(0, 200) } : {}),
     ...(araDegerler.length > 0 ? { ara_degerler: araDegerler } : {}),
+    ...(secenekler && secenekler.length > 0 ? { secenekler } : {}),
   };
 }
 
@@ -198,6 +204,7 @@ function gecerliDefterYanitiMi(deger: unknown): deger is DefterYanitiVeri {
   const kayit = deger as Record<string, unknown>;
   const durum = kayit.durum;
   if (
+    durum !== "tamam" &&
     durum !== "hata_bulundu" &&
     durum !== "dogru_yolda" &&
     durum !== "okunamadi"
