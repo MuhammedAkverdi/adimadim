@@ -11,20 +11,20 @@ export function PaywallKarti({ onKapat }: PaywallKartiProps) {
   return (
     <Card
       role="alert"
-      aria-label="Haftalık oturum hakkı doldu"
+      aria-label="Günlük ödev hakkı doldu"
       className="border-sari bg-sari-acik/45 px-6 py-6 sm:px-8 sm:py-7"
     >
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-4">
           <Mascot hal="dusunen" boyut={84} className="shrink-0" />
           <div className="space-y-2">
-            <Chip renk="sari">Haftalık limit doldu</Chip>
+            <Chip renk="sari">Günlük limit doldu</Chip>
             <h3 className="font-baslik text-[26px] font-extrabold leading-tight text-metin-ana">
-              Bu haftaki 3 ücretsiz oturum hakkın tamamlandı
+              Bugünlük 3 ödev hakkın tamamlandı
             </h3>
             <p className="text-[16px] leading-relaxed text-metin-ikincil">
-              Haftaya hakkın yeniden sıfırlanır ya da Aile planına geçerek
-              sınırsız oturumla devam edebilirsin.
+              Yarın yeniden yükleyebilir ya da Aile planına geçerek günde 50
+              ödeve kadar devam edebilirsin.
             </p>
           </div>
         </div>

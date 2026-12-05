@@ -1,5 +1,15 @@
+import {
+  AILE_GUNLUK_LIMIT,
+  planAboneOl,
+  planGunlukLimiti,
+  planOku,
+  type PlanTuru,
+  UCRETSIZ_GUNLUK_LIMIT,
+} from "@/lib/plan";
+
+export { AILE_GUNLUK_LIMIT, UCRETSIZ_GUNLUK_LIMIT };
+
 export const GUNLUK_YUKLEME_STORAGE_KEY = "adimadim.gunluk.yukleme";
-export const GUNLUK_YUKLEME_LIMITI = 3;
 
 export interface GunlukYuklemeKaydi {
   tarih: string;
@@ -8,10 +18,22 @@ export interface GunlukYuklemeKaydi {
 
 export interface GunlukSinirOzeti {
   tarih: string;
+  tur: PlanTuru;
   kullanilan: number;
   limit: number;
   kalan: number;
   doldu: boolean;
+}
+
+export function gunlukYuklemeLimiti(tur: PlanTuru = planOku().tur): number {
+  return planGunlukLimiti(tur);
+}
+
+export function gunlukSinirMesaji(tur: PlanTuru): string {
+  if (tur === "ucretsiz") {
+    return "Bugünlük 3 ödev hakkın doldu. Yarın yeniden yükleyebilir ya da Aile planına geçebilirsin.";
+  }
+  return "Bugünlük 50 ödev sınırına ulaştın. Yarın devam edelim.";
 }
 
 function depoAl(): Storage | null {
@@ -44,10 +66,12 @@ function gunlukDegistiBildir(): void {
 
 export function gunlukSinirAboneOl(onStoreChange: () => void): () => void {
   gunlukDinleyicileri.add(onStoreChange);
+  const planCikis = planAboneOl(onStoreChange);
 
   if (typeof window === "undefined") {
     return () => {
       gunlukDinleyicileri.delete(onStoreChange);
+      planCikis();
     };
   }
 
@@ -60,6 +84,7 @@ export function gunlukSinirAboneOl(onStoreChange: () => void): () => void {
   window.addEventListener("storage", storageHandler);
   return () => {
     gunlukDinleyicileri.delete(onStoreChange);
+    planCikis();
     window.removeEventListener("storage", storageHandler);
   };
 }
@@ -98,7 +123,7 @@ export function gunlukYuklemeOku(
 }
 
 export function gunlukYuklemeHakkiVarMi(simdi: Date = new Date()): boolean {
-  return gunlukYuklemeOku(simdi).sayi < GUNLUK_YUKLEME_LIMITI;
+  return gunlukYuklemeOku(simdi).sayi < gunlukYuklemeLimiti();
 }
 
 export function gunlukYuklemeArtir(
@@ -124,12 +149,15 @@ export function gunlukYuklemeArtir(
 export function gunlukSinirOzetiOku(
   simdi: Date = new Date(),
 ): GunlukSinirOzeti {
+  const { tur } = planOku();
+  const limit = planGunlukLimiti(tur);
   const kayit = gunlukYuklemeOku(simdi);
-  const kalan = Math.max(0, GUNLUK_YUKLEME_LIMITI - kayit.sayi);
+  const kalan = Math.max(0, limit - kayit.sayi);
   return {
     tarih: kayit.tarih,
+    tur,
     kullanilan: kayit.sayi,
-    limit: GUNLUK_YUKLEME_LIMITI,
+    limit,
     kalan,
     doldu: kalan === 0,
   };
@@ -137,9 +165,10 @@ export function gunlukSinirOzetiOku(
 
 export const VARSAYILAN_GUNLUK_OZET: GunlukSinirOzeti = {
   tarih: "",
+  tur: "ucretsiz",
   kullanilan: 0,
-  limit: GUNLUK_YUKLEME_LIMITI,
-  kalan: GUNLUK_YUKLEME_LIMITI,
+  limit: UCRETSIZ_GUNLUK_LIMIT,
+  kalan: UCRETSIZ_GUNLUK_LIMIT,
   doldu: false,
 };
 
@@ -148,7 +177,7 @@ let sonOzetDeger: GunlukSinirOzeti = VARSAYILAN_GUNLUK_OZET;
 
 export function gunlukSinirOzetiAnlik(): GunlukSinirOzeti {
   const guncel = gunlukSinirOzetiOku();
-  const imza = `${guncel.tarih}|${guncel.kullanilan}|${guncel.limit}`;
+  const imza = `${guncel.tarih}|${guncel.tur}|${guncel.kullanilan}|${guncel.limit}`;
   if (imza !== sonOzetImza) {
     sonOzetImza = imza;
     sonOzetDeger = guncel;

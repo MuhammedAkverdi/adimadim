@@ -14,10 +14,9 @@ import {
 } from "react";
 import { Button, Card, Chip, OdakToggle, TopBar } from "@/components/ui";
 import {
-  oturumHakkiVarMi,
-  oturumKullan,
   planAboneOl,
   planEtiketi,
+  planOku,
   planOzetiAnlik,
   VARSAYILAN_PLAN_OZETI,
 } from "@/lib/plan";
@@ -42,6 +41,7 @@ import {
 } from "./fotoKucult";
 import {
   gunlukSinirAboneOl,
+  gunlukSinirMesaji,
   gunlukSinirOzetiAnlik,
   gunlukYuklemeArtir,
   gunlukYuklemeHakkiVarMi,
@@ -51,34 +51,12 @@ import { PaywallKarti } from "./PaywallKarti";
 
 export const AKTIF_ODEV_STORAGE_KEY = "adimadim.odev.aktif";
 export { ODEV_FOTO_STORAGE_KEY };
-const KOTA_DUSULEN_ODEV_STORAGE_KEY = "adimadim.odev.kota_dusulen";
 
 const IZINLI_DOSYA_TURLERI: ReadonlySet<string> = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
 ]);
-
-function sonDusulenOdevKimliginiOku(): string | null {
-  try {
-    if (typeof window !== "undefined" && window.localStorage) {
-      return window.localStorage.getItem(KOTA_DUSULEN_ODEV_STORAGE_KEY);
-    }
-  } catch {
-    // localStorage kapalıysa çökme yok
-  }
-  return null;
-}
-
-function sonDusulenOdevKimliginiYaz(kimlik: string): void {
-  try {
-    if (typeof window !== "undefined" && window.localStorage) {
-      window.localStorage.setItem(KOTA_DUSULEN_ODEV_STORAGE_KEY, kimlik);
-    }
-  } catch {
-    // localStorage kapalıysa çökme yok
-  }
-}
 
 function planGuncellendiAboneOl(onStoreChange: () => void): () => void {
   if (typeof window === "undefined") return () => {};
@@ -133,10 +111,9 @@ export function VeliPaneli() {
   const [hataKodu, setHataKodu] = useState<ParseHataKodu | null>(null);
   const istekRef = useRef<AbortController | null>(null);
   const [hazirOdev, setHazirOdev] = useState<Odev | null>(null);
-  const [hazirOdevKimligi, setHazirOdevKimligi] = useState<string | null>(null);
-  const dusulenOdevKimligiRef = useRef<string | null>(null);
   const [atlananSoruSayisi, setAtlananSoruSayisi] = useState<number>(0);
   const [paywallAcik, setPaywallAcik] = useState(false);
+  const [paywallKapatildi, setPaywallKapatildi] = useState(false);
   const [planBandiKapatildi, setPlanBandiKapatildi] = useState(false);
   const [sesTercihi, sesTercihiDegistir] = useSesTercihi();
   const sesHazir = useSesHazir();
@@ -158,6 +135,9 @@ export function VeliPaneli() {
     () => false,
   );
   const planBandiGoster = planGuncellendiUrl && !planBandiKapatildi;
+  const paywallGoster =
+    (paywallAcik || (gunlukOzet.doldu && gunlukOzet.tur === "ucretsiz")) &&
+    !paywallKapatildi;
 
   // Giriş alanı ve sürükle-bırak aynı doğrulamadan geçer.
   function dosyaAl(dosya: File | null) {
@@ -177,7 +157,6 @@ export function VeliPaneli() {
     setHataMesaji(null);
     setHataKodu(null);
     setHazirOdev(null);
-    setHazirOdevKimligi(null);
     setAtlananSoruSayisi(0);
     setPaywallAcik(false);
   }
@@ -236,7 +215,6 @@ export function VeliPaneli() {
     setHataMesaji(null);
     setHataKodu(null);
     setHazirOdev(null);
-    setHazirOdevKimligi(null);
     setAtlananSoruSayisi(0);
     setPaywallAcik(false);
     if (dosyaInputRef.current) {
@@ -251,11 +229,10 @@ export function VeliPaneli() {
     }
 
     if (!gunlukYuklemeHakkiVarMi()) {
-      return;
-    }
-
-    if (!oturumHakkiVarMi()) {
-      setPaywallAcik(true);
+      if (planOku().tur === "ucretsiz") {
+        setPaywallKapatildi(false);
+        setPaywallAcik(true);
+      }
       return;
     }
 
@@ -268,7 +245,6 @@ export function VeliPaneli() {
     setHataMesaji(null);
     setHataKodu(null);
     setHazirOdev(null);
-    setHazirOdevKimligi(null);
     setAtlananSoruSayisi(0);
     setPaywallAcik(false);
 
@@ -312,8 +288,11 @@ export function VeliPaneli() {
         return;
       }
 
-      if (!oturumHakkiVarMi()) {
-        setPaywallAcik(true);
+      if (!gunlukYuklemeHakkiVarMi()) {
+        if (planOku().tur === "ucretsiz") {
+          setPaywallKapatildi(false);
+          setPaywallAcik(true);
+        }
         return;
       }
 
@@ -326,9 +305,6 @@ export function VeliPaneli() {
         odevFotoYaz(fotoDataUrl);
       }
       setHazirOdev(dogrulama.data.odev);
-      setHazirOdevKimligi(
-        `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      );
       setAtlananSoruSayisi(dogrulama.data.atlanan_soru_sayisi ?? 0);
     } catch {
       if (istek.signal.aborted) return;
@@ -347,22 +323,7 @@ export function VeliPaneli() {
   }
 
   function handleCocugaVer() {
-    if (!hazirOdev || !hazirOdevKimligi) return;
-
-    const zatenDusuldu =
-      dusulenOdevKimligiRef.current === hazirOdevKimligi ||
-      sonDusulenOdevKimliginiOku() === hazirOdevKimligi;
-
-    if (!zatenDusuldu) {
-      if (!oturumHakkiVarMi()) {
-        setPaywallAcik(true);
-        return;
-      }
-      oturumKullan();
-      dusulenOdevKimligiRef.current = hazirOdevKimligi;
-      sonDusulenOdevKimliginiYaz(hazirOdevKimligi);
-    }
-
+    if (!hazirOdev) return;
     router.push(cocukRotasi(hazirOdev.ders));
   }
 
@@ -417,8 +378,13 @@ export function VeliPaneli() {
           </div>
         ) : null}
 
-        {paywallAcik ? (
-          <PaywallKarti onKapat={() => setPaywallAcik(false)} />
+        {paywallGoster ? (
+          <PaywallKarti
+            onKapat={() => {
+              setPaywallAcik(false);
+              setPaywallKapatildi(true);
+            }}
+          />
         ) : null}
 
         {yukleniyor ? <BeklemeKarti onVazgec={handleVazgec} /> : null}
@@ -545,12 +511,20 @@ export function VeliPaneli() {
               </div>
 
               {gunlukOzet.doldu ? (
-                <p
+                <div
                   role="status"
-                  className="rounded-[22px] border-2 border-cizgi bg-zemin px-5 py-3 text-[15px] font-bold text-metin-ana"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border-2 border-cizgi bg-zemin px-5 py-3 text-[15px] font-bold text-metin-ana"
                 >
-                  Bugünlük 3 ödev hakkı doldu. Yarın yeniden yükleyebilirsin.
-                </p>
+                  <p>{gunlukSinirMesaji(gunlukOzet.tur)}</p>
+                  {gunlukOzet.tur === "ucretsiz" ? (
+                    <Link
+                      href="/fiyatlar"
+                      className="inline-flex min-h-[44px] items-center font-arayuz text-[15px] font-extrabold text-yesil-koyu underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                    >
+                      Planları incele
+                    </Link>
+                  ) : null}
+                </div>
               ) : null}
 
               {hataMesaji ? (
@@ -720,22 +694,16 @@ export function VeliPaneli() {
                 </Chip>
               </div>
 
-              {planOzeti.limit !== null ? (
-                <div className="space-y-2">
-                  <p className="font-baslik text-[22px] font-bold text-metin-ana">
-                    Bu hafta {planOzeti.kullanilan}/{planOzeti.limit} ücretsiz
-                    oturum
-                  </p>
-                  <p className="text-[15px] text-metin-ikincil">
-                    Kalan haftalık hak: {planOzeti.kalan}. Sınırsız oturum için
-                    Aile planına geçebilirsin.
-                  </p>
-                </div>
-              ) : (
-                <p className="font-baslik text-[22px] font-bold text-yesil-koyu">
-                  Sınırsız haftalık oturum açık
+              <div className="space-y-2">
+                <p className="font-baslik text-[22px] font-bold text-metin-ana">
+                  Bugün {gunlukOzet.kullanilan}/{gunlukOzet.limit} ödev
                 </p>
-              )}
+                <p className="text-[15px] text-metin-ikincil">
+                  {gunlukOzet.tur === "ucretsiz"
+                    ? `Kalan günlük hak: ${gunlukOzet.kalan} ödev. Günde 50 ödeve kadar kullanım için Aile planına geçebilirsin.`
+                    : "Aile planıyla günde 50 ödeve kadar ödev hazırlayabilirsin."}
+                </p>
+              </div>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link

@@ -50,4 +50,13 @@ describe("FiyatlarIcerik — plan akışı ve düzen", () => {
     expect(planOku().tur).toBe("ucretsiz");
     expect(pushMock).not.toHaveBeenCalled();
   });
+
+  it("yeni günlük sınır metinlerini gösterir; 'Haftada 3' ve 'Sınırsız' metinleri yoktur (negatif)", () => {
+    const { container } = render(<FiyatlarIcerik />);
+
+    expect(screen.getByText("Günde 3 ödev")).toBeTruthy();
+    expect(screen.getAllByText("Günde 50 ödeve kadar").length).toBe(2);
+    expect(container.textContent).not.toMatch(/Haftada 3/i);
+    expect(container.textContent).not.toMatch(/Sınırsız/i);
+  });
 });
