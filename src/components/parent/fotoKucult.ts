@@ -2,6 +2,74 @@ const MAKS_KENAR_PX = 1600;
 const JPEG_KALITE = 0.85;
 const YUKLEME_ZAMAN_ASIMI_MS = 3000;
 
+export const ODEV_FOTO_STORAGE_KEY = "adimadim.odev.foto";
+export const MAKS_FOTO_DATA_URL_BAYT = Math.floor(1.5 * 1024 * 1024);
+
+/**
+ * Blob/File nesnesini data URL'e çevirir; limit aşılırsa veya okunamazsa null döner.
+ */
+export async function blobDataUrlYap(
+  blob: Blob,
+  maksUzunluk = MAKS_FOTO_DATA_URL_BAYT,
+): Promise<string | null> {
+  if (blob.size > maksUzunluk) {
+    return null;
+  }
+  if (typeof FileReader === "undefined") {
+    return null;
+  }
+  try {
+    const sonuc = await new Promise<string | null>((resolve) => {
+      const okuyucu = new FileReader();
+      okuyucu.onload = () => {
+        resolve(typeof okuyucu.result === "string" ? okuyucu.result : null);
+      };
+      okuyucu.onerror = () => resolve(null);
+      okuyucu.onabort = () => resolve(null);
+      okuyucu.readAsDataURL(blob);
+    });
+    if (!sonuc || sonuc.length > maksUzunluk) {
+      return null;
+    }
+    return sonuc;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Fotoğraf data URL'ini cihazdaki localStorage anahtarına yazar (≤ 1.5 MB).
+ * Limit aşılırsa veya localStorage hata verirse sessizce atlar.
+ */
+export function odevFotoYaz(
+  dataUrl: string,
+  maksUzunluk = MAKS_FOTO_DATA_URL_BAYT,
+): boolean {
+  if (!dataUrl || dataUrl.length > maksUzunluk) {
+    return false;
+  }
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      window.localStorage.setItem(ODEV_FOTO_STORAGE_KEY, dataUrl);
+      return true;
+    }
+  } catch {
+    // localStorage dolu veya kapalıysa sessizce geç
+  }
+  return false;
+}
+
+/** Cihazda saklanan önceki ödev fotoğrafını siler; hata fırlatmaz. */
+export function odevFotoSil(): void {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      window.localStorage.removeItem(ODEV_FOTO_STORAGE_KEY);
+    }
+  } catch {
+    // localStorage kapalıysa sessizce geç
+  }
+}
+
 function dosyaAdiJpegYap(ad: string): string {
   const nokta = ad.lastIndexOf(".");
   const kok = nokta > 0 ? ad.slice(0, nokta) : ad || "odev";

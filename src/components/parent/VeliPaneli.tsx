@@ -25,10 +25,18 @@ import { parseYanitiSemasi } from "@/lib/schema";
 import type { Odev, ParseHataKodu } from "@/lib/types";
 import { BeklemeKarti } from "./BeklemeKarti";
 import { DekorLekeler } from "./DekorLekeler";
-import { fotoKucult } from "./fotoKucult";
+import {
+  blobDataUrlYap,
+  fotoKucult,
+  ODEV_FOTO_STORAGE_KEY,
+  odevFotoSil,
+  odevFotoYaz,
+} from "./fotoKucult";
+import { GuvenlikRozeti } from "./GuvenlikRozeti";
 import { PaywallKarti } from "./PaywallKarti";
 
 export const AKTIF_ODEV_STORAGE_KEY = "adimadim.odev.aktif";
+export { ODEV_FOTO_STORAGE_KEY };
 const KOTA_DUSULEN_ODEV_STORAGE_KEY = "adimadim.odev.kota_dusulen";
 
 const IZINLI_DOSYA_TURLERI: ReadonlySet<string> = new Set([
@@ -209,6 +217,7 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
     const istek = new AbortController();
     istekRef.current = istek;
 
+    odevFotoSil();
     setYukleniyor(true);
     setHataMesaji(null);
     setHataKodu(null);
@@ -262,7 +271,13 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
         return;
       }
 
+      const fotoDataUrl = await blobDataUrlYap(kucultulmus);
+      if (istek.signal.aborted) return;
+
       aktifOdeviYaz(dogrulama.data.odev);
+      if (fotoDataUrl !== null) {
+        odevFotoYaz(fotoDataUrl);
+      }
       setHazirOdev(dogrulama.data.odev);
       setHazirOdevKimligi(
         `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -479,8 +494,7 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
               ) : null}
 
               <p className="text-[14px] font-semibold text-metin-ikincil">
-                Fotoğraf sunucuda saklanmaz; çalışma verisi yalnız bu cihazda
-                tutulur.
+                Fotoğraf yalnız bu cihazda tutulur; sunucuda saklanmaz.
               </p>
 
               <div className="flex flex-wrap items-center gap-4 pt-1">
@@ -525,30 +539,36 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
               {hazirOdev ? (
                 <div
                   role="status"
-                  className="flex flex-col gap-4 rounded-[26px] border-2 border-yesil bg-yesil-acik/70 px-6 py-5 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-4 rounded-[26px] border-2 border-yesil bg-yesil-acik/70 px-6 py-5"
                 >
-                  <div className="space-y-1">
-                    <p className="font-baslik text-[22px] font-extrabold text-yesil-koyu">
-                      Ödev hazır: {hazirOdev.baslik}
-                    </p>
-                    <p className="text-[15px] font-semibold text-metin-ana">
-                      {hazirOdev.ders === "matematik" ? "Matematik" : "Türkçe"}{" "}
-                      · {hazirOdev.sorular.length} soru kartı
-                    </p>
-                    {atlananSoruSayisi > 0 ? (
-                      <p className="text-[14px] font-medium text-metin-ikincil">
-                        {atlananSoruSayisi} soru hazırlanamadı — onları
-                        defterden birlikte yapabilirsiniz.
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-1">
+                      <p className="font-baslik text-[22px] font-extrabold text-yesil-koyu">
+                        Ödev hazır: {hazirOdev.baslik}
                       </p>
-                    ) : null}
+                      <p className="text-[15px] font-semibold text-metin-ana">
+                        {hazirOdev.ders === "matematik" ? "Matematik" : "Türkçe"}{" "}
+                        · {hazirOdev.sorular.length} soru kartı
+                      </p>
+                      {atlananSoruSayisi > 0 ? (
+                        <p className="text-[14px] font-medium text-metin-ikincil">
+                          {atlananSoruSayisi} soru hazırlanamadı — onları
+                          defterden birlikte yapabilirsiniz.
+                        </p>
+                      ) : null}
+                    </div>
+                    <Button
+                      varyant="ana"
+                      ikon="/ikon/onay.svg"
+                      onClick={handleCocugaVer}
+                    >
+                      Çocuğa ver
+                    </Button>
                   </div>
-                  <Button
-                    varyant="ana"
-                    ikon="/ikon/onay.svg"
-                    onClick={handleCocugaVer}
-                  >
-                    Çocuğa ver
-                  </Button>
+                  <GuvenlikRozeti
+                    odev={hazirOdev}
+                    atlananSoruSayisi={atlananSoruSayisi}
+                  />
                 </div>
               ) : null}
             </section>
