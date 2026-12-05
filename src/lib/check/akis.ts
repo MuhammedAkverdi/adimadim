@@ -1,5 +1,5 @@
 import { gruplaraBol } from "@/lib/schema";
-import type { IpucuSeviyesi, Soru } from "@/lib/types";
+import type { CevapTuru, IpucuSeviyesi, Soru } from "@/lib/types";
 import type { CevapKontrolSonucu } from "./cevap";
 
 export const MOLA_GRUP_BOYUTU = 3;
@@ -34,7 +34,7 @@ export type AkisEylemi =
   | { tip: "IPUCU_ISTE" }
   | { tip: "IPUCU_KAPAT" }
   | { tip: "MIKRO_ADIM_ILERLE" }
-  | { tip: "CEVAP_SONUCU"; sonuc: CevapKontrolSonucu }
+  | { tip: "CEVAP_SONUCU"; sonuc: CevapKontrolSonucu; cevapTuru?: CevapTuru }
   | { tip: "KENDIN_ISARETLE" }
   | { tip: "SONRAKI_KART" }
   | { tip: "MOLA_ISTE" }
@@ -44,7 +44,10 @@ export type AkisEylemi =
  * Verilen soru listesi için matematik akışı başlangıç durumunu oluşturur.
  * Durum nesnesi hiçbir doğru cevap ya da ara değer barındırmaz.
  */
-export function akisBaslat(sorular: readonly Soru[]): AkisDurumu {
+export function akisBaslat(
+  sorular: readonly Soru[],
+  baslangicSoruIndeks = 0,
+): AkisDurumu {
   if (!Array.isArray(sorular) || sorular.length === 0) {
     throw new Error("Akış başlatmak için en az bir soru gereklidir.");
   }
@@ -54,23 +57,26 @@ export function akisBaslat(sorular: readonly Soru[]): AkisDurumu {
   const soruMikroAdimSayilari = sorular.map((s) =>
     Math.max(1, s.mikro_adimlar.length),
   );
+  const guvenliIndeks = Number.isFinite(baslangicSoruIndeks)
+    ? Math.max(0, Math.min(Math.floor(baslangicSoruIndeks), sorular.length - 1))
+    : 0;
 
   return {
     toplamSoru: sorular.length,
     grupBoyutlari,
     soruMikroAdimSayilari,
-    grupIndeks: 0,
-    grupIciIndeks: 0,
-    soruIndeks: 0,
+    grupIndeks: Math.floor(guvenliIndeks / MOLA_GRUP_BOYUTU),
+    grupIciIndeks: guvenliIndeks % MOLA_GRUP_BOYUTU,
+    soruIndeks: guvenliIndeks,
     mikroAdimIndeks: 0,
-    mikroAdimSayisi: soruMikroAdimSayilari[0] ?? 1,
+    mikroAdimSayisi: soruMikroAdimSayilari[guvenliIndeks] ?? 1,
     asama: "kart",
     ipucuSeviyesi: 0,
     yanlisSayisi: 0,
     sonrakiMumkun: false,
     geriBildirimMesaji: null,
     molaDonus: "sonraki",
-    tamamlananSoruSayisi: 0,
+    tamamlananSoruSayisi: guvenliIndeks,
     toplamIpucuSayisi: 0,
     toplamMolaSayisi: 0,
   };
@@ -107,7 +113,10 @@ export function akisReducer(
 ): AkisDurumu {
   switch (eylem.tip) {
     case "IPUCU_ISTE": {
-      if (durum.asama !== "kart" && durum.asama !== "ipucu") {
+      if (
+        (durum.asama !== "kart" && durum.asama !== "ipucu") ||
+        durum.yanlisSayisi >= MAKS_YANLIS_DENEME
+      ) {
         return durum;
       }
       if (durum.ipucuSeviyesi >= MAKS_IPUCU_SEVIYESI) {
@@ -152,14 +161,20 @@ export function akisReducer(
     }
 
     case "CEVAP_SONUCU": {
-      if (durum.asama !== "kart" && durum.asama !== "ipucu") {
+      if (
+        (durum.asama !== "kart" && durum.asama !== "ipucu") ||
+        durum.yanlisSayisi >= MAKS_YANLIS_DENEME
+      ) {
         return durum;
       }
       if (eylem.sonuc === "gecersiz") {
         return {
           ...durum,
           asama: "kart",
-          geriBildirimMesaji: "Kutuya geçerli bir cevap yazıp tekrar deneyelim.",
+          geriBildirimMesaji:
+            eylem.cevapTuru === "secenek"
+              ? "Önce bir seçenek seç, sonra kontrol edelim."
+              : "Kutuya geçerli bir cevap yazıp tekrar deneyelim.",
         };
       }
       if (eylem.sonuc === "dogru") {

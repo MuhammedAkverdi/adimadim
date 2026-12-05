@@ -20,7 +20,7 @@ export default function KutlamaSayfasi() {
   const mesaj = useSyncExternalStore(aboneYok, mesajAnlik, () => null);
 
   return (
-    <div className="relative flex min-h-screen flex-col">
+    <div className="relative flex min-h-screen flex-col overflow-x-hidden">
       <DekorLekeler />
       <TopBar>
         <OdakToggle />
@@ -29,10 +29,14 @@ export default function KutlamaSayfasi() {
       <main className="relative mx-auto flex w-full max-w-[900px] flex-1 flex-col items-center justify-center gap-7 px-6 py-10 text-center">
         <div className="flex flex-col items-center">
           {mesaj ? <StarBurst /> : null}
-          <Mascot hal={mesaj ? "sevincli" : "mutlu"} boyut={320} />
+          <Mascot
+            hal={mesaj ? "sevincli" : "mutlu"}
+            boyut={320}
+            className="max-w-full h-auto"
+          />
         </div>
 
-        <h1 className="font-baslik text-[48px] font-extrabold leading-tight text-metin-ana sm:text-[72px]">
+        <h1 className="font-baslik text-[40px] font-extrabold leading-tight text-metin-ana sm:text-[56px] md:text-[72px]">
           {mesaj ? "Harika iş çıkardın!" : "Bugün çalışmaya hazırız"}
         </h1>
         {mesaj ? (
