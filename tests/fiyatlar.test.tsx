@@ -1,0 +1,53 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FiyatlarIcerik } from "@/components/parent";
+import { planOku, planYaz } from "@/lib/plan";
+
+const pushMock = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: pushMock,
+  }),
+}));
+
+describe("FiyatlarIcerik — plan akışı ve düzen", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    planYaz("ucretsiz");
+    pushMock.mockReset();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("Ücretsiz plan seçilince /veli sayfasına yönlendirir ve 3 sütunlu ızgara kullanır", () => {
+    render(<FiyatlarIcerik />);
+
+    const planlarBolumu = screen.getByRole("region", {
+      name: "Abonelik planları",
+    });
+    expect(planlarBolumu.className).toContain("lg:grid-cols-3");
+    expect(planlarBolumu.className).not.toContain("xl:grid-cols-4");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ücretsiz planını seç" }),
+    );
+    expect(planOku().tur).toBe("ucretsiz");
+    expect(pushMock).toHaveBeenCalledWith("/veli");
+  });
+
+  it("ödeme simülasyonunda Vazgeç tıklanınca plan değişmez (negatif)", () => {
+    render(<FiyatlarIcerik />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Aile planını seç" }));
+    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+
+    expect(
+      screen.queryByRole("region", { name: "Demo ödeme simülasyonu" }),
+    ).toBeNull();
+    expect(planOku().tur).toBe("ucretsiz");
+    expect(pushMock).not.toHaveBeenCalled();
+  });
+});
