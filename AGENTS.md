@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 # AdımAdım — project rules for every agent
 
-AdımAdım is an ADHD-friendly homework assistant for Turkish primary-school children (grades 2–4): a parent photographs a worksheet, Gemini splits it into small single cards, and the child solves them on paper with a calm voice companion. Product plan: `docs/PLAN.md`. Design: `docs/design/` (tokens, screens, assets).
+AdımAdım is an ADHD-friendly homework assistant for Turkish primary-school children (grades 1–4): a parent photographs a worksheet, Gemini splits it into small single cards, and the child solves them on paper with a calm voice companion. Product plan: `docs/PLAN.md`. Design: `docs/design/` (tokens, screens, assets).
 
 ## Stack
 Next.js 16 (App Router, TypeScript, `src/`), Tailwind CSS 4, `motion` for animation, `zod` for validation, `@google/genai` on Vertex AI (ADC auth, settings in `.env.local`; see `.env.example`), Vitest + Testing Library (jsdom).

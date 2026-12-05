@@ -1,6 +1,6 @@
 # AdımAdım 🐢 — DEHB dostu, cevabı vermeyen ödev arkadaşı
 
-**YTU × Meta Yapay Zekâ Hackathonu 2026** · 2–4. sınıf · Matematik ve Türkçe
+**YTU × Meta Yapay Zekâ Hackathonu 2026** · İlkokul (1–4. sınıf) · Matematik, Türkçe, Fen ve Sosyal
 
 Veli ödev sayfasının fotoğrafını çeker. Yapay zekâ sayfayı **tek seferde tek kart** olacak şekilde böler. Çocuk soruyu **kâğıt-kalemle kendisi** çözer; takıldığında cevabı değil, **3 kademeli Sokratik ipucu** alır. Akşam sonunda veliye 3 satırlık sakin bir özet düşer.
 
