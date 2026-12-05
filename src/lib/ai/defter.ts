@@ -14,6 +14,7 @@ import {
   type GeminiAyarlari,
   type ModelCagirici,
 } from "./gemini";
+import { yasakliDegerleriTopla } from "./ipucu";
 import { vertexSemasi } from "./parse";
 
 export const DEFTER_ZAMAN_ASIMI_MS = 30_000;
@@ -623,7 +624,14 @@ function sizintiHatalariniBul(yanit: DefterYaniti, soru: DefterSoru): string[] {
   const yasakliDegerler: string[] = [];
 
   if (soru.dogru_cevap !== undefined) {
-    yasakliDegerler.push(soru.dogru_cevap, ...(soru.ara_degerler ?? []));
+    yasakliDegerler.push(
+      ...yasakliDegerleriTopla({
+        govde: soru.govde,
+        dogru_cevap: soru.dogru_cevap,
+        ara_degerler: soru.ara_degerler,
+        secenekler: soru.secenekler,
+      })
+    );
   } else {
     yasakliDegerler.push(
       ...(soru.ara_degerler ?? []),

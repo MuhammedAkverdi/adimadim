@@ -58,6 +58,17 @@ function gecerliPlanTuruMu(deger: string | null): deger is PlanTuru {
   return deger !== null && GECERLI_PLAN_TURLERI.has(deger);
 }
 
+function planBandiMetni(tur: PlanTuru): string {
+  switch (tur) {
+    case "ucretsiz":
+      return "Ücretsiz plan etkin (demo)";
+    case "aile_aylik":
+      return "Aile planı etkin (demo)";
+    case "aile_yillik":
+      return "Aile Yıllık planı etkin (demo)";
+  }
+}
+
 const planBandiDinleyicileri = new Set<() => void>();
 
 function planBandiDegistiBildir(): void {
@@ -132,6 +143,7 @@ export function VeliPaneli() {
   );
   const planBandiGoster = planGuncellendiUrl && !planBandiKapatildi;
   const paywallGoster =
+    !hazirOdev &&
     (paywallAcik || (gunlukOzet.doldu && gunlukOzet.tur === "ucretsiz")) &&
     !paywallKapatildi;
 
@@ -361,6 +373,7 @@ export function VeliPaneli() {
         <nav aria-label="Veli gezintisi" className="flex flex-wrap items-center gap-3">
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex min-h-[44px] items-center rounded-[18px] px-3 py-2 font-arayuz text-[16px] font-bold text-metin-ikincil hover:text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
           >
             Ana sayfa
@@ -395,7 +408,7 @@ export function VeliPaneli() {
             className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border-2 border-yesil bg-yesil-acik px-6 py-4"
           >
             <p className="font-baslik text-[20px] font-extrabold text-yesil-koyu">
-              Aile planı etkin (demo)
+              {planBandiMetni(gunlukOzet.tur)}
             </p>
             <button
               type="button"

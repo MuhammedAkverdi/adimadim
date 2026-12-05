@@ -326,6 +326,7 @@ describe("/veli paneli", () => {
   });
 
   it("/veli?plan=guncellendi ile açıldığında Aile planı etkin (demo) bandı görünür", () => {
+    planYaz("aile_aylik");
     window.history.pushState({}, "", "/veli?plan=guncellendi");
     render(<VeliSayfasi />);
 
@@ -349,7 +350,7 @@ describe("/veli paneli", () => {
     expect(planOku()).toEqual({ tur: "aile_yillik" });
     expect(window.location.search).toBe("?plan=guncellendi");
     expect(window.location.search).not.toContain("plan_sec");
-    expect(screen.getByText("Aile planı etkin (demo)")).toBeTruthy();
+    expect(screen.getByText("Aile Yıllık planı etkin (demo)")).toBeTruthy();
     expect(screen.getByText("Bugün kalan: 50 ödev hakkı")).toBeTruthy();
 
     // Yeniden yükleme simülasyonu: plan_sec URL'den silindiği için ikinci kez uygulanmaz.

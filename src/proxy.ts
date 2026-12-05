@@ -18,9 +18,23 @@ function kilitKapanacakYolMu(pathname: string): boolean {
   );
 }
 
+function oncedenGetirmeIstegiMi(request: NextRequest): boolean {
+  const routerPrefetch = request.headers.get("next-router-prefetch");
+  if (routerPrefetch && routerPrefetch !== "0") {
+    return true;
+  }
+  if (request.headers.get("next-router-segment-prefetch")) {
+    return true;
+  }
+  const secPurpose = request.headers.get("sec-purpose")?.toLowerCase() ?? "";
+  const purpose = request.headers.get("purpose")?.toLowerCase() ?? "";
+  return secPurpose.includes("prefetch") || purpose.includes("prefetch");
+}
+
 /**
  * Demo veli kilidi:
- * - `/` ve `/cocuk/**` isteklerinde veli çerezi varsa siler (rol değişince otomatik kilit).
+ * - `/` ve `/cocuk/**` gerçek gezinme isteklerinde veli çerezi varsa siler (rol değişince otomatik kilit).
+ * - Önceden getirme (prefetch) isteklerinde çereze dokunmaz.
  * - `/veli` ve `/ozet` yollarını geçerli çerez yoksa `/giris`'e yönlendirir.
  */
 export function proxy(request: NextRequest) {
@@ -28,7 +42,7 @@ export function proxy(request: NextRequest) {
 
   if (kilitKapanacakYolMu(pathname)) {
     const yanit = NextResponse.next();
-    if (request.cookies.has(VELI_CEREZ_ADI)) {
+    if (!oncedenGetirmeIstegiMi(request) && request.cookies.has(VELI_CEREZ_ADI)) {
       yanit.cookies.set({
         name: VELI_CEREZ_ADI,
         value: "",
