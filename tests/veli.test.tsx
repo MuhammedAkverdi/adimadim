@@ -716,6 +716,38 @@ describe("/veli paneli", () => {
     unmount();
     expect(durdurSpy).toHaveBeenCalled();
   });
+
+  it("Çıkış düğmesi DELETE /api/veli-giris sonrası window.location.replace('/') çağırır", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const replaceMock = vi.fn<(url: string | URL) => void>();
+    vi.stubGlobal("location", {
+      href: window.location.href,
+      origin: window.location.origin,
+      pathname: "/veli",
+      search: "",
+      hash: "",
+      assign: vi.fn(),
+      replace: replaceMock,
+      reload: vi.fn(),
+    });
+
+    render(<VeliSayfasi />);
+    fireEvent.click(screen.getByRole("button", { name: "Çıkış" }));
+
+    await waitFor(() => {
+      expect(replaceMock).toHaveBeenCalledTimes(1);
+    });
+    expect(fetchMock).toHaveBeenCalledWith("/api/veli-giris", {
+      method: "DELETE",
+    });
+    expect(replaceMock).toHaveBeenCalledWith("/");
+    expect(pushMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("/veli fotoğraf seçimi", () => {

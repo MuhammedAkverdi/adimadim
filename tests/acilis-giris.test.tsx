@@ -11,18 +11,32 @@ import { VeliGirisFormu } from "@/components/giris/VeliGirisFormu";
 import { VeliPaneli } from "@/components/parent/VeliPaneli";
 
 const pushMock = vi.fn();
-const replaceMock = vi.fn();
+const routerReplaceMock = vi.fn();
+const locationReplaceMock = vi.fn<(url: string | URL) => void>();
 let sonraParametresi: string | null = null;
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: pushMock,
-    replace: replaceMock,
+    replace: routerReplaceMock,
   }),
   useSearchParams: () => ({
     get: (anahtar: string) => (anahtar === "sonra" ? sonraParametresi : null),
   }),
 }));
+
+function locationStubla() {
+  vi.stubGlobal("location", {
+    href: window.location.href,
+    origin: window.location.origin,
+    pathname: window.location.pathname,
+    search: "",
+    hash: "",
+    assign: vi.fn(),
+    replace: locationReplaceMock,
+    reload: vi.fn(),
+  });
+}
 
 const EMOJI_DESENI = /\p{Extended_Pictographic}/u;
 
@@ -57,13 +71,16 @@ describe("VeliGirisFormu (/giris)", () => {
   const eskiFetch = globalThis.fetch;
 
   beforeEach(() => {
-    replaceMock.mockReset();
+    routerReplaceMock.mockReset();
+    locationReplaceMock.mockReset();
     sonraParametresi = null;
+    locationStubla();
   });
 
   afterEach(() => {
     cleanup();
     globalThis.fetch = eskiFetch;
+    vi.unstubAllGlobals();
   });
 
   it("hatalı girişte sakin uyarı gösterir, yönlendirme yapmaz ve alanları temizlemez (negatif)", async () => {
@@ -86,9 +103,31 @@ describe("VeliGirisFormu (/giris)", () => {
       );
     });
 
-    expect(replaceMock).not.toHaveBeenCalled();
+    expect(locationReplaceMock).not.toHaveBeenCalled();
+    expect(routerReplaceMock).not.toHaveBeenCalled();
     expect(kullaniciGirdi.value).toBe("admin");
     expect(sifreGirdi.value).toBe("yanlis");
+  });
+
+  it("başarılı girişte sonra parametresi yoksa window.location.replace('/veli') çağırır", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ durum: "tamam" }), { status: 200 }),
+    ) as unknown as typeof fetch;
+
+    render(<VeliGirisFormu />);
+
+    fireEvent.change(screen.getByLabelText("Kullanıcı adı"), {
+      target: { value: "admin" },
+    });
+    fireEvent.change(screen.getByLabelText("Şifre"), {
+      target: { value: "admin" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Giriş yap" }));
+
+    await waitFor(() => {
+      expect(locationReplaceMock).toHaveBeenCalledWith("/veli");
+    });
+    expect(routerReplaceMock).not.toHaveBeenCalled();
   });
 
   it("dış adres içeren sonra parametresini engeller ve /veli sayfasına gider (negatif)", async () => {
@@ -108,7 +147,7 @@ describe("VeliGirisFormu (/giris)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Giriş yap" }));
 
     await waitFor(() => {
-      expect(replaceMock).toHaveBeenCalledWith("/veli");
+      expect(locationReplaceMock).toHaveBeenCalledWith("/veli");
     });
   });
 
@@ -129,7 +168,7 @@ describe("VeliGirisFormu (/giris)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Giriş yap" }));
 
     await waitFor(() => {
-      expect(replaceMock).toHaveBeenCalledWith("/ozet");
+      expect(locationReplaceMock).toHaveBeenCalledWith("/ozet");
     });
   });
 });
@@ -139,14 +178,17 @@ describe("VeliPaneli — çıkış düğmesi", () => {
 
   beforeEach(() => {
     pushMock.mockReset();
+    locationReplaceMock.mockReset();
+    locationStubla();
   });
 
   afterEach(() => {
     cleanup();
     globalThis.fetch = eskiFetch;
+    vi.unstubAllGlobals();
   });
 
-  it("Çıkış düğmesi DELETE /api/veli-giris çağırır ve / sayfasına döner", async () => {
+  it("Çıkış düğmesi DELETE /api/veli-giris çağırır ve tam sayfa / sayfasına döner", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ durum: "tamam" }), { status: 200 }),
     );
@@ -163,7 +205,8 @@ describe("VeliPaneli — çıkış düğmesi", () => {
       expect(fetchMock).toHaveBeenCalledWith("/api/veli-giris", {
         method: "DELETE",
       });
-      expect(pushMock).toHaveBeenCalledWith("/");
+      expect(locationReplaceMock).toHaveBeenCalledWith("/");
     });
+    expect(pushMock).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { type FormEvent, useId, useState } from "react";
 import { Button, Mascot } from "@/components/ui";
 
@@ -23,7 +23,6 @@ export function guvenliSonraYolu(sonra: string | null | undefined): string {
 }
 
 export function VeliGirisFormu() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const kullaniciId = useId();
   const sifreId = useId();
@@ -53,7 +52,7 @@ export function VeliGirisFormu() {
       }
 
       const hedef = guvenliSonraYolu(searchParams.get("sonra"));
-      router.replace(hedef);
+      window.location.replace(hedef);
     } catch {
       setHataMesaji("Bağlantı kurulamadı. Lütfen tekrar dene.");
     } finally {
