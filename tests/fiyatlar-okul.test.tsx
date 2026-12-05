@@ -41,7 +41,8 @@ describe("FiyatlarIcerik — abonelik planları", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Demo: ödemeyi simüle et" }),
     );
-    expect(assignMock).toHaveBeenCalledWith("/veli?plan=guncellendi");
+    expect(window.localStorage.getItem(PLAN_STORAGE_KEY)).toBeNull();
+    expect(assignMock).toHaveBeenCalledWith("/veli?plan_sec=aile_aylik");
   });
 
   it("okul kartı ve alt satırı göstermez (negatif)", () => {

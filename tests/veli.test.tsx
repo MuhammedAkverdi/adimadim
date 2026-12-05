@@ -326,9 +326,49 @@ describe("/veli paneli", () => {
     expect(screen.getByText("Aile planı etkin (demo)")).toBeTruthy();
   });
 
-  it("negatif: plan parametresi yokken Aile planı etkin (demo) bandı görünmez", () => {
+  it("negatif: plan parametresi yokken Aile planı etkin (demo) bandı görünmez ve mevcut plan değişmez", () => {
+    planYaz("aile_aylik");
+    window.history.pushState({}, "", "/veli");
     render(<VeliSayfasi />);
 
+    expect(planOku()).toEqual({ tur: "aile_aylik" });
+    expect(window.location.search).toBe("");
+    expect(screen.queryByText("Aile planı etkin (demo)")).toBeNull();
+  });
+
+  it("/veli?plan_sec=aile_yillik planı uygular, URL'den plan_sec silinir, bant görünür ve yeniden yüklemede tekrar uygulanmaz", () => {
+    window.history.pushState({}, "", "/veli?plan_sec=aile_yillik");
+    const { unmount } = render(<VeliSayfasi />);
+
+    expect(planOku()).toEqual({ tur: "aile_yillik" });
+    expect(window.location.search).toBe("?plan=guncellendi");
+    expect(window.location.search).not.toContain("plan_sec");
+    expect(screen.getByText("Aile planı etkin (demo)")).toBeTruthy();
+    expect(screen.getByText("Bugün kalan: 50 ödev hakkı")).toBeTruthy();
+
+    // Yeniden yükleme simülasyonu: plan_sec URL'den silindiği için ikinci kez uygulanmaz.
+    unmount();
+    planYaz("ucretsiz");
+    render(<VeliSayfasi />);
+    expect(planOku()).toEqual({ tur: "ucretsiz" });
+  });
+
+  it("negatif: /veli?plan_sec=hack geçersiz değerinde plan değişmez, plan_sec URL'den silinir ve bant görünmez", () => {
+    window.history.pushState({}, "", "/veli?plan_sec=hack");
+    render(<VeliSayfasi />);
+
+    expect(planOku()).toEqual({ tur: "ucretsiz" });
+    expect(window.location.search).toBe("");
+    expect(screen.queryByText("Aile planı etkin (demo)")).toBeNull();
+  });
+
+  it("negatif: /veli?plan_sec= boş değerinde mevcut plan değişmez ve plan_sec URL'den silinir", () => {
+    planYaz("aile_aylik");
+    window.history.pushState({}, "", "/veli?plan_sec=");
+    render(<VeliSayfasi />);
+
+    expect(planOku()).toEqual({ tur: "aile_aylik" });
+    expect(window.location.search).toBe("");
     expect(screen.queryByText("Aile planı etkin (demo)")).toBeNull();
   });
 
@@ -1009,7 +1049,7 @@ describe("/fiyatlar sayfası", () => {
     expect(container.querySelectorAll("input").length).toBe(0);
   });
 
-  it("Aile planı ödeme simülasyonu planı kaydeder ve /veli?plan=guncellendi rotasına gider", () => {
+  it("Aile planı ödeme simülasyonu planı yazmaz (negatif) ve /veli?plan_sec=aile_aylik rotasına gider", () => {
     const assignMock = vi.fn();
     const orijinalLocation = window.location;
     Object.defineProperty(window, "location", {
@@ -1026,9 +1066,9 @@ describe("/fiyatlar sayfası", () => {
         screen.getByRole("button", { name: "Demo: ödemeyi simüle et" }),
       );
 
-      expect(planOku()).toEqual({ tur: "aile_aylik" });
+      expect(planOku()).toEqual({ tur: "ucretsiz" });
       expect(screen.getByText("Demo: ödeme simüle edildi")).toBeTruthy();
-      expect(assignMock).toHaveBeenCalledWith("/veli?plan=guncellendi");
+      expect(assignMock).toHaveBeenCalledWith("/veli?plan_sec=aile_aylik");
     } finally {
       Object.defineProperty(window, "location", {
         value: orijinalLocation,
