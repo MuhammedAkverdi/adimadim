@@ -13,7 +13,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { ProfilDugmesi } from "@/components/ayarlar";
-import { Button, Card, Chip, TopBar } from "@/components/ui";
+import { Button, Card, TopBar } from "@/components/ui";
 import { cocukRotasi, dersEtiketi } from "@/lib/ders";
 import { planOku, planYaz, type PlanTuru } from "@/lib/plan";
 import { parseYanitiSemasi } from "@/lib/schema";
@@ -412,7 +412,6 @@ export function VeliPaneli() {
                 >
                   Ödevin fotoğrafı
                 </h2>
-                <Chip renk="mavi">1–4. sınıf</Chip>
               </div>
 
               {/* Yükleme alanı */}

@@ -71,8 +71,11 @@ describe("T72: Veli üst çubuğu sadeleştirme", () => {
       within(banner).getByRole("button", { name: "Profil ve ayarlar" }),
     ).toBeTruthy();
 
-    // Karttaki sınıf rozeti 1–4. sınıf olarak güncellendi
-    expect(screen.getByText("1–4. sınıf")).toBeTruthy();
+    // T73: "Ödevin fotoğrafı" başlığı korunur; karttaki sınıf rozeti kaldırıldı
+    expect(
+      screen.getByRole("heading", { name: "Ödevin fotoğrafı" }),
+    ).toBeTruthy();
+    expect(screen.queryByText("1–4. sınıf")).toBeNull();
     expect(screen.queryByText("2–4. sınıf")).toBeNull();
   });
 });
