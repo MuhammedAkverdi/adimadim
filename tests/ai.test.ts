@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { parseYanitiSemasi } from "@/lib/schema";
+import { odevJsonSemasi, parseYanitiSemasi } from "@/lib/schema";
 import {
   SISTEM_TALIMATI,
   kullaniciIstemiOlustur,
@@ -9,7 +9,11 @@ import {
   geminiIstemciOlustur,
   type ModelCagirici,
 } from "@/lib/ai/gemini";
-import { parseOdev, parseYanitiHttpDurumu } from "@/lib/ai/parse";
+import {
+  parseOdev,
+  parseYanitiHttpDurumu,
+  vertexSemasi,
+} from "@/lib/ai/parse";
 
 const mockGenerateContent = vi.fn();
 const mockGoogleGenAIConstructor = vi.fn();
@@ -241,6 +245,7 @@ describe("parseOdev — saf iş mantığı", () => {
   });
 
   it("model ağ veya zaman aşımı hatası fırlattığında ag döner", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const modelCagir = vi.fn<ModelCagirici>(async () => {
       throw new Error("fetch failed: ECONNRESET");
     });
@@ -256,6 +261,133 @@ describe("parseOdev — saf iş mantığı", () => {
       expect(yanit.kod).toBe("ag");
     }
     expect(parseYanitiHttpDurumu(yanit)).toBe(502);
+    errorSpy.mockRestore();
+  });
+
+  it("gönderilen şemada hiçbir derinlikte maxItems veya $schema bulunmaz", async () => {
+    function anahtarVarMi(deger: unknown, aranan: string): boolean {
+      if (Array.isArray(deger)) {
+        return deger.some((el) => anahtarVarMi(el, aranan));
+      }
+      if (deger && typeof deger === "object") {
+        const kayit = deger as Record<string, unknown>;
+        if (aranan in kayit) return true;
+        return Object.values(kayit).some((alt) => anahtarVarMi(alt, aranan));
+      }
+      return false;
+    }
+
+    const hamSema = odevJsonSemasi();
+    expect(anahtarVarMi(hamSema, "maxItems")).toBe(true);
+
+    const temizSema = vertexSemasi(hamSema);
+    expect(anahtarVarMi(temizSema, "maxItems")).toBe(false);
+    expect(anahtarVarMi(temizSema, "$schema")).toBe(false);
+    expect(anahtarVarMi(hamSema, "maxItems")).toBe(true);
+    expect(anahtarVarMi(temizSema, "minItems")).toBe(true);
+
+    const modelCagir = vi.fn<ModelCagirici>(async () =>
+      JSON.stringify(gecerliOdevNesnesi())
+    );
+    await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", ders: "matematik" },
+      { modelCagir }
+    );
+
+    const gonderilenSema = modelCagir.mock.calls[0]?.[0]?.cevapSemasi;
+    expect(gonderilenSema).toBeDefined();
+    expect(anahtarVarMi(gonderilenSema, "maxItems")).toBe(false);
+    expect(anahtarVarMi(gonderilenSema, "$schema")).toBe(false);
+  });
+
+  it("400 INVALID_ARGUMENT hatasında tekrar denemeden gecersiz_cikti döner ve güvenli log yazar", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const uzunMesaj = `INVALID_ARGUMENT: ${ORNEK_GORSEL_BASE64} ${"x".repeat(260)}`;
+    const hata400 = Object.assign(new Error(uzunMesaj), {
+      name: "ApiError",
+      status: 400,
+    });
+    const modelCagir = vi.fn<ModelCagirici>(async () => {
+      throw hata400;
+    });
+
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(1);
+    expect(yanit.durum).toBe("hata");
+    if (yanit.durum === "hata") {
+      expect(yanit.kod).toBe("gecersiz_cikti");
+      expect(yanit.mesaj).toBe(
+        "Şu an ödevi hazırlayamadık, biraz sonra tekrar dener misin?"
+      );
+    }
+    expect(parseYanitiHttpDurumu(yanit)).toBe(422);
+
+    const logSatiri = errorSpy.mock.calls.flat().join(" ");
+    expect(logSatiri).toContain("kod=gecersiz_cikti");
+    expect(logSatiri).toContain("ad=ApiError");
+    expect(logSatiri).toContain("http=400");
+    expect(logSatiri).not.toContain(ORNEK_GORSEL_BASE64);
+    const mesajParcasi = logSatiri.split("mesaj=")[1] ?? "";
+    expect(mesajParcasi.length).toBeLessThanOrEqual(200);
+    errorSpy.mockRestore();
+  });
+
+  it("403 veya 404 hatasında ag yerine gecersiz_cikti döner", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const hata404 = Object.assign(new Error("NOT_FOUND"), {
+      name: "ApiError",
+      status: 404,
+    });
+    const modelCagir = vi.fn<ModelCagirici>(async () => {
+      throw hata404;
+    });
+
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(1);
+    expect(yanit.durum).toBe("hata");
+    if (yanit.durum === "hata") {
+      expect(yanit.kod).toBe("gecersiz_cikti");
+      expect(yanit.mesaj).toBe(
+        "Şu an ödevi hazırlayamadık, biraz sonra tekrar dener misin?"
+      );
+    }
+    errorSpy.mockRestore();
+  });
+
+  it("5xx sunucu hatasında ag döner", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const hata503 = Object.assign(new Error("Service Unavailable"), {
+      name: "ApiError",
+      status: 503,
+    });
+    const modelCagir = vi.fn<ModelCagirici>(async () => {
+      throw hata503;
+    });
+
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(1);
+    expect(yanit.durum).toBe("hata");
+    if (yanit.durum === "hata") {
+      expect(yanit.kod).toBe("ag");
+    }
+    expect(parseYanitiHttpDurumu(yanit)).toBe(502);
+
+    const logSatiri = errorSpy.mock.calls.flat().join(" ");
+    expect(logSatiri).toContain("kod=ag");
+    expect(logSatiri).toContain("http=503");
+    errorSpy.mockRestore();
   });
 });
 

@@ -6,6 +6,8 @@ import {
 import type { ParseHataKodu, ParseYaniti } from "@/lib/types";
 import {
   VARSAYILAN_ZAMAN_ASIMI_MS,
+  hataDurumKodunuAl,
+  hataMetniniAl,
   type ModelCagirici,
 } from "./gemini";
 import {
@@ -47,6 +49,35 @@ export interface ParseOdevBagimliliklari {
 
 const MAKS_DENEME = 2;
 const MAKS_HATA_SATIRI = 10;
+const MAKS_LOG_MESAJ_UZUNLUGU = 200;
+const MODEL_ISTEK_HATASI_MESAJI =
+  "Şu an ödevi hazırlayamadık, biraz sonra tekrar dener misin?";
+const VERTEX_YASAKLI_SEMA_ANAHTARLARI = new Set(["maxItems", "$schema"]);
+
+function vertexSemasiTemizle(deger: unknown): unknown {
+  if (Array.isArray(deger)) {
+    return deger.map((eleman) => vertexSemasiTemizle(eleman));
+  }
+  if (deger && typeof deger === "object") {
+    const temiz: Record<string, unknown> = {};
+    for (const [anahtar, altDeger] of Object.entries(
+      deger as Record<string, unknown>
+    )) {
+      if (VERTEX_YASAKLI_SEMA_ANAHTARLARI.has(anahtar)) {
+        continue;
+      }
+      temiz[anahtar] = vertexSemasiTemizle(altDeger);
+    }
+    return temiz;
+  }
+  return deger;
+}
+
+export function vertexSemasi(
+  sema: Record<string, unknown>
+): Record<string, unknown> {
+  return vertexSemasiTemizle(sema) as Record<string, unknown>;
+}
 
 function hataYaniti(kod: ParseHataKodu, ozelMesaj?: string): ParseYaniti {
   return parseYanitiSemasi.parse({
@@ -57,28 +88,103 @@ function hataYaniti(kod: ParseHataKodu, ozelMesaj?: string): ParseYaniti {
 }
 
 function kotaHatasiMi(hata: unknown): boolean {
+  const httpDurum = hataDurumKodunuAl(hata);
+  if (httpDurum === 429) return true;
   if (hata && typeof hata === "object") {
     const kayit = hata as Record<string, unknown>;
     for (const anahtar of ["status", "statusCode", "httpStatus", "code"]) {
-      const deger = kayit[anahtar];
-      if (deger === 429 || deger === "429" || deger === "RESOURCE_EXHAUSTED") {
+      if (kayit[anahtar] === "RESOURCE_EXHAUSTED") {
         return true;
       }
     }
   }
-  const mesaj =
-    hata instanceof Error
-      ? hata.message
-      : typeof hata === "string"
-        ? hata
-        : "";
+  const mesaj = hataMetniniAl(hata);
   return /\b429\b|RESOURCE_EXHAUSTED|quota|rate\s*limit/i.test(mesaj);
 }
 
-function modelHatasiniEsle(hata: unknown): ParseYaniti {
+function modelIstekHatasiMi(hata: unknown): boolean {
+  const httpDurum = hataDurumKodunuAl(hata);
+  if (httpDurum !== undefined && httpDurum >= 500) {
+    return false;
+  }
+  if (httpDurum === 400 || httpDurum === 403 || httpDurum === 404) {
+    return true;
+  }
+  if (hata && typeof hata === "object") {
+    const kayit = hata as Record<string, unknown>;
+    for (const anahtar of ["status", "statusCode", "httpStatus", "code"]) {
+      const deger = kayit[anahtar];
+      if (
+        deger === "INVALID_ARGUMENT" ||
+        deger === "PERMISSION_DENIED" ||
+        deger === "NOT_FOUND"
+      ) {
+        return true;
+      }
+    }
+  }
+  const mesaj = hataMetniniAl(hata);
+  return /\b(400|403|404)\b|INVALID_ARGUMENT|PERMISSION_DENIED|NOT_FOUND/i.test(
+    mesaj
+  );
+}
+
+function hataAdiniAl(hata: unknown): string {
+  if (hata instanceof Error && hata.name) {
+    return hata.name;
+  }
+  if (
+    hata &&
+    typeof hata === "object" &&
+    "name" in hata &&
+    typeof (hata as { name?: unknown }).name === "string" &&
+    (hata as { name: string }).name.length > 0
+  ) {
+    return (hata as { name: string }).name;
+  }
+  return "BilinmeyenHata";
+}
+
+function logMesajiniTemizle(metin: string, gorsel?: Uint8Array): string {
+  let temiz = metin.replace(
+    /data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=\s]+/gi,
+    "[gorsel-kaldirildi]"
+  );
+
+  if (gorsel && gorsel.byteLength > 0) {
+    const gorselBase64 = Buffer.from(gorsel).toString("base64");
+    if (gorselBase64.length > 0 && temiz.includes(gorselBase64)) {
+      temiz = temiz.split(gorselBase64).join("[gorsel-kaldirildi]");
+    }
+  }
+
+  temiz = temiz.replace(/[A-Za-z0-9+/]{64,}={0,2}/g, "[base64-kaldirildi]");
+  return temiz.replace(/\s+/g, " ").trim().slice(0, MAKS_LOG_MESAJ_UZUNLUGU);
+}
+
+function modelHatasiniLogla(
+  kod: ParseHataKodu,
+  hata: unknown,
+  gorsel?: Uint8Array
+): void {
+  const ad = hataAdiniAl(hata);
+  const httpDurum = hataDurumKodunuAl(hata);
+  const mesaj = logMesajiniTemizle(hataMetniniAl(hata), gorsel);
+  console.error(
+    `[ai/parse] kod=${kod} ad=${ad} http=${httpDurum ?? "-"} mesaj=${mesaj}`
+  );
+}
+
+function modelHatasiniEsle(hata: unknown, gorsel?: Uint8Array): ParseYaniti {
   if (kotaHatasiMi(hata)) {
+    modelHatasiniLogla("kota", hata, gorsel);
     return hataYaniti("kota");
   }
+  if (modelIstekHatasiMi(hata)) {
+    modelHatasiniLogla("gecersiz_cikti", hata, gorsel);
+    return hataYaniti("gecersiz_cikti", MODEL_ISTEK_HATASI_MESAJI);
+  }
+  modelHatasiniLogla("ag", hata, gorsel);
   return hataYaniti("ag");
 }
 
@@ -121,7 +227,7 @@ export async function parseOdev(
   bagimliliklar: ParseOdevBagimliliklari
 ): Promise<ParseYaniti> {
   const ders: DersTercihi = girdi.ders ?? "otomatik";
-  const cevapSemasi = odevJsonSemasi();
+  const cevapSemasi = vertexSemasi(odevJsonSemasi());
   const zamanAsimiMs =
     bagimliliklar.zamanAsimiMs ?? VARSAYILAN_ZAMAN_ASIMI_MS;
 
@@ -141,7 +247,7 @@ export async function parseOdev(
         zamanAsimiMs,
       });
     } catch (hata) {
-      return modelHatasiniEsle(hata);
+      return modelHatasiniEsle(hata, girdi.gorsel);
     }
 
     let ayristirilmis: unknown;

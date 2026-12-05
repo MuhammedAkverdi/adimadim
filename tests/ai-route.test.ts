@@ -188,4 +188,33 @@ describe("POST /api/parse", () => {
     const errorCalls = vi.mocked(console.error).mock.calls.flat().join(" ");
     expect(errorCalls).not.toContain(gorselBase64);
   });
+
+  it("model 400 INVALID_ARGUMENT fırlattığında 422 gecersiz_cikti döner ve logda base64 bulunmaz", async () => {
+    const gorselBayt = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0xcc, 0xdd]);
+    const gorselBase64 = Buffer.from(gorselBayt).toString("base64");
+    const dosya = new File([gorselBayt], "sayfa.webp", { type: "image/webp" });
+
+    mockGenerateContent.mockRejectedValueOnce(
+      Object.assign(
+        new Error(`INVALID_ARGUMENT: data:image/webp;base64,${gorselBase64}`),
+        { name: "ApiError", status: 400 }
+      )
+    );
+
+    const res = await POST(formIstegiOlustur({ foto: dosya }));
+    const text = await res.text();
+    const body = JSON.parse(text);
+
+    expect(res.status).toBe(422);
+    expect(parseYanitiSemasi.safeParse(body).success).toBe(true);
+    expect(body.durum).toBe("hata");
+    expect(body.kod).toBe("gecersiz_cikti");
+    expect(mockGenerateContent).toHaveBeenCalledTimes(1);
+    expect(text).not.toContain(gorselBase64);
+
+    const errorCalls = vi.mocked(console.error).mock.calls.flat().join(" ");
+    expect(errorCalls).toContain("kod=gecersiz_cikti");
+    expect(errorCalls).toContain("http=400");
+    expect(errorCalls).not.toContain(gorselBase64);
+  });
 });

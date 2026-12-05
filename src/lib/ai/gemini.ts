@@ -24,7 +24,7 @@ export interface GeminiAyarlari {
   zamanAsimiMs?: number;
 }
 
-function hataDurumKodunuAl(hata: unknown): number | undefined {
+export function hataDurumKodunuAl(hata: unknown): number | undefined {
   if (!hata || typeof hata !== "object") return undefined;
   const kayit = hata as Record<string, unknown>;
   for (const anahtar of ["status", "statusCode", "httpStatus", "code"]) {
@@ -36,10 +36,13 @@ function hataDurumKodunuAl(hata: unknown): number | undefined {
       return Number(deger);
     }
   }
+  if (kayit.error && typeof kayit.error === "object") {
+    return hataDurumKodunuAl(kayit.error);
+  }
   return undefined;
 }
 
-function hataMetniniAl(hata: unknown): string {
+export function hataMetniniAl(hata: unknown): string {
   if (hata instanceof Error) return hata.message;
   if (typeof hata === "string") return hata;
   if (hata && typeof hata === "object" && "message" in hata) {
