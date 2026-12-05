@@ -15,7 +15,13 @@ import { cevapKontrol } from "@/lib/check";
 import { olayEkleSimdi } from "@/lib/session/oturum";
 import type { IpucuSeviyesi, OkumaMetni, Soru } from "@/lib/types";
 import { OkumaPaneli } from "./OkumaPaneli";
-import { sesiDurdur, seslendir, useSesliOkumaVar } from "./sesliOku";
+import {
+  onYukleMetin,
+  sesiDurdur,
+  seslendir,
+  useOkunanMetin,
+  useSesliOkumaVar,
+} from "./sesliOku";
 
 const EN_FAZLA_YANLIS = 3;
 
@@ -40,6 +46,7 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
   const [metinAcik, setMetinAcik] = useState(false);
   const [yardimAcik, setYardimAcik] = useState(false);
   const sesli = useSesliOkumaVar();
+  const okunan = useOkunanMetin();
   const yardimPanelId = useId();
 
   useEffect(() => {
@@ -54,7 +61,20 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
   const cokluMikroAdim = soru.mikro_adimlar.length > 1;
   const sonrakiMikroAdimVar = mikroAdimIndeks < soru.mikro_adimlar.length - 1;
   const ipuclari = aktifMikroAdim.sokratik_ipuclari;
+  const aktifIpucu = seviye > 0 ? ipuclari[seviye - 1] : null;
   const vurgulu = seviye === 3 ? soru.kanit_cumle_no : undefined;
+
+  useEffect(() => {
+    if (soru.govde) {
+      void onYukleMetin(soru.govde);
+    }
+  }, [soru.govde]);
+
+  useEffect(() => {
+    if (aktifIpucu) {
+      void onYukleMetin(aktifIpucu);
+    }
+  }, [aktifIpucu]);
 
   function kontrolEt(girdi: string) {
     if (bitti) return;
@@ -211,6 +231,7 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
           {sesli ? (
             <button
               type="button"
+              aria-pressed={okunan === soru.govde.trim()}
               onClick={() => seslendir(soru.govde)}
               className={KUCUK_IKINCIL_BTN}
             >
@@ -223,7 +244,9 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
                 aria-hidden="true"
                 className="h-5 w-5 shrink-0 object-contain"
               />
-              <span>Sesli Oku</span>
+              <span>
+                {okunan === soru.govde.trim() ? "Dinleniyor…" : "Sesli Oku"}
+              </span>
             </button>
           ) : null}
         </div>
@@ -290,6 +313,7 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
                         <div className="mt-4">
                           <button
                             type="button"
+                            aria-pressed={okunan === ipuclari[seviye - 1].trim()}
                             onClick={() => seslendir(ipuclari[seviye - 1])}
                             className={KUCUK_IKINCIL_BTN}
                           >
@@ -302,7 +326,11 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
                               aria-hidden="true"
                               className="h-5 w-5 shrink-0 object-contain"
                             />
-                            <span>İpucunu sesli oku</span>
+                            <span>
+                              {okunan === ipuclari[seviye - 1].trim()
+                                ? "Dinleniyor…"
+                                : "İpucunu sesli oku"}
+                            </span>
                           </button>
                         </div>
                       ) : null}

@@ -8,6 +8,8 @@ import {
 } from "@/app/cocuk/matematik/MatematikIstemci";
 import { cevabiIceriyorMu } from "@/lib/metin";
 import { odevDogrula, oturumSemasi } from "@/lib/schema";
+import { sesTercihiYaz } from "@/lib/ses/ayar";
+import * as sesIstemci from "@/lib/ses/istemci";
 import type { Odev, OturumOlayi } from "@/lib/types";
 import demoMatematikJson from "../fixtures/matematik-bolme.json";
 import demoTurkceJson from "../fixtures/turkce-okuma.json";
@@ -41,6 +43,7 @@ vi.mock("motion/react", async () => {
 
 beforeEach(() => {
   window.localStorage.clear();
+  sesIstemci.sesIstemcisiniSifirla();
   delete document.documentElement.dataset.mod;
   searchParamsGetMock.mockReset();
   searchParamsGetMock.mockReturnValue(null);
@@ -49,7 +52,9 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  sesIstemci.sesIstemcisiniSifirla();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("MatematikAkisi bileşeni", () => {
@@ -149,20 +154,42 @@ describe("MatematikAkisi bileşeni", () => {
     expect(screen.getByTestId("star-burst")).toBeTruthy();
   });
 
-  it("speechSynthesis yokken sayfa çökmez ve Sesli Oku butonu gizlenir", () => {
-    const onceki = Object.getOwnPropertyDescriptor(window, "speechSynthesis");
-    // jsdom'da speechSynthesis alanını kaldır
-    Reflect.deleteProperty(window, "speechSynthesis");
+  it("ses desteği yokken (Audio ve speechSynthesis yok) sayfa çökmez ve Sesli Oku gizlenir", () => {
+    vi.stubGlobal("Audio", undefined);
+    vi.stubGlobal("speechSynthesis", undefined);
 
-    try {
-      render(<MatematikAkisi odev={DEMO_ODEV} />);
-      expect(screen.getByText(DEMO_ODEV.sorular[0].govde)).toBeTruthy();
-      expect(screen.queryByRole("button", { name: "Sesli Oku" })).toBeNull();
-    } finally {
-      if (onceki) {
-        Object.defineProperty(window, "speechSynthesis", onceki);
-      }
-    }
+    render(<MatematikAkisi odev={DEMO_ODEV} />);
+    expect(screen.getByText(DEMO_ODEV.sorular[0].govde)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Sesli Oku" })).toBeNull();
+  });
+
+  it("Sesli Oku seçili sesle sesliOku'yu çağırır, speechSynthesis.speak doğrudan çağrılmaz ve unmount'ta durdur çağrılır", () => {
+    const speakMock = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak: speakMock, cancel: vi.fn() });
+    const onYukleSpy = vi
+      .spyOn(sesIstemci, "onYukle")
+      .mockResolvedValue(undefined);
+    const sesliOkuSpy = vi
+      .spyOn(sesIstemci, "sesliOku")
+      .mockResolvedValue(undefined);
+    const durdurSpy = vi.spyOn(sesIstemci, "durdur");
+
+    sesTercihiYaz("erkek");
+    const { unmount } = render(<MatematikAkisi odev={DEMO_ODEV} />);
+
+    expect(onYukleSpy).toHaveBeenCalledWith(DEMO_ODEV.sorular[0].govde, {
+      ses: "Puck",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Sesli Oku" }));
+
+    expect(sesliOkuSpy).toHaveBeenCalledWith(DEMO_ODEV.sorular[0].govde, {
+      ses: "Puck",
+    });
+    expect(speakMock).not.toHaveBeenCalled();
+
+    unmount();
+    expect(durdurSpy).toHaveBeenCalled();
   });
 
   it("kendin_isaretle sorusunda Yaptım butonunu gösterir ve olayı bildirir", () => {

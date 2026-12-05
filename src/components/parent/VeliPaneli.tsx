@@ -22,6 +22,14 @@ import {
   VARSAYILAN_PLAN_OZETI,
 } from "@/lib/plan";
 import { parseYanitiSemasi } from "@/lib/schema";
+import { SES_ORNEK_METIN, type SesTercihi } from "@/lib/ses/ayar";
+import { durdur } from "@/lib/ses/istemci";
+import {
+  sesliOkuVeyaDurdur,
+  useOkunanMetin,
+  useSesHazir,
+  useSesTercihi,
+} from "@/lib/ses/useSes";
 import type { Odev, ParseHataKodu } from "@/lib/types";
 import { BeklemeKarti } from "./BeklemeKarti";
 import { DekorLekeler } from "./DekorLekeler";
@@ -91,6 +99,11 @@ const DERS_SECENEKLERI: readonly { deger: DersSecimi; etiket: string }[] = [
   { deger: "turkce", etiket: "Türkçe" },
 ];
 
+const SES_SECENEKLERI: readonly { deger: SesTercihi; etiket: string }[] = [
+  { deger: "kadin", etiket: "Kadın sesi" },
+  { deger: "erkek", etiket: "Erkek sesi" },
+];
+
 function cocukRotasi(ders: Odev["ders"]): "/cocuk/matematik" | "/cocuk/turkce" {
   return ders === "matematik" ? "/cocuk/matematik" : "/cocuk/turkce";
 }
@@ -127,6 +140,10 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
   const [atlananSoruSayisi, setAtlananSoruSayisi] = useState<number>(0);
   const [paywallAcik, setPaywallAcik] = useState(false);
   const [planBandiKapatildi, setPlanBandiKapatildi] = useState(false);
+  const [sesTercihi, sesTercihiDegistir] = useSesTercihi();
+  const sesHazir = useSesHazir();
+  const okunan = useOkunanMetin();
+  const ornekDinleniyor = okunan === SES_ORNEK_METIN;
   const planOzeti = useSyncExternalStore(
     planAboneOl,
     planOzetiAnlik,
@@ -193,8 +210,14 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
     dosyaAl(e.dataTransfer.files?.[0] ?? null);
   }
 
-  // Sayfadan ayrılınca bekleyen istek de iptal edilir.
-  useEffect(() => () => istekRef.current?.abort(), []);
+  // Sayfadan ayrılınca bekleyen istek ve aktif sesli okuma durdurulur.
+  useEffect(
+    () => () => {
+      istekRef.current?.abort();
+      durdur();
+    },
+    [],
+  );
 
   function handleVazgec() {
     istekRef.current?.abort();
@@ -575,25 +598,91 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
 
             <hr className="border-t-2 border-cizgi" />
 
-            <section aria-labelledby="mod-baslik" className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-4">
+            <section aria-labelledby="mod-baslik" className="space-y-5">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2
+                      id="mod-baslik"
+                      className="font-baslik text-[28px] font-extrabold text-metin-ana"
+                    >
+                      2. Çalışma modu
+                    </h2>
+                    <p className="text-[16px] text-metin-ikincil">
+                      Daha sakin renkler ve hareketsiz ekran
+                    </p>
+                  </div>
+                  <OdakToggle />
+                </div>
+                <p className="text-[15px] leading-relaxed text-metin-ikincil">
+                  Odak modu açıldığında renkler yumuşar, dikkat dağıtıcı hareketler
+                  kapanır ve çocuk her adıma tek tek odaklanır.
+                </p>
+              </div>
+
+              <div className="space-y-3 border-t-2 border-cizgi/70 pt-4">
                 <div>
-                  <h2
-                    id="mod-baslik"
-                    className="font-baslik text-[28px] font-extrabold text-metin-ana"
-                  >
-                    2. Çalışma modu
-                  </h2>
-                  <p className="text-[16px] text-metin-ikincil">
-                    Daha sakin renkler ve hareketsiz ekran
+                  <h3 className="font-baslik text-[22px] font-extrabold text-metin-ana">
+                    Adım&apos;ın sesi
+                  </h3>
+                  <p className="text-[15px] text-metin-ikincil">
+                    Soruları ve ipuçlarını okuyacak sesi seçebilirsin.
                   </p>
                 </div>
-                <OdakToggle />
+                <div className="flex flex-wrap items-center gap-3">
+                  <div
+                    role="radiogroup"
+                    aria-label="Adım'ın sesi"
+                    className="inline-flex flex-wrap gap-2 rounded-[22px] border-2 border-cizgi bg-zemin p-1.5"
+                  >
+                    {SES_SECENEKLERI.map((secenek) => {
+                      const secili = sesTercihi === secenek.deger;
+                      return (
+                        <button
+                          key={secenek.deger}
+                          type="button"
+                          role="radio"
+                          aria-checked={secili}
+                          onClick={() => {
+                            if (ornekDinleniyor) {
+                              durdur();
+                            }
+                            sesTercihiDegistir(secenek.deger);
+                          }}
+                          className={[
+                            "inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[18px] px-4 font-arayuz text-[16px] font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60",
+                            secili
+                              ? "bg-yesil text-metin-ters"
+                              : "bg-transparent text-metin-ikincil hover:text-metin-ana",
+                          ].join(" ")}
+                        >
+                          {secenek.etiket}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {sesHazir ? (
+                    <button
+                      type="button"
+                      aria-pressed={ornekDinleniyor}
+                      onClick={() => sesliOkuVeyaDurdur(SES_ORNEK_METIN)}
+                      className="inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-[20px] border-2 border-cizgi bg-kart px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                    >
+                      <Image
+                        src="/ikon/hoparlor.svg"
+                        alt=""
+                        width={20}
+                        height={20}
+                        unoptimized
+                        aria-hidden="true"
+                        className="h-5 w-5 shrink-0 object-contain"
+                      />
+                      <span>{ornekDinleniyor ? "Dinleniyor…" : "Dinle"}</span>
+                    </button>
+                  ) : null}
+                </div>
               </div>
-              <p className="text-[15px] leading-relaxed text-metin-ikincil">
-                Odak modu açıldığında renkler yumuşar, dikkat dağıtıcı hareketler
-                kapanır ve çocuk her adıma tek tek odaklanır.
-              </p>
             </section>
           </Card>
 

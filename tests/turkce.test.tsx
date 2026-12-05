@@ -4,6 +4,8 @@ import TurkceSayfasi from "@/app/cocuk/turkce/page";
 import { cevapKontrol } from "@/lib/check";
 import { cevabiIceriyorMu } from "@/lib/metin";
 import { odevDogrula } from "@/lib/schema";
+import { sesTercihiYaz } from "@/lib/ses/ayar";
+import * as sesIstemci from "@/lib/ses/istemci";
 import { aktifOturum, oturumlariOku } from "@/lib/session/oturum";
 import fixture from "../fixtures/turkce-okuma.json";
 
@@ -21,10 +23,13 @@ const odev = dogrulama.odev;
 beforeEach(() => {
   sorgu = "demo=1";
   window.localStorage.clear();
+  sesIstemci.sesIstemcisiniSifirla();
 });
 
 afterEach(() => {
   cleanup();
+  sesIstemci.sesIstemcisiniSifirla();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -66,7 +71,9 @@ describe("cevap karşılaştırma", () => {
 });
 
 describe("/cocuk/turkce", () => {
-  it("okuma aşaması bütün cümleleri gösterir; ses yoksa dinle düğmesi yok", () => {
+  it("okuma aşaması bütün cümleleri gösterir; ses desteği yoksa dinle düğmesi yok", () => {
+    vi.stubGlobal("Audio", undefined);
+    vi.stubGlobal("speechSynthesis", undefined);
     render(<TurkceSayfasi />);
     for (const cumle of odev.metin!.cumleler) {
       expect(screen.getByText(cumle.metin)).toBeTruthy();
@@ -74,23 +81,23 @@ describe("/cocuk/turkce", () => {
     expect(screen.queryByRole("button", { name: /dinle/ })).toBeNull();
   });
 
-  it("ses varsa cümleyi tr-TR okur", () => {
+  it("ses varsa cümleyi seçili sesle sesliOku üzerinden okur ve speechSynthesis.speak doğrudan çağrılmaz", () => {
     const speak = vi.fn();
     vi.stubGlobal("speechSynthesis", { speak, cancel: vi.fn() });
-    vi.stubGlobal(
-      "SpeechSynthesisUtterance",
-      class {
-        lang = "";
-        rate = 1;
-        constructor(public text: string) {}
-      },
-    );
-    render(<TurkceSayfasi />);
+    const sesliOkuSpy = vi
+      .spyOn(sesIstemci, "sesliOku")
+      .mockResolvedValue(undefined);
+    const durdurSpy = vi.spyOn(sesIstemci, "durdur");
+
+    const { unmount } = render(<TurkceSayfasi />);
     tikla("1. cümleyi dinle");
-    expect(speak.mock.calls[0][0]).toMatchObject({
-      lang: "tr-TR",
-      text: odev.metin!.cumleler[0].metin,
+    expect(sesliOkuSpy).toHaveBeenCalledWith(odev.metin!.cumleler[0].metin, {
+      ses: "Aoede",
     });
+    expect(speak).not.toHaveBeenCalled();
+
+    unmount();
+    expect(durdurSpy).toHaveBeenCalled();
   });
 
   it("ipuçları cevabı vermez; 3. ipucunda kanıt cümlesi vurgulanır", () => {
@@ -219,9 +226,9 @@ describe("/cocuk/turkce", () => {
     expect(oturumlariOku()[0].olaylar.some((o) => o.tip === "mola_basladi")).toBe(false);
   });
 
-  it("SpeechSynthesisUtterance yokken Sesli Oku düğmeleri görünmez (negatif)", () => {
-    vi.stubGlobal("speechSynthesis", { speak: vi.fn(), cancel: vi.fn() });
-    vi.stubGlobal("SpeechSynthesisUtterance", undefined);
+  it("Audio ve speechSynthesis yokken Sesli Oku düğmeleri görünmez (negatif)", () => {
+    vi.stubGlobal("Audio", undefined);
+    vi.stubGlobal("speechSynthesis", undefined);
     render(<TurkceSayfasi />);
     sorularaGec();
     expect(screen.queryByRole("button", { name: /sesli oku/i })).toBeNull();
@@ -230,33 +237,26 @@ describe("/cocuk/turkce", () => {
     expect(screen.queryByRole("button", { name: /sesli oku/i })).toBeNull();
   });
 
-  it("SpeechSynthesisUtterance varken soru kökü ve ipucu sesli okunur", () => {
-    const speak = vi.fn();
-    vi.stubGlobal("speechSynthesis", { speak, cancel: vi.fn() });
-    vi.stubGlobal(
-      "SpeechSynthesisUtterance",
-      class {
-        lang = "";
-        rate = 1;
-        constructor(public text: string) {}
-      },
-    );
+  it("soru kökü ve ipucu seçili sesle sesliOku üzerinden okunur", () => {
+    const sesliOkuSpy = vi
+      .spyOn(sesIstemci, "sesliOku")
+      .mockResolvedValue(undefined);
+    sesTercihiYaz("erkek");
     render(<TurkceSayfasi />);
     sorularaGec();
 
     tikla("Sesli Oku");
-    expect(speak.mock.calls[0][0]).toMatchObject({
-      lang: "tr-TR",
-      text: odev.sorular[0].govde,
+    expect(sesliOkuSpy).toHaveBeenCalledWith(odev.sorular[0].govde, {
+      ses: "Puck",
     });
 
     tikla("Yardım iste");
     tikla("İpucu al");
     tikla("İpucunu sesli oku");
-    expect(speak.mock.calls[1][0]).toMatchObject({
-      lang: "tr-TR",
-      text: odev.sorular[0].mikro_adimlar[0].sokratik_ipuclari[0],
-    });
+    expect(sesliOkuSpy).toHaveBeenCalledWith(
+      odev.sorular[0].mikro_adimlar[0].sokratik_ipuclari[0],
+      { ses: "Puck" },
+    );
   });
 
   it("doğru cevapta StarBurst <p> etiketi içinde değildir", () => {

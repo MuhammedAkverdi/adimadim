@@ -32,6 +32,14 @@ import {
   MAKS_IPUCU_SEVIYESI,
   MAKS_YANLIS_DENEME,
 } from "@/lib/check";
+import { durdur } from "@/lib/ses/istemci";
+import {
+  sesliOkuVeyaDurdur,
+  tercihliOnYukle,
+  tercihliSesliOku,
+  useOkunanMetin,
+  useSesHazir,
+} from "@/lib/ses/useSes";
 import type { IpucuSeviyesi, Odev, OturumOlayi } from "@/lib/types";
 import { AdimaAnlat } from "./AdimaAnlat";
 import { AdimBalonu } from "./AdimBalonu";
@@ -52,23 +60,6 @@ export interface MatematikAkisiProps {
   baslangicSoruIndeks?: number;
   onOlay?: (olay: OturumOlayi) => void;
   onBitir?: () => void;
-}
-
-function bosAbone(): () => void {
-  return () => {};
-}
-
-function sesliOkumaVarSnapshot(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    "speechSynthesis" in window &&
-    typeof window.speechSynthesis?.speak === "function" &&
-    typeof window.SpeechSynthesisUtterance === "function"
-  );
-}
-
-function sesliOkumaServerSnapshot(): boolean {
-  return false;
 }
 
 function odakSnapshot(): boolean {
@@ -109,42 +100,6 @@ function sureBicimle(saniye: number): string {
   return `${dakika}:${String(kalan).padStart(2, "0")}`;
 }
 
-function sesliOku(metin: string): void {
-  try {
-    if (
-      typeof window === "undefined" ||
-      !("speechSynthesis" in window) ||
-      !window.speechSynthesis ||
-      typeof window.speechSynthesis.speak !== "function"
-    ) {
-      return;
-    }
-    window.speechSynthesis.cancel?.();
-    if (typeof window.SpeechSynthesisUtterance === "function") {
-      const cumle = new window.SpeechSynthesisUtterance(metin);
-      cumle.lang = "tr-TR";
-      cumle.rate = 0.92;
-      window.speechSynthesis.speak(cumle);
-    }
-  } catch {
-    // Tarayıcı ses sentezi desteklemiyorsa sessizce geç
-  }
-}
-
-function sesliOkumayiDurdur(): void {
-  try {
-    if (
-      typeof window !== "undefined" &&
-      "speechSynthesis" in window &&
-      typeof window.speechSynthesis?.cancel === "function"
-    ) {
-      window.speechSynthesis.cancel();
-    }
-  } catch {
-    // Sessizce geç
-  }
-}
-
 export function MatematikAkisi({
   odev,
   baslangicSoruIndeks = 0,
@@ -177,11 +132,8 @@ export function MatematikAkisi({
     onOlayRef.current?.(olay);
   }, []);
 
-  const sesliOkumaVar = useSyncExternalStore(
-    bosAbone,
-    sesliOkumaVarSnapshot,
-    sesliOkumaServerSnapshot,
-  );
+  const sesliOkumaVar = useSesHazir();
+  const okunan = useOkunanMetin();
   const odakModu = useSyncExternalStore(
     odakAboneOl,
     odakSnapshot,
@@ -211,10 +163,25 @@ export function MatematikAkisi({
     }
   }, [durum.asama, durum.soruIndeks, aktifSoru, olayBildir]);
 
+  // Kart veya ipucu görünür olunca metni önden ses önbelleğine getir
+  const aktifIpucuMetni =
+    durum.asama === "ipucu" && durum.ipucuSeviyesi > 0
+      ? (aktifMikroAdim.sokratik_ipuclari[durum.ipucuSeviyesi - 1] ??
+        aktifMikroAdim.sokratik_ipuclari[0])
+      : null;
+
+  useEffect(() => {
+    if (durum.asama === "kart" && aktifSoru?.govde) {
+      void tercihliOnYukle(aktifSoru.govde);
+    } else if (aktifIpucuMetni) {
+      void tercihliOnYukle(aktifIpucuMetni);
+    }
+  }, [durum.asama, aktifSoru, aktifIpucuMetni]);
+
   // Sayfadan çıkılırken sesli okumayı ve devam eden canlı AI isteklerini durdur
   useEffect(() => {
     return () => {
-      sesliOkumayiDurdur();
+      durdur();
       canliAbortRef.current?.abort();
       canliAbortRef.current = null;
     };
@@ -240,7 +207,7 @@ export function MatematikAkisi({
   });
 
   const handleMolaBitir = useCallback(() => {
-    sesliOkumayiDurdur();
+    durdur();
     olayBildir({ tip: "mola_bitti", zaman: Date.now() });
     setGirdi("");
     canliDurumuSifirla(true);
@@ -353,7 +320,7 @@ export function MatematikAkisi({
       setBalonAltMesaj(null);
       setOncekiCanliIpuclari((onceki) => [...onceki, yanit]);
       if (sesliOkumaVar) {
-        sesliOku(yanit);
+        void tercihliSesliOku(yanit);
       }
     }
   }
@@ -423,17 +390,17 @@ export function MatematikAkisi({
   }
 
   function handleIpucuKapat() {
-    sesliOkumayiDurdur();
+    durdur();
     dispatch({ tip: "IPUCU_KAPAT" });
   }
 
   function handleMikroAdimIlerle() {
-    sesliOkumayiDurdur();
+    durdur();
     dispatch({ tip: "MIKRO_ADIM_ILERLE" });
   }
 
   function handleMolaIste() {
-    sesliOkumayiDurdur();
+    durdur();
     canliDurumuSifirla(false);
     setMolaSayacAnahtari((n) => n + 1);
     olayBildir({ tip: "mola_basladi", zaman: Date.now() });
@@ -441,7 +408,7 @@ export function MatematikAkisi({
   }
 
   function handleSonrakiKart() {
-    sesliOkumayiDurdur();
+    durdur();
     canliDurumuSifirla(true);
     const sonSoruMu = durum.soruIndeks >= durum.toplamSoru - 1;
     const mevcutGrupBoyutu = durum.grupBoyutlari[durum.grupIndeks] ?? 3;
@@ -705,9 +672,10 @@ export function MatematikAkisi({
                   <Button
                     varyant="ikincil"
                     ikon="/ikon/hoparlor.svg"
-                    onClick={() => sesliOku(ipucuMetni)}
+                    aria-pressed={okunan === ipucuMetni.trim()}
+                    onClick={() => sesliOkuVeyaDurdur(ipucuMetni)}
                   >
-                    Sesli Oku
+                    {okunan === ipucuMetni.trim() ? "Dinleniyor…" : "Sesli Oku"}
                   </Button>
                 ) : null}
               </div>
@@ -926,7 +894,8 @@ export function MatematikAkisi({
                     {sesliOkumaVar ? (
                       <button
                         type="button"
-                        onClick={() => sesliOku(aktifSoru.govde)}
+                        aria-pressed={okunan === aktifSoru.govde.trim()}
+                        onClick={() => sesliOkuVeyaDurdur(aktifSoru.govde)}
                         className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center gap-2 rounded-[18px] border-2 border-cizgi bg-zemin px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
                       >
                         <Image
@@ -938,7 +907,11 @@ export function MatematikAkisi({
                           aria-hidden="true"
                           className="h-5 w-5 shrink-0 object-contain"
                         />
-                        <span>Sesli Oku</span>
+                        <span>
+                          {okunan === aktifSoru.govde.trim()
+                            ? "Dinleniyor…"
+                            : "Sesli Oku"}
+                        </span>
                       </button>
                     ) : null}
                   </div>
@@ -1015,7 +988,7 @@ export function MatematikAkisi({
                 mesaj={balonMesaj}
                 altMesaj={balonAltMesaj}
                 yukleniyor={balonYukleniyor}
-                onSesliOku={sesliOkumaVar ? sesliOku : null}
+                onSesliOku={sesliOkumaVar ? sesliOkuVeyaDurdur : null}
                 className="mt-0"
               />
 

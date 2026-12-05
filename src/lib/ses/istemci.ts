@@ -12,6 +12,31 @@ const devamEdenYuklemeler = new Map<string, Promise<string | null>>();
 
 let sesElemani: HTMLAudioElement | null = null;
 let okumaKimligi = 0;
+let aktifMetin: string | null = null;
+const durumDinleyicileri = new Set<() => void>();
+
+function durumBildir(): void {
+  for (const dinleyici of durumDinleyicileri) {
+    dinleyici();
+  }
+}
+
+function aktifMetniAyarla(metin: string | null): void {
+  if (aktifMetin === metin) return;
+  aktifMetin = metin;
+  durumBildir();
+}
+
+export function okunanMetin(): string | null {
+  return aktifMetin;
+}
+
+export function sesDurumunaAboneOl(dinleyici: () => void): () => void {
+  durumDinleyicileri.add(dinleyici);
+  return () => {
+    durumDinleyicileri.delete(dinleyici);
+  };
+}
 
 function onbellekAnahtari(metin: string, ses?: IzinliSes): string {
   return `${ses ?? ""}\0${metin}`;
@@ -92,6 +117,8 @@ function speechSynthesisAl(): SpeechSynthesis | null {
 function aktifOynatmayiDurdur(): void {
   if (sesElemani) {
     try {
+      sesElemani.onended = null;
+      sesElemani.onerror = null;
       sesElemani.pause();
       sesElemani.currentTime = 0;
     } catch {
@@ -109,7 +136,7 @@ function aktifOynatmayiDurdur(): void {
   }
 }
 
-function tarayiciSesiyleOku(metin: string): void {
+function tarayiciSesiyleOku(metin: string, buOkuma: number): void {
   const synth = speechSynthesisAl();
   const UtteranceCtor =
     typeof globalThis !== "undefined"
@@ -117,6 +144,9 @@ function tarayiciSesiyleOku(metin: string): void {
       : undefined;
 
   if (!synth || typeof synth.speak !== "function" || typeof UtteranceCtor !== "function") {
+    if (buOkuma === okumaKimligi) {
+      aktifMetniAyarla(null);
+    }
     return;
   }
 
@@ -127,6 +157,16 @@ function tarayiciSesiyleOku(metin: string): void {
 
     const ifade = new UtteranceCtor(metin);
     ifade.lang = "tr-TR";
+    ifade.onend = () => {
+      if (buOkuma === okumaKimligi) {
+        aktifMetniAyarla(null);
+      }
+    };
+    ifade.onerror = () => {
+      if (buOkuma === okumaKimligi) {
+        aktifMetniAyarla(null);
+      }
+    };
 
     if (typeof synth.getVoices === "function") {
       const sesler = synth.getVoices();
@@ -138,7 +178,9 @@ function tarayiciSesiyleOku(metin: string): void {
 
     synth.speak(ifade);
   } catch {
-    // Sessizce çık
+    if (buOkuma === okumaKimligi) {
+      aktifMetniAyarla(null);
+    }
   }
 }
 
@@ -189,6 +231,11 @@ async function sunucudanSesGetir(
         return null;
       }
 
+      const icerikTipi = yanit.headers?.get?.("content-type")?.toLowerCase() ?? "";
+      if (!icerikTipi.startsWith("audio/")) {
+        return null;
+      }
+
       const blob = await yanit.blob();
       if (!blob || blob.size === 0) {
         return null;
@@ -214,6 +261,7 @@ async function sunucudanSesGetir(
 export function durdur(): void {
   okumaKimligi += 1;
   aktifOynatmayiDurdur();
+  aktifMetniAyarla(null);
 }
 
 export function sesHazirMi(): boolean {
@@ -241,7 +289,12 @@ export async function sesliOku(
   aktifOynatmayiDurdur();
 
   const temizMetin = metin.trim();
-  if (!temizMetin) return;
+  if (!temizMetin) {
+    aktifMetniAyarla(null);
+    return;
+  }
+
+  aktifMetniAyarla(temizMetin);
 
   const anahtar = onbellekAnahtari(temizMetin, secenekler?.ses);
   let url = onbellektenAl(anahtar);
@@ -255,17 +308,27 @@ export async function sesliOku(
   }
 
   if (!url) {
-    tarayiciSesiyleOku(temizMetin);
+    tarayiciSesiyleOku(temizMetin, buOkuma);
     return;
   }
 
   const eleman = tekSesElemaniniAl();
   if (!eleman) {
-    tarayiciSesiyleOku(temizMetin);
+    tarayiciSesiyleOku(temizMetin, buOkuma);
     return;
   }
 
   try {
+    eleman.onended = () => {
+      if (buOkuma === okumaKimligi) {
+        aktifMetniAyarla(null);
+      }
+    };
+    eleman.onerror = () => {
+      if (buOkuma === okumaKimligi) {
+        aktifMetniAyarla(null);
+      }
+    };
     eleman.src = url;
     const oynatma = eleman.play();
     if (oynatma && typeof oynatma.then === "function") {
@@ -273,7 +336,7 @@ export async function sesliOku(
     }
   } catch {
     if (buOkuma === okumaKimligi) {
-      tarayiciSesiyleOku(temizMetin);
+      tarayiciSesiyleOku(temizMetin, buOkuma);
     }
   }
 }

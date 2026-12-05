@@ -58,6 +58,9 @@ describe("/cocuk karşılama", () => {
     render(<CocukKarsilamaSayfasi />);
     expect(baglanti("Ödevine başla")).toBe(rota);
     expect(screen.getByRole("switch", { name: "Odak modu" })).toBeTruthy();
+    const erkekSes = screen.getByRole("radio", { name: "Erkek sesi" });
+    fireEvent.click(erkekSes);
+    expect(window.localStorage.getItem("adimadim.ses")).toBe("erkek");
   });
 });
 

@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import { Mascot } from "@/components/ui";
+import { tercihliOnYukle, useOkunanMetin } from "@/lib/ses/useSes";
 
 export interface AdimBalonuProps {
   mesaj?: string | null;
@@ -21,12 +23,19 @@ export function AdimBalonu({
 }: AdimBalonuProps) {
   const temizMesaj = mesaj?.trim() ?? "";
   const temizAltMesaj = altMesaj?.trim() ?? "";
+  const okunacakMetin = [temizMesaj, temizAltMesaj].filter(Boolean).join(" ");
+  const okunan = useOkunanMetin();
+  const dinleniyor = okunacakMetin.length > 0 && okunan === okunacakMetin;
+
+  useEffect(() => {
+    if (!yukleniyor && okunacakMetin) {
+      void tercihliOnYukle(okunacakMetin);
+    }
+  }, [yukleniyor, okunacakMetin]);
 
   if (!yukleniyor && !temizMesaj) {
     return null;
   }
-
-  const okunacakMetin = [temizMesaj, temizAltMesaj].filter(Boolean).join(" ");
 
   return (
     <div
@@ -53,10 +62,11 @@ export function AdimBalonu({
           {!yukleniyor && okunacakMetin && onSesliOku ? (
             <button
               type="button"
+              aria-pressed={dinleniyor}
               onClick={() => onSesliOku(okunacakMetin)}
               className="min-h-[44px] cursor-pointer rounded-[14px] border-2 border-cizgi bg-zemin px-3 py-1 font-arayuz text-[14px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
             >
-              Dinle
+              {dinleniyor ? "Dinleniyor…" : "Dinle"}
             </button>
           ) : null}
         </div>
