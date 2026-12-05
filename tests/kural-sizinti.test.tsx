@@ -277,6 +277,8 @@ describe("Çapraz akış cevap sızıntısı yasağı", () => {
       screen.getByRole("button", { name: "Okudum, sorulara geç" }),
     );
 
+    let molaGoruldu = false;
+
     for (let i = 0; i < odev.sorular.length; i++) {
       const soru = odev.sorular[i];
       expect(screen.getByText(soru.govde)).toBeTruthy();
@@ -337,8 +339,25 @@ describe("Çapraz akış cevap sızıntısı yasağı", () => {
           name: sonSoruMu ? "Bitir" : "Sonraki soru",
         }),
       );
+
+      // Grup sonu (3. sorudan sonra) mola ekranı açılırsa sızıntı denetle ve geç
+      const molaButonu = screen.queryByRole("button", {
+        name: "Hazırım, devam",
+      });
+      if (molaButonu) {
+        molaGoruldu = true;
+        for (const denetlenecek of odev.sorular) {
+          tumAdimSizintisiniDenetle(
+            container,
+            denetlenecek,
+            `${denetlenecek.id} mola`,
+          );
+        }
+        fireEvent.click(molaButonu);
+      }
     }
 
+    expect(molaGoruldu).toBe(true);
     expect(screen.getByText("Çalışman bitti…")).toBeTruthy();
   });
 
