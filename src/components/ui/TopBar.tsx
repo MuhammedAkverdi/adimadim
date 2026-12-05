@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 export interface TopBarProps {
@@ -16,7 +17,12 @@ export function TopBar({ children, className = "" }: TopBarProps) {
         .filter(Boolean)
         .join(" ")}
     >
-      <div className="inline-flex items-center gap-3">
+      <Link
+        href="/"
+        prefetch={false}
+        aria-label="AdımAdım ana sayfa"
+        className="inline-flex items-center gap-3 rounded-[16px] no-underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+      >
         <Image
           src="/maskot/kaplumbaga-mutlu.svg"
           alt="AdımAdım logosu"
@@ -28,7 +34,7 @@ export function TopBar({ children, className = "" }: TopBarProps) {
         <span className="font-baslik text-[34px] font-extrabold leading-none text-yesil-koyu">
           AdımAdım
         </span>
-      </div>
+      </Link>
       {children ? (
         <div className="flex flex-wrap items-center gap-4">{children}</div>
       ) : null}
