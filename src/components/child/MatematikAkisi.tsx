@@ -764,7 +764,10 @@ export function MatematikAkisi({
       : { opacity: 0, y: 12 };
   const gecisHedef = sadeGecis ? { opacity: 1 } : { opacity: 1, y: 0 };
   const gecisSure = odakModu ? 0 : 0.35;
-  const kalanKart = Math.max(1, odev.sorular.length - durum.soruIndeks);
+  const kalanKart = Math.max(
+    1,
+    odev.sorular.length - durum.cozulenSoruIndeksleri.length,
+  );
   const simdiMetni =
     durum.yanlisSayisi > 0
       ? "Şimdi: bir daha bak, istersen yardım iste."
@@ -778,11 +781,6 @@ export function MatematikAkisi({
     const yaricap = 44;
     const cevre = 2 * Math.PI * yaricap;
     const cizgiBosluk = cevre * (1 - oran);
-    const molaSonrakiIndeks =
-      !odakMolaAcik && durum.molaDonus === "ayni"
-        ? durum.soruIndeks
-        : Math.min(durum.soruIndeks + 1, odev.sorular.length - 1);
-    const molaKalanKart = Math.max(1, odev.sorular.length - molaSonrakiIndeks);
     const gecenSn = Math.max(0, molaSuresiSn - molaSayaci.kalanSn);
     const beklemeKalanSn = Math.max(0, ODAK_MOLA_BEKLEME_SN - gecenSn);
     const hazirimEtkin = !odakModu || beklemeKalanSn === 0;
@@ -810,7 +808,7 @@ export function MatematikAkisi({
               data-testid="kalan-kart"
               className="font-arayuz text-[20px] font-extrabold text-metin-ana"
             >
-              {`${molaKalanKart} kart kaldı`}
+              {`${kalanKart} kart kaldı`}
             </span>
           ) : (
             <StepTrack
@@ -820,6 +818,7 @@ export function MatematikAkisi({
                   ? durum.soruIndeks + 1
                   : Math.min(durum.soruIndeks + 2, odev.sorular.length)
               }
+              cozulenler={durum.cozulenSoruIndeksleri}
             />
           )}
           <OdakToggle />
@@ -936,6 +935,7 @@ export function MatematikAkisi({
             <StepTrack
               toplam={odev.sorular.length}
               simdiki={odev.sorular.length}
+              cozulenler={durum.cozulenSoruIndeksleri}
             />
           )}
           <OdakToggle />
@@ -1027,6 +1027,8 @@ export function MatematikAkisi({
               <StepTrack
                 toplam={odev.sorular.length}
                 simdiki={durum.soruIndeks + 1}
+                cozulenler={durum.cozulenSoruIndeksleri}
+                onAdimSec={handleKartaGit}
               />
             )}
             <OdakToggle />
@@ -1152,6 +1154,8 @@ export function MatematikAkisi({
           <StepTrack
             toplam={odev.sorular.length}
             simdiki={durum.soruIndeks + 1}
+            cozulenler={durum.cozulenSoruIndeksleri}
+            onAdimSec={handleKartaGit}
           />
         )}
         <OdakToggle />
