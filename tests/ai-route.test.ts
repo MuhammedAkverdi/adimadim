@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseYanitiSemasi } from "@/lib/schema";
 import { POST } from "@/app/api/parse/route";
@@ -56,6 +57,7 @@ describe("POST /api/parse", () => {
     expect(res.status).toBe(400);
     expect(parseYanitiSemasi.safeParse(body).success).toBe(true);
     expect(body.durum).toBe("hata");
+    expect(body.mesaj).toContain("fotoğrafı seç");
     expect(mockGenerateContent).not.toHaveBeenCalled();
   });
 
@@ -67,6 +69,7 @@ describe("POST /api/parse", () => {
     expect(res.status).toBe(400);
     expect(parseYanitiSemasi.safeParse(body).success).toBe(true);
     expect(body.durum).toBe("hata");
+    expect(body.mesaj).toContain("JPG, PNG veya WEBP");
     expect(mockGenerateContent).not.toHaveBeenCalled();
   });
 
@@ -79,6 +82,7 @@ describe("POST /api/parse", () => {
     expect(res.status).toBe(400);
     expect(parseYanitiSemasi.safeParse(body).success).toBe(true);
     expect(body.durum).toBe("hata");
+    expect(body.mesaj).toContain("6 MB");
     expect(mockGenerateContent).not.toHaveBeenCalled();
   });
 
