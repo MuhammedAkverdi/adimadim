@@ -1,4 +1,10 @@
-export { cevapKontrol, type CevapKontrolSonucu } from "./cevap";
+export {
+  cevapKontrol,
+  cevapKontrolDetay,
+  turkceHarfsiz,
+  type CevapKontrolDetay,
+  type CevapKontrolSonucu,
+} from "./cevap";
 export {
   akisBaslat,
   akisReducer,
