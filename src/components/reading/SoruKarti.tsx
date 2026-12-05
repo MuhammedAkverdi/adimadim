@@ -17,6 +17,7 @@ import {
   SoruGorseli,
   soruOkumaMetniOlustur,
 } from "@/components/child/SoruGorseli";
+import { TasmaSolmasi } from "@/components/child/TasmaSolmasi";
 import {
   BOS_CEVAP_MESAJ,
   CEVAP_BEKLEME_MESAJ,
@@ -430,11 +431,7 @@ export function SoruKarti({
         data-testid="soru-karti"
         className="flex max-h-full min-h-0 w-full min-w-0 shrink-0 flex-col overflow-hidden !rounded-[28px] !px-4 !py-3.5 sm:!rounded-[36px] sm:!px-8 sm:!py-5 [@media(max-height:800px)]:!py-3.5 [@media(max-height:700px)]:!py-3"
       >
-        <div
-          data-testid="soru-metni-alani"
-          data-uzun-soru={uzunSoru ? "true" : "false"}
-          className={uzunSoru ? "min-h-0 shrink overflow-y-auto" : "min-h-0 shrink"}
-        >
+        <TasmaSolmasi uzunSoru={uzunSoru} sifirlamaAnahtari={soru.id}>
           {odakModu ? (
             !bitti ? (
               <p
@@ -469,7 +466,7 @@ export function SoruKarti({
             demoModu={demoModu}
             className="mt-2.5 sm:mt-3 [@media(max-height:760px)]:mt-2"
           />
-        </div>
+        </TasmaSolmasi>
 
         <div className="mt-3 shrink-0 sm:mt-4 [@media(max-height:760px)]:mt-2.5">
         {soru.kontrol === "kendin_isaretle" ? (

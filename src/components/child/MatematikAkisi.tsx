@@ -70,6 +70,7 @@ import {
 } from "./defterKontrol";
 import { OdevSayfasi } from "./OdevSayfasi";
 import { SoruGorseli, soruOkumaMetniOlustur } from "./SoruGorseli";
+import { TasmaSolmasi } from "./TasmaSolmasi";
 import { useGeriSayim } from "./useGeriSayim";
 
 export const KART_SURESI_SN = 120;
@@ -1295,10 +1296,9 @@ export function MatematikAkisi({
             data-testid="soru-karti"
             className="flex max-h-full min-h-0 w-full min-w-0 flex-col overflow-hidden !rounded-[28px] !px-4 !py-3.5 sm:!rounded-[36px] sm:!px-8 sm:!py-5 [@media(max-height:800px)]:!py-3.5 [@media(max-height:700px)]:!py-3"
           >
-            <div
-              data-testid="soru-metni-alani"
-              data-uzun-soru={uzunSoru ? "true" : "false"}
-              className={uzunSoru ? "min-h-0 shrink overflow-y-auto" : "min-h-0 shrink"}
+            <TasmaSolmasi
+              uzunSoru={uzunSoru}
+              sifirlamaAnahtari={`${aktifSoru.id}-${durum.asama}`}
             >
               {odakModu ? (
                 durum.asama === "kart" ? (
@@ -1335,7 +1335,7 @@ export function MatematikAkisi({
                 demoModu={demoModu ?? fixtureOdevMi(odev)}
                 className="mt-2.5 sm:mt-3 [@media(max-height:760px)]:mt-2"
               />
-            </div>
+            </TasmaSolmasi>
 
             {durum.asama === "dogru" ? (
               <div className="mt-3 shrink-0 sm:mt-4 [@media(max-height:760px)]:mt-2.5">

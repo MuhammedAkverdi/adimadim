@@ -143,7 +143,7 @@ describe("T62 üst bölge tek satır ve kompakt düzen", () => {
 });
 
 describe("T62 soru kartı taşma/kaydırma kontrolü", () => {
-  it("kısa soruda soru metni alanında koşulsuz overflow-y-auto yoktur (negatif)", () => {
+  it("kısa soruda data-uzun-soru false olur, soru metni alanı her zaman overflow-y-auto taşır (T75)", () => {
     const kisaSoru = ornekSoru(
       1,
       "\"Yaşlı adam, genç torununa masal anlattı.\" cümlesindeki zıt anlamlı kelimeleri yaz.",
@@ -152,7 +152,7 @@ describe("T62 soru kartı taşma/kaydırma kontrolü", () => {
 
     const metinAlani = screen.getByTestId("soru-metni-alani");
     expect(metinAlani.getAttribute("data-uzun-soru")).toBe("false");
-    expect(metinAlani.className).not.toContain("overflow-y-auto");
+    expect(metinAlani.className).toContain("overflow-y-auto");
   });
 
   it("çok uzun soruda (>= 200 karakter) yalnızca soru metni alanında overflow-y-auto devreye girer", () => {
@@ -165,19 +165,19 @@ describe("T62 soru kartı taşma/kaydırma kontrolü", () => {
     expect(metinAlani.className).toContain("overflow-y-auto");
   });
 
-  it("MatematikAkisi kısa soruda overflow-y-auto eklemez, uzun soruda ekler", () => {
+  it("MatematikAkisi kısa ve uzun soruda data-uzun-soru özniteliğini korur ve overflow-y-auto taşır (T75)", () => {
     const kisaOdev = ornekOdev("matematik", 2, "18 / 3 işlemi kaç eder?");
     const { unmount } = render(<MatematikAkisi odev={kisaOdev} demoModu />);
-    expect(screen.getByTestId("soru-metni-alani").className).not.toContain(
-      "overflow-y-auto",
-    );
+    const kisaAlan = screen.getByTestId("soru-metni-alani");
+    expect(kisaAlan.getAttribute("data-uzun-soru")).toBe("false");
+    expect(kisaAlan.className).toContain("overflow-y-auto");
     unmount();
 
     const uzunOdev = ornekOdev("matematik", 2, "B".repeat(210));
     render(<MatematikAkisi odev={uzunOdev} demoModu />);
-    expect(screen.getByTestId("soru-metni-alani").className).toContain(
-      "overflow-y-auto",
-    );
+    const uzunAlan = screen.getByTestId("soru-metni-alani");
+    expect(uzunAlan.getAttribute("data-uzun-soru")).toBe("true");
+    expect(uzunAlan.className).toContain("overflow-y-auto");
   });
 });
 
