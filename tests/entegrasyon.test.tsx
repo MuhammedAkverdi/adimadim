@@ -221,8 +221,12 @@ describe("veli bekleme ekranı ve yedek demo", () => {
     hazirlaBaslat();
 
     expect(
-      screen.getByText("Ödevini küçük kartlara bölüyorum… (yaklaşık 20 saniye)"),
+      screen.getByText("Ödevini küçük kartlara bölüyorum… Bu genelde 20–60 saniye sürer."),
     ).toBeTruthy();
+    expect(
+      screen.getByText("Sayfa uzunsa biraz daha sürebilir; bu ekranda kalabilirsin."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/yaklaşık 20 saniye/i)).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const sinyal = fetchMock.mock.calls[0][1].signal as AbortSignal;
