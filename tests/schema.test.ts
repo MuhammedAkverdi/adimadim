@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import matematikFixture from "../fixtures/matematik-bolme.json";
 import turkceFixture from "../fixtures/turkce-okuma.json";
 import {
+  dersSemasi,
   gruplaraBol,
   odevDogrula,
   odevJsonSemasi,
@@ -241,6 +242,18 @@ describe("Zorunlu negatif şema ve sızıntı testleri", () => {
     const bozuk = klonla(turkceFixture);
     bozuk.metin.cumleler[0].no = 2;
     expect(odevDogrula(bozuk).ok).toBe(false);
+  });
+
+  it("dersSemasi matematik, turkce, fen ve sosyal değerlerini kabul eder; 'hayat' ve bilinmeyen dersleri reddeder", () => {
+    for (const ders of ["matematik", "turkce", "fen", "sosyal"]) {
+      expect(dersSemasi.safeParse(ders).success).toBe(true);
+    }
+    for (const gecersiz of ["hayat", "hayat_bilgisi", "ingilizce", ""]) {
+      expect(dersSemasi.safeParse(gecersiz).success).toBe(false);
+    }
+
+    const hayatOdevi = { ...klonla(matematikFixture), ders: "hayat" };
+    expect(odevDogrula(hayatOdevi).ok).toBe(false);
   });
 });
 

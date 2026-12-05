@@ -1,0 +1,122 @@
+{
+  "surum": 1,
+  "ders": "sosyal",
+  "sinif": 3,
+  "baslik": "Güvenli Okul Yolu ve Trafik Kuralları",
+  "sorular": [
+    {
+      "id": "sos-trafik-1",
+      "no": 1,
+      "tur": "coktan_secmeli",
+      "govde": "Karşıdan karşıya geçerken yayalar için en güvenli yer aşağıdakilerden hangisidir?",
+      "secenekler": [
+        { "harf": "A", "metin": "Park etmiş araçların arası" },
+        { "harf": "B", "metin": "Virajlı yol kenarı" },
+        { "harf": "C", "metin": "Otobüs durağı önü" },
+        { "harf": "D", "metin": "Yaya geçidi" }
+      ],
+      "kontrol": "otomatik",
+      "cevap_turu": "secenek",
+      "dogru_cevap": "D",
+      "mikro_adimlar": [
+        {
+          "yonerge": "Sürücülerin yayaları en rahat görebildiği işaretli alanı düşün.",
+          "sokratik_ipuclari": [
+            "Asfaltın üzerinde beyaz kalın çizgilerle ayrılmış güvenli geçiş yeri hangisidir?",
+            "Araçların arasından çıkarsak sürücüler bizi göremez; bunun yerine hangi alanı kullanırız?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sos-trafik-2",
+      "no": 2,
+      "tur": "coktan_secmeli",
+      "govde": "Trafik lambasında yayalar için 'Dur' anlamına gelen ışık hangi renktedir?",
+      "secenekler": [
+        { "harf": "A", "metin": "Yeşil" },
+        { "harf": "B", "metin": "Kırmızı" },
+        { "harf": "C", "metin": "Mavi" },
+        { "harf": "D", "metin": "Mor" }
+      ],
+      "kontrol": "otomatik",
+      "cevap_turu": "secenek",
+      "dogru_cevap": "B",
+      "mikro_adimlar": [
+        {
+          "yonerge": "Trafik lambasındaki renkleri ve beklememiz gereken işareti hatırla.",
+          "sokratik_ipuclari": [
+            "Yaya lambasında ayakta sabit duran insan figürü hangi renkte yanar?",
+            "Yeşil ışık geçmemizi söyler; beklememizi isteyen uyarı rengi hangisidir?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sos-trafik-3",
+      "no": 3,
+      "tur": "coktan_secmeli",
+      "govde": "Doğru mu, yanlış mı? Okul koridorunda koşarak yürümek güvenli bir davranıştır.",
+      "secenekler": [
+        { "harf": "A", "metin": "Doğru" },
+        { "harf": "B", "metin": "Yanlış" }
+      ],
+      "kontrol": "otomatik",
+      "cevap_turu": "secenek",
+      "dogru_cevap": "B",
+      "mikro_adimlar": [
+        {
+          "yonerge": "Koridorda koşarken arkadaşlarınla çarpışma ihtimalini düşün.",
+          "sokratik_ipuclari": [
+            "Okul koridorunda hızla koşarsak düşebilir veya bir arkadaşımıza çarpabilir miyiz?",
+            "Güvenli olmak için koridorda yürümek gerekir; bu cümle güvenli bir kural mı anlatıyor?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sos-trafik-4",
+      "no": 4,
+      "tur": "bosluk_doldurma",
+      "govde": "Yayalar araç yolunda değil, her zaman ____ üzerinden yürümelidir.",
+      "kontrol": "otomatik",
+      "cevap_turu": "metin",
+      "dogru_cevap": "kaldırım",
+      "kabul_edilen_cevaplar": [
+        "kaldırım",
+        "kaldırımdan",
+        "kaldırımda"
+      ],
+      "mikro_adimlar": [
+        {
+          "yonerge": "Yolun kenarında yayalar için ayrılmış yüksek yürüme alanını hatırla.",
+          "sokratik_ipuclari": [
+            "Arabalar asfalttan gider; yayaların yürüdüğü taşlı kenar yolun adı nedir?",
+            "K harfiyle başlayan bu güvenli yürüyüş alanını tek kelimeyle yazabilir misin?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sos-trafik-5",
+      "no": 5,
+      "tur": "acik_uclu",
+      "govde": "Okuluna gelirken uyduğun iki güvenlik kuralını defterine kendi cümlelerinle yaz.",
+      "kontrol": "kendin_isaretle",
+      "cevap_turu": "metin",
+      "mikro_adimlar": [
+        {
+          "yonerge": "Okul yolunda dikkat ettiğin iki kuralı aklından seç.",
+          "sokratik_ipuclari": []
+        },
+        {
+          "yonerge": "Seçtiğin iki kuralı kısa ve anlaşılır cümlelerle defterine yaz.",
+          "sokratik_ipuclari": [
+            "Karşıya geçerken veya servise binerken nelere dikkat ediyorsun?",
+            "Her kuralı ayrı bir satıra yazıp kontrol ettin mi?"
+          ]
+        }
+      ]
+    }
+  ]
+}

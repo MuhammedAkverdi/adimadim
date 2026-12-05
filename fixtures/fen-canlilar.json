@@ -1,0 +1,121 @@
+{
+  "surum": 1,
+  "ders": "fen",
+  "sinif": 3,
+  "baslik": "Canlılar Dünyası — Bitkiler ve Hayvanlar",
+  "sorular": [
+    {
+      "id": "fen-canlilar-1",
+      "no": 1,
+      "tur": "coktan_secmeli",
+      "govde": "Aşağıdakilerden hangisi büyüyüp gelişen bir canlı varlıktır?",
+      "secenekler": [
+        { "harf": "A", "metin": "Çakıl taşı" },
+        { "harf": "B", "metin": "Tahta sandalye" },
+        { "harf": "C", "metin": "Ayçiçeği" },
+        { "harf": "D", "metin": "Cam bardak" }
+      ],
+      "kontrol": "otomatik",
+      "cevap_turu": "secenek",
+      "dogru_cevap": "C",
+      "mikro_adimlar": [
+        {
+          "yonerge": "Seçenekleri tek tek oku ve su ile güneşe ihtiyacı olanı düşün.",
+          "sokratik_ipuclari": [
+            "Canlı varlıklar büyür, beslenir ve suya ihtiyaç duyar; hangi seçenek büyür?",
+            "Taş, sandalye ve bardak cansız eşyalardır; aralarında bir bitki görüyor musun?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fen-canlilar-2",
+      "no": 2,
+      "tur": "coktan_secmeli",
+      "govde": "Bir bitkinin topraktan su ve mineral almasını sağlayan bölümü hangisidir?",
+      "secenekler": [
+        { "harf": "A", "metin": "Yaprak" },
+        { "harf": "B", "metin": "Kök" },
+        { "harf": "C", "metin": "Çiçek" },
+        { "harf": "D", "metin": "Meyve" }
+      ],
+      "kontrol": "otomatik",
+      "cevap_turu": "secenek",
+      "dogru_cevap": "B",
+      "mikro_adimlar": [
+        {
+          "yonerge": "Bitkinin toprağın altında kalan kısmını zihninde canlandır.",
+          "sokratik_ipuclari": [
+            "Bir ağacı suladığımızda suyu toprağın altına dökeriz; orada bitkinin hangi parçası vardır?",
+            "Yaprak ve çiçek toprağın üstündedir; toprağa tutunan bölüm hangisidir?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fen-canlilar-3",
+      "no": 3,
+      "tur": "coktan_secmeli",
+      "govde": "Doğru mu, yanlış mı? Tüm canlılar yaşamak için suya ihtiyaç duyar.",
+      "secenekler": [
+        { "harf": "A", "metin": "Doğru" },
+        { "harf": "B", "metin": "Yanlış" }
+      ],
+      "kontrol": "otomatik",
+      "cevap_turu": "secenek",
+      "dogru_cevap": "A",
+      "mikro_adimlar": [
+        {
+          "yonerge": "İnsanları, hayvanları ve bitkileri düşün; su olmadan yaşayabilirler mi?",
+          "sokratik_ipuclari": [
+            "Saksıdaki bir çiçeği uzun süre sulamazsak ona ne olur?",
+            "Kedi, kuş ve insanlar her gün su içer; o hâlde bu cümle gerçeğe uygun mu?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fen-canlilar-4",
+      "no": 4,
+      "tur": "bosluk_doldurma",
+      "govde": "Bitkiler kendi besinlerini üretmek için su, hava ve ____ ışığına ihtiyaç duyar.",
+      "kontrol": "otomatik",
+      "cevap_turu": "metin",
+      "dogru_cevap": "güneş",
+      "kabul_edilen_cevaplar": [
+        "güneş",
+        "güneş ışığı"
+      ],
+      "mikro_adimlar": [
+        {
+          "yonerge": "Gündüz gökyüzünde dünyamızı aydınlatan büyük ısı kaynağını düşün.",
+          "sokratik_ipuclari": [
+            "Pencere kenarındaki çiçekler ışığı almak için nereye doğru yönelir?",
+            "Gündüzleri gökyüzünde parlayan ve çevremizi ısıtan yıldızın adı nedir?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fen-canlilar-5",
+      "no": 5,
+      "tur": "acik_uclu",
+      "govde": "Evinde veya mahallende gördüğün bir canlının adını ve bakımını nasıl yapacağını defterine iki cümleyle yaz.",
+      "kontrol": "kendin_isaretle",
+      "cevap_turu": "metin",
+      "mikro_adimlar": [
+        {
+          "yonerge": "Önce bir bitki ya da hayvan seçip adını defterine yaz.",
+          "sokratik_ipuclari": []
+        },
+        {
+          "yonerge": "Seçtiğin canlının su, yemek veya ışık ihtiyacını iki kısa cümleyle anlat.",
+          "sokratik_ipuclari": [
+            "Bu canlı sağlıklı kalmak için her gün neye ihtiyaç duyar?",
+            "Yazdığın cümlelerin sonuna nokta koymayı kontrol ettin mi?"
+          ]
+        }
+      ]
+    }
+  ]
+}

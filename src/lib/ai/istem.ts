@@ -25,6 +25,11 @@ export const SISTEM_TALIMATI = [
   "## Kısa Yaz",
   "KISA YAZ (hız için zorunlu): 'orijinal' alanını yazma. Her soruda en fazla 2 mikro adım; basit işlem/alıştırma sorularında 1 mikro adım. 'yonerge' en fazla 12 kelime, her ipucu en fazla 14 kelime, 'govde' en fazla 20 kelime. Açıklama, giriş cümlesi, tekrar yok.",
   "",
+  "## Ders Algılama ve Fen/Sosyal Eşlemesi",
+  "Sayfanın dersini kendin belirle: matematik, turkce, fen (Fen Bilimleri: canlılar, madde, kuvvet, ışık, ses, Dünya ve Evren…), sosyal (Sosyal Bilgiler veya Hayat Bilgisi: aile, okul, şehir, tarih, harita, haklar, trafik…).",
+  "Fen ve sosyal soru türlerini mevcut türlere eşle: doğru-yanlış sorularını `tur: \"coktan_secmeli\"` yap (`secenekler`: A \"Doğru\", B \"Yanlış\"); boşluk doldurma (`bosluk_doldurma`), eşleştirme (`eslestirme`), açık uçlu (`acik_uclu`); kısa metin varsa `okuma_anlama` ve `metin` kullan.",
+  "Kısa yazma, cevap sızıntısı yasağı ve emin olunamayan cevaplarda `kontrol: \"kendin_isaretle\"` kuralları tüm derslerde aynen geçerlidir.",
+  "",
   "## Şema Tutarlılığı",
   "10. `tur: \"coktan_secmeli\"` ile `cevap_turu: \"secenek\"` birlikte kullanılır; en az 2 benzersiz harfli (`A`, `B`, `C`, `D`) seçenek ver ve `dogru_cevap` bu harflerden biri olsun. Seçenekli sorularda `dogru_cevap` yalnız seçenek harfi (A/B/C/D).",
   "11. `cevap_turu: \"sayi\"` ise `dogru_cevap` yalnızca tam sayı olmalıdır (ör. \"12\", \"-3\").",
@@ -54,7 +59,11 @@ export function kullaniciIstemiOlustur(
       ? "Bu çalışma kâğıdı matematik dersine aittir (`ders: \"matematik\"`)."
       : ders === "turkce"
         ? "Bu çalışma kâğıdı Türkçe dersine aittir (`ders: \"turkce\"`)."
-        : "Fotoğraftaki çalışma kâğıdının dersini (`\"matematik\"` veya `\"turkce\"`) kendin belirle.";
+        : ders === "fen"
+          ? "Bu çalışma kâğıdı Fen Bilimleri dersine aittir (`ders: \"fen\"`)."
+          : ders === "sosyal"
+            ? "Bu çalışma kâğıdı Sosyal Bilgiler / Hayat Bilgisi dersine aittir (`ders: \"sosyal\"`)."
+            : "Fotoğraftaki çalışma kâğıdının dersini (`\"matematik\"`, `\"turkce\"`, `\"fen\"` veya `\"sosyal\"`) kendin belirle.";
 
   const satirlar = [
     dersSatiri,

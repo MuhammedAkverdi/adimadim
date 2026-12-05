@@ -15,7 +15,7 @@ function bosOlmayanMetin(maksUzunluk?: number) {
   });
 }
 
-export const dersSemasi = z.enum(["matematik", "turkce"]);
+export const dersSemasi = z.enum(["matematik", "turkce", "fen", "sosyal"]);
 
 export const sinifSemasi = z.literal([2, 3, 4]);
 

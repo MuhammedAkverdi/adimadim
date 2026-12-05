@@ -7,7 +7,7 @@ Bu belge AI ayrıştırma motoru (`T2`), Matematik ekranı (`T3`), Veli akışı
 | Yapı | Alan | Tip / Kısıt | Açıklama |
 |---|---|---|---|
 | **Odev** | `surum` | `1` (literal) | Sözleşme sürümü |
-| | `ders` | `"matematik" \| "turkce"` | Ödevin dersi |
+| | `ders` | `"matematik" \| "turkce" \| "fen" \| "sosyal"` | Ödevin dersi (Hayat Bilgisi sayfaları `sosyal` sayılır) |
 | | `sinif?` | `2 \| 3 \| 4` | Hedef sınıf düzeyi |
 | | `baslik` | `string` (1–80 kr.) | Kısa, çocuk dostu ödev başlığı |
 | | `metin?` | `OkumaMetni` | Okuma parçası (`baslik?`, `cumleler: { no, metin }[]`) |

@@ -6,6 +6,7 @@ import {
   SISTEM_TALIMATI,
   kullaniciIstemiOlustur,
 } from "@/lib/ai/istem";
+import { icgoruOturumOzetiSemasi } from "@/lib/ai/icgoru";
 import {
   VARSAYILAN_MODEL,
   VARSAYILAN_ZAMAN_ASIMI_MS,
@@ -130,6 +131,45 @@ describe("istem.ts — sistem ve kullanıcı talimatları", () => {
     expect(istem).toContain("1. Hata satırı 1");
     expect(istem).toContain("10. Hata satırı 10");
     expect(istem).not.toContain("Hata satırı 11");
+  });
+
+  it("sistem talimatı fen ve sosyal ders algılama tanımlarını ve doğru-yanlış eşlemesini içerir", () => {
+    expect(SISTEM_TALIMATI).toContain("Sayfanın dersini kendin belirle");
+    expect(SISTEM_TALIMATI).toContain("Fen Bilimleri");
+    expect(SISTEM_TALIMATI).toContain("Sosyal Bilgiler veya Hayat Bilgisi");
+    expect(SISTEM_TALIMATI).toContain("doğru-yanlış");
+    expect(SISTEM_TALIMATI).toContain("Doğru");
+    expect(SISTEM_TALIMATI).toContain("Yanlış");
+  });
+
+  it("kullaniciIstemiOlustur fen, sosyal ve otomatik tercihlerini doğru üretir", () => {
+    expect(kullaniciIstemiOlustur("fen")).toContain('`ders: "fen"`');
+    expect(kullaniciIstemiOlustur("sosyal")).toContain('`ders: "sosyal"`');
+    const otomatik = kullaniciIstemiOlustur("otomatik");
+    expect(otomatik).toContain('"matematik"');
+    expect(otomatik).toContain('"turkce"');
+    expect(otomatik).toContain('"fen"');
+    expect(otomatik).toContain('"sosyal"');
+  });
+
+  it("icgoruOturumOzetiSemasi fen ve sosyal derslerini kabul eder, 'hayat' değerini reddeder", () => {
+    const temel = {
+      tarih: "2026-12-05",
+      soruSayisi: 5,
+      kendiCozdugu: 4,
+      ipucuSayisi: 2,
+      sureDakika: 8,
+      molaSayisi: 0,
+    };
+    expect(
+      icgoruOturumOzetiSemasi.safeParse({ ...temel, ders: "fen" }).success
+    ).toBe(true);
+    expect(
+      icgoruOturumOzetiSemasi.safeParse({ ...temel, ders: "sosyal" }).success
+    ).toBe(true);
+    expect(
+      icgoruOturumOzetiSemasi.safeParse({ ...temel, ders: "hayat" }).success
+    ).toBe(false);
   });
 });
 

@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
+import { dersSemasi } from "@/lib/schema";
 import {
   CagriSiniriAsildiHatasi,
   VARSAYILAN_KONUM,
@@ -54,7 +55,7 @@ function sinirliIcgoruMetni(maksKelime: number, alanAdi: string) {
 
 export const icgoruOturumOzetiSemasi = z
   .object({
-    ders: z.enum(["matematik", "turkce"]),
+    ders: dersSemasi,
     tarih: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, "Tarih YYYY-AA-GG biçiminde olmalıdır."),
