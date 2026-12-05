@@ -33,6 +33,9 @@ export type DefterIstemciSonucu =
 export const DEFTER_FALLBACK_MESAJ =
   "Şu an defterine bakamadım. Biraz sonra tekrar deneyebilirsin.";
 
+export const CEVAP_FALLBACK_MESAJ =
+  "Şu an cevabına bakamadım. Biraz sonra tekrar deneyebilirsin.";
+
 export const DEFTER_OKUNAMADI_MESAJ =
   "Fotoğraf net değil, biraz yaklaştırıp tekrar çeker misin?";
 
@@ -192,12 +195,21 @@ export async function canliIpucuIste(
   }
 }
 
-export interface DefterKontrolIstekSecenekleri {
-  soru: Soru;
-  dosya: File;
-  signal?: AbortSignal;
-  zamanAsimiMs?: number;
-}
+export type DefterKontrolIstekSecenekleri =
+  | {
+      soru: Soru;
+      dosya: File;
+      cevap?: undefined;
+      signal?: AbortSignal;
+      zamanAsimiMs?: number;
+    }
+  | {
+      soru: Soru;
+      cevap: string;
+      dosya?: undefined;
+      signal?: AbortSignal;
+      zamanAsimiMs?: number;
+    };
 
 function gecerliDefterYanitiMi(deger: unknown): deger is DefterYanitiVeri {
   if (!deger || typeof deger !== "object") return false;
@@ -221,20 +233,32 @@ function gecerliDefterYanitiMi(deger: unknown): deger is DefterYanitiVeri {
 export async function defterKontrolIste(
   secenekler: DefterKontrolIstekSecenekleri,
 ): Promise<DefterIstemciSonucu> {
+  const yaziliCevapModu = typeof secenekler.cevap === "string";
+  const yedekMesaj = yaziliCevapModu
+    ? CEVAP_FALLBACK_MESAJ
+    : DEFTER_FALLBACK_MESAJ;
+
   const soruYuk = defterSorusuHazirla(secenekler.soru);
   if (!soruYuk) {
-    return { tamam: false, mesaj: DEFTER_FALLBACK_MESAJ };
-  }
-
-  let gonderilecekDosya: File;
-  try {
-    gonderilecekDosya = await fotoKucult(secenekler.dosya);
-  } catch {
-    gonderilecekDosya = secenekler.dosya;
+    return { tamam: false, mesaj: yedekMesaj };
   }
 
   const form = new FormData();
-  form.append("gorsel", gonderilecekDosya);
+  if (yaziliCevapModu) {
+    const temizCevap = secenekler.cevap.trim().slice(0, 200);
+    if (temizCevap.length === 0) {
+      return { tamam: false, mesaj: yedekMesaj };
+    }
+    form.append("cevap", temizCevap);
+  } else {
+    let gonderilecekDosya: File;
+    try {
+      gonderilecekDosya = await fotoKucult(secenekler.dosya);
+    } catch {
+      gonderilecekDosya = secenekler.dosya;
+    }
+    form.append("gorsel", gonderilecekDosya);
+  }
   form.append("soru", JSON.stringify(soruYuk));
 
   const { signal, temizle } = zamanAsimliSinyalOlustur(
@@ -253,7 +277,7 @@ export async function defterKontrolIste(
     try {
       veri = await yanit.json();
     } catch {
-      return { tamam: false, mesaj: DEFTER_FALLBACK_MESAJ };
+      return { tamam: false, mesaj: yedekMesaj };
     }
 
     if (
@@ -278,9 +302,9 @@ export async function defterKontrolIste(
       return { tamam: false, mesaj: (veri as { mesaj: string }).mesaj.trim() };
     }
 
-    return { tamam: false, mesaj: DEFTER_FALLBACK_MESAJ };
+    return { tamam: false, mesaj: yedekMesaj };
   } catch {
-    return { tamam: false, mesaj: DEFTER_FALLBACK_MESAJ };
+    return { tamam: false, mesaj: yedekMesaj };
   } finally {
     temizle();
   }

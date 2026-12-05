@@ -124,7 +124,9 @@ describe("Türkçe SoruKarti — elle işaretlenen sorularda defter kontrol nokt
     );
 
     expect(screen.queryByText(/Defterime yazdım/i)).toBeNull();
-    expect(screen.getByText("Cevabını defterine yaz.")).toBeTruthy();
+    expect(
+      screen.getByText("Cevabını defterine yaz, sonra buraya da yaz."),
+    ).toBeTruthy();
     expect(
       screen.queryByRole("button", { name: "Velimle kontrol ettik" }),
     ).toBeNull();
@@ -381,7 +383,9 @@ describe("MatematikAkisi — elle işaretlenen sorularda defter kontrol noktası
 
     expect(screen.queryByText(/Defterime yazdım/i)).toBeNull();
     expect(screen.queryByRole("button", { name: "Yaptım" })).toBeNull();
-    expect(screen.getByText("Cevabını defterine yaz.")).toBeTruthy();
+    expect(
+      screen.getByText("Cevabını defterine yaz, sonra buraya da yaz."),
+    ).toBeTruthy();
 
     const dugmeler = screen.getAllByRole("button").map((b) => b.textContent?.trim());
     const yardimIdx = dugmeler.findIndex((t) => t?.includes("Yardım iste"));

@@ -1,3 +1,4 @@
+import { cevapKontrol } from "@/lib/check";
 import type { Soru } from "@/lib/types";
 import {
   DEFTER_FALLBACK_MESAJ,
@@ -8,12 +9,15 @@ import {
 
 export const DEFTER_KONTROL_ZAMAN_ASIMI_MS = 20_000;
 export const DEFTER_BEKLEME_MESAJ = "Adım defterine bakıyor…";
+export const CEVAP_BEKLEME_MESAJ = "Adım cevabına bakıyor…";
+export const BOS_CEVAP_MESAJ = "Cevabı kutuya yazar mısın?";
 export const DEFTER_VELI_MESAJ = "Bu soruya velinle birlikte bakın.";
 export const DEFTER_KAMERA_YOK_MESAJ =
   "Şu an kamera açılamadı. Velinle birlikte kontrol edebilirsin.";
 export const DEFTER_VELI_BUTON_METNI = "Velimle kontrol ettik";
 export const DEFTER_BUTON_METNI = "Defterimi kontrol et";
-export const DEFTER_YONERGE_METNI = "Cevabını defterine yaz.";
+export const DEFTER_YONERGE_METNI =
+  "Cevabını defterine yaz, sonra buraya da yaz.";
 
 export type DefterKontrolKarari =
   | {
@@ -101,6 +105,42 @@ export async function kendinDefterKontrolEt(
   const sonuc = await defterKontrolIste({
     soru: secenekler.soru,
     dosya: secenekler.dosya,
+    signal: secenekler.signal,
+    zamanAsimiMs: secenekler.zamanAsimiMs ?? DEFTER_KONTROL_ZAMAN_ASIMI_MS,
+  });
+
+  return defterSonucunuYorumla(sonuc);
+}
+
+export function yerelKendinCevapKontrol(
+  soru: Soru,
+  cevap: string,
+): "dogru" | "belirsiz" {
+  if (!soru.dogru_cevap?.trim()) {
+    return "belirsiz";
+  }
+  const sonuc = cevapKontrol({ ...soru, kontrol: "otomatik" }, cevap);
+  return sonuc === "dogru" ? "dogru" : "belirsiz";
+}
+
+export interface KendinCevapKontrolSecenekleri {
+  soru: Soru;
+  cevap: string;
+  signal?: AbortSignal;
+  zamanAsimiMs?: number;
+}
+
+export async function kendinCevapKontrolEt(
+  secenekler: KendinCevapKontrolSecenekleri,
+): Promise<DefterKontrolKarari> {
+  const temiz = secenekler.cevap.trim();
+  if (yerelKendinCevapKontrol(secenekler.soru, temiz) === "dogru") {
+    return { tip: "tamam", tesvik: "" };
+  }
+
+  const sonuc = await defterKontrolIste({
+    soru: secenekler.soru,
+    cevap: temiz,
     signal: secenekler.signal,
     zamanAsimiMs: secenekler.zamanAsimiMs ?? DEFTER_KONTROL_ZAMAN_ASIMI_MS,
   });

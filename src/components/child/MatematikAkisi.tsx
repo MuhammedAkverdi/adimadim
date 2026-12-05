@@ -49,11 +49,16 @@ import {
 } from "./canliAi";
 import { DefterKamera } from "./DefterKamera";
 import {
+  BOS_CEVAP_MESAJ,
+  CEVAP_BEKLEME_MESAJ,
   DEFTER_BEKLEME_MESAJ,
   DEFTER_BUTON_METNI,
   DEFTER_VELI_BUTON_METNI,
   DEFTER_YONERGE_METNI,
+  type DefterKontrolKarari,
+  kendinCevapKontrolEt,
   kendinDefterKontrolEt,
+  yerelKendinCevapKontrol,
 } from "./defterKontrol";
 import { OdevSayfasi } from "./OdevSayfasi";
 import { useGeriSayim } from "./useGeriSayim";
@@ -190,6 +195,10 @@ export function MatematikAkisi({
   const [adimaAnlatAcik, setAdimaAnlatAcik] = useState(false);
   const [yardimAcik, setYardimAcik] = useState(false);
   const [kendinDefterYukleniyor, setKendinDefterYukleniyor] = useState(false);
+  const [kendinBeklemeMetni, setKendinBeklemeMetni] = useState(
+    DEFTER_BEKLEME_MESAJ,
+  );
+  const [kendinBosUyari, setKendinBosUyari] = useState(false);
   const [kendinBalonMesaj, setKendinBalonMesaj] = useState<string | null>(null);
   const [kendinBalonAltMesaj, setKendinBalonAltMesaj] = useState<string | null>(
     null,
@@ -281,6 +290,7 @@ export function MatematikAkisi({
     setBalonAltMesaj(null);
     setBalonYukleniyor(false);
     setKendinDefterYukleniyor(false);
+    setKendinBosUyari(false);
     setKendinBalonMesaj(null);
     setKendinBalonAltMesaj(null);
     setDefterHata(null);
@@ -454,26 +464,8 @@ export function MatematikAkisi({
     }
   }
 
-  async function handleKendinDefterDosyaSec(dosya: File) {
-    if (!aktifSoru || durum.asama !== "kart" || kilitli) return;
-
-    canliAbortRef.current?.abort();
-    const controller = new AbortController();
-    canliAbortRef.current = controller;
-
-    setKendinDefterYukleniyor(true);
-    setKendinBalonMesaj(null);
-    setKendinBalonAltMesaj(null);
-    setDefterHata(null);
-
-    const karar = await kendinDefterKontrolEt({
-      soru: aktifSoru,
-      dosya,
-      signal: controller.signal,
-    });
-
-    if (controller.signal.aborted) return;
-    setKendinDefterYukleniyor(false);
+  function kendinKararUygula(karar: DefterKontrolKarari) {
+    if (!aktifSoru) return;
 
     if (karar.tip === "tamam") {
       canliDurumuSifirla(true);
@@ -530,9 +522,80 @@ export function MatematikAkisi({
     setDefterHata(karar.mesaj);
   }
 
+  async function handleKendinCevapKontrol(event: FormEvent) {
+    event.preventDefault();
+    if (
+      !aktifSoru ||
+      durum.asama !== "kart" ||
+      kilitli ||
+      kendinDefterYukleniyor
+    ) {
+      return;
+    }
+
+    const temiz = girdi.trim();
+    if (temiz.length === 0) {
+      setKendinBosUyari(true);
+      return;
+    }
+
+    setKendinBosUyari(false);
+    setKendinBalonMesaj(null);
+    setKendinBalonAltMesaj(null);
+    setDefterHata(null);
+
+    if (yerelKendinCevapKontrol(aktifSoru, temiz) === "dogru") {
+      kendinKararUygula({ tip: "tamam", tesvik: "" });
+      return;
+    }
+
+    canliAbortRef.current?.abort();
+    const controller = new AbortController();
+    canliAbortRef.current = controller;
+
+    setKendinBeklemeMetni(CEVAP_BEKLEME_MESAJ);
+    setKendinDefterYukleniyor(true);
+
+    const karar = await kendinCevapKontrolEt({
+      soru: aktifSoru,
+      cevap: temiz,
+      signal: controller.signal,
+    });
+
+    if (controller.signal.aborted) return;
+    setKendinDefterYukleniyor(false);
+    kendinKararUygula(karar);
+  }
+
+  async function handleKendinDefterDosyaSec(dosya: File) {
+    if (!aktifSoru || durum.asama !== "kart" || kilitli) return;
+
+    canliAbortRef.current?.abort();
+    const controller = new AbortController();
+    canliAbortRef.current = controller;
+
+    setKendinBosUyari(false);
+    setKendinBeklemeMetni(DEFTER_BEKLEME_MESAJ);
+    setKendinDefterYukleniyor(true);
+    setKendinBalonMesaj(null);
+    setKendinBalonAltMesaj(null);
+    setDefterHata(null);
+
+    const karar = await kendinDefterKontrolEt({
+      soru: aktifSoru,
+      dosya,
+      signal: controller.signal,
+    });
+
+    if (controller.signal.aborted) return;
+    setKendinDefterYukleniyor(false);
+    kendinKararUygula(karar);
+  }
+
   function handleKendinDefterHata(mesaj: string) {
     if (!aktifSoru || durum.asama !== "kart" || kilitli) return;
     setKendinDefterYukleniyor(false);
+    setKendinBosUyari(false);
     setKendinBalonMesaj(null);
     setKendinBalonAltMesaj(null);
     setDefterHata(mesaj);
@@ -945,9 +1008,44 @@ export function MatematikAkisi({
             ) : (
               <div className="mt-8">
                 {aktifSoru.kontrol === "kendin_isaretle" ? (
-                  <p className="font-arayuz text-[22px] font-extrabold text-metin-ana sm:text-[24px]">
-                    {DEFTER_YONERGE_METNI}
-                  </p>
+                  <div className="flex flex-col gap-4">
+                    <p className="font-arayuz text-[22px] font-extrabold text-metin-ana sm:text-[24px]">
+                      {DEFTER_YONERGE_METNI}
+                    </p>
+                    <form
+                      onSubmit={handleKendinCevapKontrol}
+                      className="flex flex-wrap items-center gap-4"
+                    >
+                      <AnswerBox
+                        id="cevap-kutusu"
+                        value={girdi}
+                        onChange={(v) => {
+                          setGirdi(v);
+                          setKendinBosUyari(false);
+                        }}
+                        aria-label="Cevabın"
+                        placeholder="Yaz"
+                        disabled={kilitli || kendinDefterYukleniyor}
+                        maxLength={200}
+                        inputMode={
+                          aktifSoru.cevap_turu === "sayi" ? "numeric" : "text"
+                        }
+                        className={
+                          aktifSoru.cevap_turu === "metin"
+                            ? "w-full max-w-[360px] text-[24px]"
+                            : "w-full max-w-[260px]"
+                        }
+                      />
+                      <Button
+                        type="submit"
+                        varyant="ana"
+                        ikon="/ikon/onay.svg"
+                        disabled={kilitli || kendinDefterYukleniyor}
+                      >
+                        Kontrol et
+                      </Button>
+                    </form>
+                  </div>
                 ) : aktifSoru.cevap_turu === "secenek" &&
                   aktifSoru.secenekler ? (
                   <form
@@ -1067,13 +1165,26 @@ export function MatematikAkisi({
                   </div>
                 ) : null}
 
+                {aktifSoru.kontrol === "kendin_isaretle" &&
+                !kilitli &&
+                kendinBosUyari ? (
+                  <div
+                    role="status"
+                    className="mt-6 rounded-[22px] border-2 border-sari bg-sari-acik px-5 py-4"
+                  >
+                    <p className="font-arayuz text-[20px] font-extrabold text-metin-ana">
+                      {BOS_CEVAP_MESAJ}
+                    </p>
+                  </div>
+                ) : null}
+
                 {aktifSoru.kontrol === "kendin_isaretle" && !kilitli ? (
                   <>
                     <AdimBalonu
                       mesaj={defterHata ?? kendinBalonMesaj}
                       altMesaj={defterHata ? null : kendinBalonAltMesaj}
                       yukleniyor={kendinDefterYukleniyor}
-                      yukleniyorMetni={DEFTER_BEKLEME_MESAJ}
+                      yukleniyorMetni={kendinBeklemeMetni}
                       onSesliOku={sesliOkumaVar ? sesliOkuVeyaDurdur : null}
                     />
                     {defterHata ? (
@@ -1162,7 +1273,7 @@ export function MatematikAkisi({
                       disabled={kilitli}
                       etiket={DEFTER_BUTON_METNI}
                       boyut="kompakt"
-                      varyant="ana"
+                      varyant="ikincil"
                     />
                   </div>
                 ) : (
