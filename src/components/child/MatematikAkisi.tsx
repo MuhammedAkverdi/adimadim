@@ -62,6 +62,7 @@ import {
   yerelKendinCevapKontrol,
 } from "./defterKontrol";
 import { OdevSayfasi } from "./OdevSayfasi";
+import { SoruGorseli, soruOkumaMetniOlustur } from "./SoruGorseli";
 import { useGeriSayim } from "./useGeriSayim";
 
 export const KART_SURESI_SN = 120;
@@ -204,6 +205,7 @@ export function MatematikAkisi({
   const sadeGecis = Boolean(azaltilmisHareket || odakModu);
 
   const aktifSoru = odev.sorular[durum.soruIndeks] ?? odev.sorular[0];
+  const soruOkumaMetni = soruOkumaMetniOlustur(aktifSoru);
   const aktifMikroAdim =
     aktifSoru.mikro_adimlar[durum.mikroAdimIndeks] ??
     aktifSoru.mikro_adimlar[0];
@@ -233,12 +235,12 @@ export function MatematikAkisi({
       : null;
 
   useEffect(() => {
-    if (durum.asama === "kart" && aktifSoru?.govde) {
-      void tercihliOnYukle(aktifSoru.govde);
+    if (durum.asama === "kart" && soruOkumaMetni) {
+      void tercihliOnYukle(soruOkumaMetni);
     } else if (aktifIpucuMetni) {
       void tercihliOnYukle(aktifIpucuMetni);
     }
-  }, [durum.asama, aktifSoru, aktifIpucuMetni]);
+  }, [durum.asama, soruOkumaMetni, aktifIpucuMetni]);
 
   // Odak modunda yeni kart açılınca soru metni bir kez otomatik okunur
   useEffect(() => {
@@ -249,16 +251,16 @@ export function MatematikAkisi({
     if (
       durum.asama === "kart" &&
       !odakMolaAcik &&
-      aktifSoru?.govde &&
+      soruOkumaMetni &&
       sesliOkumaVar
     ) {
       const kartAnahtari = `${durum.soruIndeks}:${aktifSoru.id}`;
       if (sonOtomatikOkunanKartRef.current !== kartAnahtari) {
         sonOtomatikOkunanKartRef.current = kartAnahtari;
-        void tercihliSesliOku(aktifSoru.govde);
+        void tercihliSesliOku(soruOkumaMetni);
       }
     }
-  }, [odakModu, durum.asama, durum.soruIndeks, odakMolaAcik, aktifSoru, sesliOkumaVar]);
+  }, [odakModu, durum.asama, durum.soruIndeks, odakMolaAcik, aktifSoru.id, soruOkumaMetni, sesliOkumaVar]);
 
   // Yardım bölümü açılınca yatay kaydırma yapmadan odakla ve dikeyde görünür kıl
   useEffect(() => {
@@ -1171,6 +1173,12 @@ export function MatematikAkisi({
               {aktifSoru.govde}
             </h1>
 
+            <SoruGorseli
+              soru={aktifSoru}
+              demoModu={demoModu ?? fixtureOdevMi(odev)}
+              className="mt-5"
+            />
+
             {durum.asama === "dogru" ? (
               <div
                 role="status"
@@ -1474,13 +1482,13 @@ export function MatematikAkisi({
                         type="button"
                         data-sesli-oku-btn="true"
                         aria-label={
-                          okunan === aktifSoru.govde.trim()
+                          okunan === soruOkumaMetni.trim()
                             ? "Dinleniyor…"
                             : "Sesli Oku"
                         }
                         title="Sesli Oku"
-                        aria-pressed={okunan === aktifSoru.govde.trim()}
-                        onClick={() => sesliOkuVeyaDurdur(aktifSoru.govde)}
+                        aria-pressed={okunan === soruOkumaMetni.trim()}
+                        onClick={() => sesliOkuVeyaDurdur(soruOkumaMetni)}
                         className="inline-flex min-h-[56px] min-w-[56px] shrink-0 cursor-pointer items-center justify-center rounded-[18px] border-2 border-cizgi bg-zemin px-3.5 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
                       >
                         <Image
@@ -1543,8 +1551,8 @@ export function MatematikAkisi({
                       <button
                         type="button"
                         data-sesli-oku-btn="true"
-                        aria-pressed={okunan === aktifSoru.govde.trim()}
-                        onClick={() => sesliOkuVeyaDurdur(aktifSoru.govde)}
+                        aria-pressed={okunan === soruOkumaMetni.trim()}
+                        onClick={() => sesliOkuVeyaDurdur(soruOkumaMetni)}
                         className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center gap-2 rounded-[18px] border-2 border-cizgi bg-zemin px-4 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
                       >
                         <Image
@@ -1557,7 +1565,7 @@ export function MatematikAkisi({
                           className="h-5 w-5 shrink-0 object-contain"
                         />
                         <span>
-                          {okunan === aktifSoru.govde.trim()
+                          {okunan === soruOkumaMetni.trim()
                             ? "Dinleniyor…"
                             : "Sesli Oku"}
                         </span>
@@ -1581,8 +1589,8 @@ export function MatematikAkisi({
                         <button
                           type="button"
                           data-sesli-oku-btn="true"
-                          aria-pressed={okunan === aktifSoru.govde.trim()}
-                          onClick={() => sesliOkuVeyaDurdur(aktifSoru.govde)}
+                          aria-pressed={okunan === soruOkumaMetni.trim()}
+                          onClick={() => sesliOkuVeyaDurdur(soruOkumaMetni)}
                           className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center gap-2 rounded-[18px] border-2 border-cizgi bg-zemin px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
                         >
                           <Image
@@ -1595,7 +1603,7 @@ export function MatematikAkisi({
                             className="h-5 w-5 shrink-0 object-contain"
                           />
                           <span>
-                            {okunan === aktifSoru.govde.trim()
+                            {okunan === soruOkumaMetni.trim()
                               ? "Dinleniyor…"
                               : "Sesli Oku"}
                           </span>
