@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import Image from "next/image";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import {
   AnswerBox,
   Button,
   Card,
   Chip,
-  Mascot,
   SpeechBubble,
   StarBurst,
   StickyNote,
@@ -18,6 +18,9 @@ import { OkumaPaneli } from "./OkumaPaneli";
 import { sesiDurdur, seslendir, useSesliOkumaVar } from "./sesliOku";
 
 const EN_FAZLA_YANLIS = 3;
+
+const KUCUK_IKINCIL_BTN =
+  "inline-flex min-h-[44px] max-w-full cursor-pointer items-center justify-center gap-2 rounded-[18px] border-2 border-cizgi bg-kart px-3.5 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50";
 
 export interface SoruKartiProps {
   soru: Soru;
@@ -35,7 +38,9 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
   const [seviye, setSeviye] = useState<0 | IpucuSeviyesi>(0);
   const [mikroAdimIndeks, setMikroAdimIndeks] = useState(0);
   const [metinAcik, setMetinAcik] = useState(false);
+  const [yardimAcik, setYardimAcik] = useState(false);
   const sesli = useSesliOkumaVar();
+  const yardimPanelId = useId();
 
   useEffect(() => {
     return () => {
@@ -68,7 +73,7 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
   }
 
   function ipucuAc() {
-    if (seviye >= 3) return;
+    if (bitti || seviye >= 3) return;
     const yeni = (seviye + 1) as IpucuSeviyesi;
     olayEkleSimdi({ tip: "ipucu_acildi", soru_id: soru.id, seviye: yeni });
     setSeviye(yeni);
@@ -95,177 +100,236 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
   }
 
   return (
-    <div className="grid w-full min-w-0 items-start gap-8 lg:grid-cols-[3fr_2fr]">
-      <div className="flex min-w-0 flex-col gap-8">
-        <Card data-testid="soru-karti" className="w-full min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Chip renk="lila">{`Türkçe · Soru ${soru.no}`}</Chip>
-            {cokluMikroAdim ? (
-              <span className="font-arayuz text-[16px] font-bold text-metin-ikincil">
-                {`Küçük adım ${mikroAdimIndeks + 1} / ${soru.mikro_adimlar.length}`}
-              </span>
-            ) : null}
+    <div className="mx-auto flex w-full max-w-[820px] min-w-0 flex-col gap-6">
+      <Card data-testid="soru-karti" className="w-full min-w-0 !px-5 !py-6 sm:!px-12 sm:!py-10">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Chip renk="lila">{`Türkçe · Soru ${soru.no}`}</Chip>
+        </div>
+
+        <h1 className="mt-5 break-words font-baslik text-[26px] font-extrabold leading-tight sm:text-[38px]">
+          {soru.govde}
+        </h1>
+
+        {soru.kontrol === "kendin_isaretle" ? (
+          <div className="mt-7 flex flex-col items-start gap-5">
+            <p className="text-[22px] font-bold sm:text-[24px]">Cevabını defterine yaz.</p>
+            <Button ikon="/ikon/onay.svg" onClick={kendimYaptim} className="max-w-full">
+              Defterime yazdım
+            </Button>
           </div>
-          <h1 className="mt-5 break-words font-baslik text-[28px] font-extrabold leading-tight sm:text-[40px]">
-            {soru.govde}
-          </h1>
-
-          <div className="mt-5">
-            <StickyNote>
-              <p className="break-words font-okuma text-[20px] leading-[1.45] sm:text-[22px]">
-                {aktifMikroAdim.yonerge}
-              </p>
-            </StickyNote>
-
-            {!bitti && sonrakiMikroAdimVar ? (
-              <div className="mt-3">
-                <button
-                  type="button"
-                  onClick={mikroAdimIlerle}
-                  className="min-h-[44px] cursor-pointer rounded-[16px] border-2 border-cizgi bg-zemin px-4 py-2.5 text-left font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
-                >
-                  Bu adımı yaptım, sıradaki küçük adım
-                </button>
-              </div>
-            ) : null}
-          </div>
-
-          {soru.kontrol === "kendin_isaretle" ? (
-            <div className="mt-7 flex flex-col items-start gap-5">
-              <p className="text-[24px] font-bold">Cevabını defterine yaz.</p>
-              <Button ikon="/ikon/onay.svg" onClick={kendimYaptim}>
-                Defterime yazdım
-              </Button>
-            </div>
-          ) : soru.cevap_turu === "secenek" ? (
-            <div className="mt-7 flex flex-col gap-5">
-              {soru.secenekler?.map((secenek) => (
-                <button
-                  key={secenek.harf}
-                  type="button"
-                  disabled={bitti}
-                  aria-pressed={secilen === secenek.harf}
-                  onClick={() => {
-                    setSecilen(secenek.harf);
-                    kontrolEt(secenek.harf);
-                  }}
-                  className={[
-                    "flex min-h-[84px] w-full min-w-0 cursor-pointer items-center gap-4 rounded-[24px] border-[3px] bg-zemin px-4 py-3 text-left text-[22px] font-extrabold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed sm:gap-5 sm:text-[30px]",
-                    secilen === secenek.harf ? "border-lila" : "border-cizgi",
-                  ].join(" ")}
-                >
-                  <span className="inline-flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-lila font-baslik text-[24px] text-metin-ters">
-                    {secenek.harf}
-                  </span>
-                  <span className="min-w-0 break-words">{secenek.metin}</span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <form onSubmit={gonder} className="mt-7 flex flex-wrap items-center gap-5">
-              <AnswerBox
-                value={deger}
-                onChange={(v) => {
-                  setDeger(v);
-                  setUyari(false);
-                }}
-                aria-label="Cevabın"
-                inputMode={soru.cevap_turu === "sayi" ? "numeric" : "text"}
-                placeholder="Yaz"
+        ) : soru.cevap_turu === "secenek" ? (
+          <div className="mt-7 flex flex-col gap-4 sm:gap-5">
+            {soru.secenekler?.map((secenek) => (
+              <button
+                key={secenek.harf}
+                type="button"
                 disabled={bitti}
-                className="w-full max-w-[420px]"
-              />
-              <Button type="submit" ikon="/ikon/onay.svg" disabled={bitti}>
-                Kontrol et
-              </Button>
-            </form>
-          )}
-
-          <div role="status" className="mt-6 text-[24px] font-extrabold sm:text-[26px]">
-            {dogru ? (
-              <div className="flex flex-wrap items-center gap-3">
-                <p>Harika! Doğru yaptın.</p>
-                <StarBurst />
-              </div>
-            ) : kilitli ? (
-              <p>Bu soruya velinle birlikte bakın.</p>
-            ) : uyari ? (
-              <p>Cevabı kutuya yazar mısın?</p>
-            ) : yanlis > 0 ? (
-              <p>Bir daha bakalım.</p>
-            ) : null}
+                aria-pressed={secilen === secenek.harf}
+                onClick={() => {
+                  setSecilen(secenek.harf);
+                  kontrolEt(secenek.harf);
+                }}
+                className={[
+                  "flex min-h-[68px] w-full min-w-0 cursor-pointer items-center gap-4 rounded-[24px] border-[3px] bg-zemin px-4 py-3 text-left text-[20px] font-extrabold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed sm:min-h-[84px] sm:gap-5 sm:text-[28px]",
+                  secilen === secenek.harf ? "border-lila" : "border-cizgi",
+                ].join(" ")}
+              >
+                <span className="inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full bg-lila font-baslik text-[22px] text-metin-ters sm:h-[52px] sm:w-[52px] sm:text-[24px]">
+                  {secenek.harf}
+                </span>
+                <span className="min-w-0 break-words">{secenek.metin}</span>
+              </button>
+            ))}
           </div>
-        </Card>
+        ) : (
+          <form onSubmit={gonder} className="mt-7 flex flex-wrap items-center gap-4 sm:gap-5">
+            <AnswerBox
+              value={deger}
+              onChange={(v) => {
+                setDeger(v);
+                setUyari(false);
+              }}
+              aria-label="Cevabın"
+              inputMode={soru.cevap_turu === "sayi" ? "numeric" : "text"}
+              placeholder="Yaz"
+              disabled={bitti}
+              className="w-full max-w-[420px]"
+            />
+            <Button type="submit" ikon="/ikon/onay.svg" disabled={bitti} className="max-w-full">
+              Kontrol et
+            </Button>
+          </form>
+        )}
 
-        <div className="flex flex-wrap items-center gap-4 sm:gap-5">
-          {sesli ? (
-            <Button
-              varyant="ikincil"
-              ikon="/ikon/hoparlor.svg"
-              onClick={() => seslendir(soru.govde)}
-              className="max-w-full"
-            >
-              Sesli Oku
-            </Button>
-          ) : null}
-          {!bitti ? (
-            <Button
-              varyant="ipucu"
-              ikon="/ikon/ampul.svg"
-              onClick={ipucuAc}
-              disabled={seviye >= 3}
-              className="max-w-full"
-            >
-              İpucu al
-            </Button>
-          ) : null}
-          {metin ? (
-            <Button
-              varyant="ikincil"
-              aria-expanded={metinAcik}
-              onClick={() => setMetinAcik((a) => !a)}
-              className="max-w-full"
-            >
-              {metinAcik ? "Metni kapat" : "Metne bak"}
-            </Button>
-          ) : null}
-          {bitti ? (
-            <Button ikon="/ikon/ok.svg" onClick={sonrakiSoru} className="max-w-full">
-              {sonSoruMu ? "Bitir" : "Sonraki soru"}
-            </Button>
+        <div role="status" className="mt-6 text-[22px] font-extrabold sm:text-[26px]">
+          {dogru ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p>Harika! Doğru yaptın.</p>
+              <StarBurst />
+            </div>
+          ) : kilitli ? (
+            <p>Bu soruya velinle birlikte bakın.</p>
+          ) : uyari ? (
+            <p>Cevabı kutuya yazar mısın?</p>
+          ) : yanlis > 0 ? (
+            <p>Bir daha bakalım.</p>
           ) : null}
         </div>
-      </div>
 
-      <div className="flex min-w-0 flex-col items-center gap-6">
-        {seviye > 0 ? (
-          <div data-testid="ipucu-alani" className="w-full min-w-0">
-            <SpeechBubble seviye={seviye}>
-              <p className="break-words font-okuma text-[22px] font-extrabold leading-snug sm:text-[24px]">
-                {ipuclari[seviye - 1]}
-              </p>
-              {sesli ? (
-                <div className="mt-4">
-                  <Button
-                    varyant="ikincil"
-                    ikon="/ikon/hoparlor.svg"
-                    onClick={() => seslendir(ipuclari[seviye - 1])}
-                    className="max-w-full"
-                  >
-                    İpucunu sesli oku
-                  </Button>
+        <div className="mt-6 flex flex-wrap items-center gap-3 border-t-2 border-cizgi/70 pt-5">
+          <button
+            type="button"
+            aria-expanded={yardimAcik}
+            aria-controls={yardimPanelId}
+            disabled={bitti && !yardimAcik}
+            onClick={() => setYardimAcik((a) => !a)}
+            className="inline-flex min-h-[48px] max-w-full cursor-pointer items-center justify-center gap-2.5 rounded-[20px] border-2 border-cizgi bg-kart px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu shadow-[0_4px_0_var(--cizgi)] active:enabled:translate-y-0.5 active:enabled:shadow-[0_2px_0_var(--cizgi)] hover:bg-yesil-acik/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Image
+              src="/maskot/kaplumbaga-mutlu.svg"
+              alt=""
+              width={28}
+              height={22}
+              unoptimized
+              aria-hidden="true"
+              className="h-6 w-7 shrink-0 object-contain"
+            />
+            <span>Yardım iste</span>
+          </button>
+
+          {metin ? (
+            <button
+              type="button"
+              aria-expanded={metinAcik}
+              onClick={() => setMetinAcik((a) => !a)}
+              className={KUCUK_IKINCIL_BTN}
+            >
+              {metinAcik ? "Metni kapat" : "Metne bak"}
+            </button>
+          ) : null}
+
+          {sesli ? (
+            <button
+              type="button"
+              onClick={() => seslendir(soru.govde)}
+              className={KUCUK_IKINCIL_BTN}
+            >
+              <Image
+                src="/ikon/hoparlor.svg"
+                alt=""
+                width={20}
+                height={20}
+                unoptimized
+                aria-hidden="true"
+                className="h-5 w-5 shrink-0 object-contain"
+              />
+              <span>Sesli Oku</span>
+            </button>
+          ) : null}
+        </div>
+      </Card>
+
+      {bitti ? (
+        <div className="flex flex-wrap items-center gap-4">
+          <Button ikon="/ikon/ok.svg" onClick={sonrakiSoru} className="max-w-full">
+            {sonSoruMu ? "Bitir" : "Sonraki soru"}
+          </Button>
+        </div>
+      ) : null}
+
+      {yardimAcik ? (
+        <section id={yardimPanelId} aria-label="Yardım bölümü" data-testid="yardim-bolumu">
+          <Card className="w-full min-w-0 !px-5 !py-6 sm:!px-10 sm:!py-8">
+            <div className="flex flex-col gap-5">
+              <div>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-arayuz text-[16px] font-extrabold text-metin-ikincil">
+                    {cokluMikroAdim
+                      ? `Küçük adım ${mikroAdimIndeks + 1} / ${soru.mikro_adimlar.length}`
+                      : "Küçük adım"}
+                  </span>
                 </div>
-              ) : null}
-            </SpeechBubble>
-          </div>
-        ) : null}
-        <Mascot hal={dogru ? "sevincli" : seviye > 0 ? "dusunen" : "mutlu"} />
-        {metin && metinAcik ? (
-          <Card className="w-full !px-5 !py-6">
-            <OkumaPaneli metin={metin} vurgulu={vurgulu} />
+
+                <StickyNote>
+                  <p className="break-words font-okuma text-[20px] leading-[1.45] sm:text-[22px]">
+                    {aktifMikroAdim.yonerge}
+                  </p>
+                </StickyNote>
+
+                {!bitti && sonrakiMikroAdimVar ? (
+                  <div className="mt-3">
+                    <button
+                      type="button"
+                      onClick={mikroAdimIlerle}
+                      className="min-h-[44px] max-w-full cursor-pointer rounded-[16px] border-2 border-cizgi bg-zemin px-4 py-2.5 text-left font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                    >
+                      Bu adımı yaptım, sıradaki küçük adım
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="flex flex-col items-start gap-4 border-t-2 border-cizgi/70 pt-5">
+                <Button
+                  varyant="ipucu"
+                  ikon="/ikon/ampul.svg"
+                  onClick={ipucuAc}
+                  disabled={bitti || seviye >= 3}
+                  className="!min-h-[56px] max-w-full !rounded-[24px] !pl-3 !pr-6 !text-[20px] sm:!text-[22px]"
+                >
+                  İpucu al
+                </Button>
+
+                {seviye > 0 ? (
+                  <div data-testid="ipucu-alani" className="w-full min-w-0">
+                    <SpeechBubble seviye={seviye} className="!p-5 sm:!p-8">
+                      <p className="break-words font-okuma text-[20px] font-extrabold leading-snug sm:text-[24px]">
+                        {ipuclari[seviye - 1]}
+                      </p>
+                      {sesli ? (
+                        <div className="mt-4">
+                          <button
+                            type="button"
+                            onClick={() => seslendir(ipuclari[seviye - 1])}
+                            className={KUCUK_IKINCIL_BTN}
+                          >
+                            <Image
+                              src="/ikon/hoparlor.svg"
+                              alt=""
+                              width={20}
+                              height={20}
+                              unoptimized
+                              aria-hidden="true"
+                              className="h-5 w-5 shrink-0 object-contain"
+                            />
+                            <span>İpucunu sesli oku</span>
+                          </button>
+                        </div>
+                      ) : null}
+                    </SpeechBubble>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="flex justify-end border-t-2 border-cizgi/70 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setYardimAcik(false)}
+                  className={KUCUK_IKINCIL_BTN}
+                >
+                  Kapat
+                </button>
+              </div>
+            </div>
           </Card>
-        ) : null}
-      </div>
+        </section>
+      ) : null}
+
+      {metin && metinAcik ? (
+        <Card className="w-full min-w-0 !px-5 !py-6">
+          <OkumaPaneli metin={metin} vurgulu={vurgulu} />
+        </Card>
+      ) : null}
     </div>
   );
 }

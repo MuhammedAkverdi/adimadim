@@ -37,9 +37,13 @@ function cevapla(metin: string) {
   tikla("Kontrol et");
 }
 
-/** Soru kartı + ipucu alanı (okuma metni hariç). */
+/** Soru kartı + yardım ve ipucu alanı (okuma metni hariç). */
 const gorunenYardim = () =>
-  [screen.getByTestId("soru-karti"), screen.queryByTestId("ipucu-alani")]
+  [
+    screen.getByTestId("soru-karti"),
+    screen.queryByTestId("yardim-bolumu"),
+    screen.queryByTestId("ipucu-alani"),
+  ]
     .map((el) => el?.textContent ?? "")
     .join(" ");
 
@@ -98,6 +102,7 @@ describe("/cocuk/turkce", () => {
     };
 
     denetle();
+    tikla("Yardım iste");
     tikla("İpucu al");
     denetle();
     tikla("Metne bak");
@@ -161,10 +166,12 @@ describe("/cocuk/turkce", () => {
     expect(olaylar.at(-1)?.tip).toBe("oturum_bitti");
   });
 
-  it("demo Türkçe sorusunda 1. adım yönergesi görünür; 2. adıma geçince 2. adımın ipuçları gelir", () => {
+  it("demo Türkçe sorusunda Yardım iste açılınca 1. adım yönergesi görünür; 2. adıma geçince 2. adımın ipuçları gelir", () => {
     render(<TurkceSayfasi />);
     sorularaGec();
     const ilkSoru = odev.sorular[0];
+    expect(screen.queryByText(ilkSoru.mikro_adimlar[0].yonerge)).toBeNull();
+    tikla("Yardım iste");
     expect(screen.getByText(ilkSoru.mikro_adimlar[0].yonerge)).toBeTruthy();
     expect(screen.getByText("Küçük adım 1 / 2")).toBeTruthy();
 
@@ -218,6 +225,7 @@ describe("/cocuk/turkce", () => {
     render(<TurkceSayfasi />);
     sorularaGec();
     expect(screen.queryByRole("button", { name: /sesli oku/i })).toBeNull();
+    tikla("Yardım iste");
     tikla("İpucu al");
     expect(screen.queryByRole("button", { name: /sesli oku/i })).toBeNull();
   });
@@ -242,6 +250,7 @@ describe("/cocuk/turkce", () => {
       text: odev.sorular[0].govde,
     });
 
+    tikla("Yardım iste");
     tikla("İpucu al");
     tikla("İpucunu sesli oku");
     expect(speak.mock.calls[1][0]).toMatchObject({

@@ -284,17 +284,35 @@ describe("Çapraz akış cevap sızıntısı yasağı", () => {
       expect(screen.getByText(soru.govde)).toBeTruthy();
       tumAdimSizintisiniDenetle(container, soru, `${soru.id} başlangıç`);
 
-      // İpucu 1 -> 2 -> 3 aç ve her adımda denetle
-      for (let seviye = 1; seviye <= 3; seviye++) {
-        fireEvent.click(screen.getByRole("button", { name: "İpucu al" }));
-        expect(
-          container.querySelector('[data-testid="ipucu-alani"]'),
-        ).not.toBeNull();
-        tumAdimSizintisiniDenetle(
-          container,
-          soru,
-          `${soru.id} ipucu=${seviye}`,
-        );
+      // Yardım bölümünü aç ve tüm mikro adımlarda ipucu 1 -> 2 -> 3 denetle
+      fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
+      tumAdimSizintisiniDenetle(container, soru, `${soru.id} yardım açıldı`);
+
+      for (let m = 0; m < soru.mikro_adimlar.length; m++) {
+        for (let seviye = 1; seviye <= 3; seviye++) {
+          fireEvent.click(screen.getByRole("button", { name: "İpucu al" }));
+          expect(
+            container.querySelector('[data-testid="ipucu-alani"]'),
+          ).not.toBeNull();
+          tumAdimSizintisiniDenetle(
+            container,
+            soru,
+            `${soru.id} adım=${m + 1} ipucu=${seviye}`,
+          );
+        }
+
+        if (m < soru.mikro_adimlar.length - 1) {
+          fireEvent.click(
+            screen.getByRole("button", {
+              name: "Bu adımı yaptım, sıradaki küçük adım",
+            }),
+          );
+          tumAdimSizintisiniDenetle(
+            container,
+            soru,
+            `${soru.id} adım=${m + 2}`,
+          );
+        }
       }
 
       // 3 yanlış deneme yap
