@@ -3,10 +3,18 @@ import { StepStone, type StepStoneDurum } from "./StepStone";
 export interface StepTrackProps {
   toplam: number;
   simdiki: number;
+  cozulenler?: readonly number[];
+  onAdimSec?: (indeks: number) => void;
   className?: string;
 }
 
-export function StepTrack({ toplam, simdiki, className = "" }: StepTrackProps) {
+export function StepTrack({
+  toplam,
+  simdiki,
+  cozulenler,
+  onAdimSec,
+  className = "",
+}: StepTrackProps) {
   const guvenliToplam =
     Number.isFinite(toplam) && toplam > 0 ? Math.floor(toplam) : 0;
 
@@ -20,6 +28,9 @@ export function StepTrack({ toplam, simdiki, className = "" }: StepTrackProps) {
           ),
           guvenliToplam,
         );
+
+  const cozulenKume =
+    cozulenler !== undefined ? new Set(cozulenler) : null;
 
   return (
     <div
@@ -35,13 +46,32 @@ export function StepTrack({ toplam, simdiki, className = "" }: StepTrackProps) {
         {Array.from({ length: guvenliToplam }, (_, index) => {
           const adimNo = index + 1;
           const durum: StepStoneDurum =
-            adimNo < guvenliSimdiki
-              ? "bitti"
+            cozulenKume === null
+              ? adimNo < guvenliSimdiki
+                ? "bitti"
+                : adimNo === guvenliSimdiki
+                  ? "simdi"
+                  : "sirada"
               : adimNo === guvenliSimdiki
                 ? "simdi"
-                : "sirada";
+                : cozulenKume.has(index)
+                  ? "bitti"
+                  : adimNo < guvenliSimdiki
+                    ? "atlandi"
+                    : "sirada";
 
-          return <StepStone key={adimNo} adimNo={adimNo} durum={durum} />;
+          return (
+            <StepStone
+              key={adimNo}
+              adimNo={adimNo}
+              durum={durum}
+              onSec={
+                durum === "atlandi" && onAdimSec
+                  ? () => onAdimSec(index)
+                  : undefined
+              }
+            />
+          );
         })}
       </div>
       <span className="font-arayuz text-[18px] font-extrabold text-metin-ikincil">

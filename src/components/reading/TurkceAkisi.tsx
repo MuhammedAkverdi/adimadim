@@ -42,6 +42,9 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
   const [asama, setAsama] = useState<Asama>(
     odev.metin ? { ad: "okuma" } : { ad: "soru", sira: 0 },
   );
+  const [cozulenSoruIndeksleri, setCozulenSoruIndeksleri] = useState<number[]>(
+    [],
+  );
   const odakModu = useOdak();
   const molaSuresiSn = odakModu ? ODAK_MOLA_SURESI_SN : MOLA_SURESI_SN;
 
@@ -102,8 +105,24 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
     soruyaGec(sira + 1);
   }
 
+  function adimSec(indeks: number) {
+    if (
+      !Number.isInteger(indeks) ||
+      indeks < 0 ||
+      indeks >= odev.sorular.length
+    ) {
+      return;
+    }
+    if (asama.ad !== "soru" || asama.sira === indeks) return;
+    sesiDurdur();
+    soruyaGec(indeks);
+  }
+
   function sonraki(sira: number) {
     sesiDurdur();
+    setCozulenSoruIndeksleri((onceki) =>
+      onceki.includes(sira) ? onceki : [...onceki, sira],
+    );
     const sonrakiSira = sira + 1;
     const molaGrupBoyutu = odakModu ? ODAK_MOLA_GRUP_BOYUTU : MOLA_GRUP_BOYUTU;
     if (sonrakiSira < odev.sorular.length) {
@@ -129,7 +148,10 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
     const yaricap = 44;
     const cevre = 2 * Math.PI * yaricap;
     const cizgiBosluk = cevre * (1 - oran);
-    const kalanKart = Math.max(1, odev.sorular.length - asama.sonrakiSira);
+    const kalanKart = Math.max(
+      1,
+      odev.sorular.length - cozulenSoruIndeksleri.length,
+    );
     const gecenSn = Math.max(0, molaSuresiSn - molaSayaci.kalanSn);
     const beklemeKalanSn = Math.max(0, ODAK_MOLA_BEKLEME_SN - gecenSn);
     const hazirimEtkin = !odakModu || beklemeKalanSn === 0;
@@ -153,6 +175,7 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
             <StepTrack
               toplam={odev.sorular.length}
               simdiki={Math.min(asama.sonrakiSira + 1, odev.sorular.length)}
+              cozulenler={cozulenSoruIndeksleri}
             />
           )}
           <OdakToggle />
@@ -244,10 +267,15 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
               data-testid="kalan-kart"
               className="font-arayuz text-[20px] font-extrabold text-metin-ana"
             >
-              {`${Math.max(1, odev.sorular.length - asama.sira)} kart kaldı`}
+              {`${Math.max(1, odev.sorular.length - cozulenSoruIndeksleri.length)} kart kaldı`}
             </span>
           ) : (
-            <StepTrack toplam={odev.sorular.length} simdiki={asama.sira + 1} />
+            <StepTrack
+              toplam={odev.sorular.length}
+              simdiki={asama.sira + 1}
+              cozulenler={cozulenSoruIndeksleri}
+              onAdimSec={adimSec}
+            />
           )
         ) : null}
         <OdakToggle />
