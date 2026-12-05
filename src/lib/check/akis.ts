@@ -50,6 +50,7 @@ export type AkisEylemi =
 export function akisBaslat(
   sorular: readonly Soru[],
   baslangicSoruIndeks = 0,
+  cozulenler?: readonly number[],
 ): AkisDurumu {
   if (!Array.isArray(sorular) || sorular.length === 0) {
     throw new Error("Akış başlatmak için en az bir soru gereklidir.");
@@ -68,6 +69,15 @@ export function akisBaslat(
   const guvenliIndeks = Number.isFinite(baslangicSoruIndeks)
     ? Math.max(0, Math.min(Math.floor(baslangicSoruIndeks), sorular.length - 1))
     : 0;
+  const guvenliCozulenler = Array.isArray(cozulenler)
+    ? Array.from(
+        new Set(
+          cozulenler.filter(
+            (i) => Number.isInteger(i) && i >= 0 && i < sorular.length,
+          ),
+        ),
+      ).sort((a, b) => a - b)
+    : [];
 
   return {
     toplamSoru: sorular.length,
@@ -85,8 +95,8 @@ export function akisBaslat(
     sonrakiMumkun: false,
     geriBildirimMesaji: null,
     molaDonus: "sonraki",
-    tamamlananSoruSayisi: guvenliIndeks,
-    cozulenSoruIndeksleri: Array.from({ length: guvenliIndeks }, (_, i) => i),
+    tamamlananSoruSayisi: guvenliCozulenler.length,
+    cozulenSoruIndeksleri: guvenliCozulenler,
     toplamIpucuSayisi: 0,
     toplamMolaSayisi: 0,
   };

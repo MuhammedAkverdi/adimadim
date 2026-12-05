@@ -110,16 +110,16 @@ function oturumMetaYaz(odevImzasi: string, soruIndeks: number): void {
   }
 }
 
-function devamDurumuOku(
+export function devamDurumuOku(
   odev: Odev,
   demoModu: boolean,
-): { oturumId: string | null; soruIndeks: number } {
+): { oturumId: string | null; soruIndeks: number; cozulenler: number[] } {
   if (typeof window === "undefined") {
-    return { oturumId: null, soruIndeks: 0 };
+    return { oturumId: null, soruIndeks: 0, cozulenler: [] };
   }
   const aktif = aktifOturum();
   if (!aktif || aktif.ders !== "matematik") {
-    return { oturumId: null, soruIndeks: 0 };
+    return { oturumId: null, soruIndeks: 0, cozulenler: [] };
   }
 
   const imza = odevImzasiOlustur(odev, demoModu);
@@ -139,8 +139,22 @@ function devamDurumuOku(
   }
 
   if (!eslesti) {
-    return { oturumId: null, soruIndeks: 0 };
+    return { oturumId: null, soruIndeks: 0, cozulenler: [] };
   }
+
+  const cozulenKume = new Set<number>();
+  for (const olay of aktif.olaylar) {
+    if (
+      (olay.tip === "cevap_verildi" && olay.dogru) ||
+      olay.tip === "kendin_isaretledi"
+    ) {
+      const idx = soruIndeksHaritasi.get(olay.soru_id);
+      if (idx !== undefined) {
+        cozulenKume.add(idx);
+      }
+    }
+  }
+  const cozulenler = Array.from(cozulenKume).sort((a, b) => a - b);
 
   if (
     meta?.soruIndeks !== undefined &&
@@ -148,7 +162,7 @@ function devamDurumuOku(
     meta.soruIndeks >= 0 &&
     meta.soruIndeks < odev.sorular.length
   ) {
-    return { oturumId: aktif.id, soruIndeks: meta.soruIndeks };
+    return { oturumId: aktif.id, soruIndeks: meta.soruIndeks, cozulenler };
   }
 
   let sonIndeks = 0;
@@ -160,7 +174,7 @@ function devamDurumuOku(
       }
     }
   }
-  return { oturumId: aktif.id, soruIndeks: sonIndeks };
+  return { oturumId: aktif.id, soruIndeks: sonIndeks, cozulenler };
 }
 
 export function MatematikIstemci() {
@@ -190,7 +204,7 @@ export function MatematikIstemci() {
 
   const devamBilgisi = useMemo(() => {
     if (!odev || odev === "yukleniyor" || tur < 0) {
-      return { oturumId: null as string | null, soruIndeks: 0 };
+      return { oturumId: null as string | null, soruIndeks: 0, cozulenler: [] as number[] };
     }
     return devamDurumuOku(odev, demoModu);
   }, [odev, demoModu, tur]);
