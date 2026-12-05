@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { odevJsonSemasi, parseYanitiSemasi } from "@/lib/schema";
 import {
+  DOGRU_CEVAP_TEKRAR_UYARISI,
   SISTEM_TALIMATI,
   kullaniciIstemiOlustur,
 } from "@/lib/ai/istem";
@@ -84,6 +85,37 @@ describe("istem.ts — sistem ve kullanıcı talimatları", () => {
     expect(VARSAYILAN_ZAMAN_ASIMI_MS).toBe(75_000);
   });
 
+  it("sistem talimatı dogru_cevap, 30 madde sınırı ve seçenek harfi kurallarını içerir", () => {
+    expect(SISTEM_TALIMATI).toContain(
+      '`dogru_cevap` alanını HER otomatik soruda MUTLAKA doldur — bu alan çocuğa asla gösterilmez, yalnız kontrol için. Çocuğa söylenmeyecek olan: ipuçları ve yönergeler. Cevaptan emin değilsen o soruyu `kontrol: "kendin_isaretle"` yap ve `dogru_cevap` yazma.'
+    );
+    expect(SISTEM_TALIMATI).toContain(
+      "Sayfada 30'dan fazla madde varsa yalnız ilk 30'u al."
+    );
+    expect(SISTEM_TALIMATI).toContain(
+      "Seçenekli sorularda `dogru_cevap` yalnız seçenek harfi (A/B/C/D)."
+    );
+  });
+
+  it("kullaniciIstemiOlustur dogru_cevap hata yolunda özel tekrar cümlesini ekler, diğer hatalarda eklemez", () => {
+    const dogruCevapIstemi = kullaniciIstemiOlustur("matematik", [
+      "sorular.0.dogru_cevap: Otomatik kontrolde dogru_cevap zorunludur.",
+    ]);
+    expect(dogruCevapIstemi).toContain(DOGRU_CEVAP_TEKRAR_UYARISI);
+    expect(dogruCevapIstemi).toContain(
+      "Bazı sorularda dogru_cevap eksik: doldur veya kendin_isaretle yap."
+    );
+
+    const baskaHataIstemi = kullaniciIstemiOlustur("matematik", [
+      "baslik: Metin alanı boş olamaz.",
+      "sorular.0.mikro_adimlar.0.sokratik_ipuclari.1: İpucu 2 sorunun doğru cevabını içeremez.",
+    ]);
+    expect(baskaHataIstemi).not.toContain(DOGRU_CEVAP_TEKRAR_UYARISI);
+
+    const hatasizIstem = kullaniciIstemiOlustur("turkce");
+    expect(hatasizIstem).not.toContain(DOGRU_CEVAP_TEKRAR_UYARISI);
+  });
+
   it("kullaniciIstemiOlustur önceki hataları en fazla 10 satırla sınırlar", () => {
     const hatalar = Array.from({ length: 15 }, (_, i) => `Hata satırı ${i + 1}`);
     const istem = kullaniciIstemiOlustur("matematik", hatalar);
@@ -131,6 +163,34 @@ describe("parseOdev — saf iş mantığı", () => {
 
     const ikinciCagri = modelCagir.mock.calls[1]?.[0];
     expect(ikinciCagri?.kullaniciIstemi).toContain("baslik");
+  });
+
+  it("otomatik soruda dogru_cevap eksikse 2. çağrı özel uyarıyı içerir; 2. kez de eksikse gecersiz_cikti döner", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const eksikCevapli = gecerliOdevNesnesi();
+    delete (eksikCevapli.sorular[0] as { dogru_cevap?: string }).dogru_cevap;
+
+    const modelCagir = vi.fn<ModelCagirici>(async () =>
+      JSON.stringify(eksikCevapli)
+    );
+
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", ders: "matematik" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(2);
+    expect(modelCagir.mock.calls[0]?.[0]?.kullaniciIstemi).not.toContain(
+      DOGRU_CEVAP_TEKRAR_UYARISI
+    );
+    expect(modelCagir.mock.calls[1]?.[0]?.kullaniciIstemi).toContain(
+      "Bazı sorularda dogru_cevap eksik: doldur veya kendin_isaretle yap."
+    );
+    expect(yanit.durum).toBe("hata");
+    if (yanit.durum === "hata") {
+      expect(yanit.kod).toBe("gecersiz_cikti");
+    }
+    errorSpy.mockRestore();
   });
 
   it("iki çıktı da geçersizse tam 2 çağrı sonunda gecersiz_cikti döner (3. çağrı yok)", async () => {

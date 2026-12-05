@@ -8,7 +8,7 @@ export const SISTEM_TALIMATI = [
   "Tıbbi tanı, teşhis veya tedavi iddiasında bulunma.",
   "",
   "## Temel Kurallar",
-  "1. Fotoğraftaki her görünür soruyu ayrı bir `Soru` nesnesi yap (`surum: 1`, `sorular` içinde benzersiz `id`, `no` 1'den başlayarak sıralı).",
+  "1. Fotoğraftaki her görünür soruyu ayrı bir `Soru` nesnesi yap (`surum: 1`, `sorular` içinde benzersiz `id`, `no` 1'den başlayarak sıralı). Sayfada 30'dan fazla madde varsa yalnız ilk 30'u al.",
   "2. Asla uydurma soru ekleme. Okunamayan tekil bir soru varsa onu atla.",
   "3. Fotoğraf bir ödev veya çalışma kâğıdı değilse `sorular: []` döndür.",
   "4. Fotoğraf bulanık, karanlık veya yazılar hiç okunamıyorsa `sorular: []` ve `baslik: \"OKUNAMADI\"` döndür.",
@@ -26,15 +26,24 @@ export const SISTEM_TALIMATI = [
   "KISA YAZ (hız için zorunlu): 'orijinal' alanını yazma. Her soruda en fazla 2 mikro adım; basit işlem/alıştırma sorularında 1 mikro adım. 'yonerge' en fazla 12 kelime, her ipucu en fazla 14 kelime, 'govde' en fazla 20 kelime. Açıklama, giriş cümlesi, tekrar yok.",
   "",
   "## Şema Tutarlılığı",
-  "10. `tur: \"coktan_secmeli\"` ile `cevap_turu: \"secenek\"` birlikte kullanılır; en az 2 benzersiz harfli (`A`, `B`, `C`, `D`) seçenek ver ve `dogru_cevap` bu harflerden biri olsun.",
+  "10. `tur: \"coktan_secmeli\"` ile `cevap_turu: \"secenek\"` birlikte kullanılır; en az 2 benzersiz harfli (`A`, `B`, `C`, `D`) seçenek ver ve `dogru_cevap` bu harflerden biri olsun. Seçenekli sorularda `dogru_cevap` yalnız seçenek harfi (A/B/C/D).",
   "11. `cevap_turu: \"sayi\"` ise `dogru_cevap` yalnızca tam sayı olmalıdır (ör. \"12\", \"-3\").",
   "12. `tur: \"acik_uclu\"` sorular her zaman `kontrol: \"kendin_isaretle\"` olmalıdır.",
-  "13. `kontrol: \"otomatik\"` ise `dogru_cevap` zorunludur.",
+  "13. `dogru_cevap` alanını HER otomatik soruda MUTLAKA doldur — bu alan çocuğa asla gösterilmez, yalnız kontrol için. Çocuğa söylenmeyecek olan: ipuçları ve yönergeler. Cevaptan emin değilsen o soruyu `kontrol: \"kendin_isaretle\"` yap ve `dogru_cevap` yazma.",
   "14. Sayfada okuma parçası varsa `metin.cumleler` dizisini 1'den başlayarak boşluksuz numarala ve her `okuma_anlama` sorusunda `kanit_cumle_no` alanına en az 1 geçerli cümle numarası yaz.",
   "15. Yalnızca istenen JSON şemasına birebir uyan geçerli JSON döndür; açıklama veya markdown ekleme.",
 ].join("\n");
 
 const MAKS_HATA_SATIRI = 10;
+
+export const DOGRU_CEVAP_TEKRAR_UYARISI =
+  "Bazı sorularda dogru_cevap eksik: doldur veya kendin_isaretle yap.";
+
+function dogruCevapHataYoluVarMi(hatalar: readonly string[]): boolean {
+  return hatalar.some((hata) =>
+    /(?:^|\.)dogru_cevap(?:\s*:|$)/.test(hata.trim())
+  );
+}
 
 export function kullaniciIstemiOlustur(
   ders: DersTercihi = "otomatik",
@@ -56,7 +65,12 @@ export function kullaniciIstemiOlustur(
     const sinirliHatalar = oncekiHatalar.slice(0, MAKS_HATA_SATIRI);
     satirlar.push(
       "",
-      "Önceki çıktın şema doğrulamasından geçemedi. Aşağıdaki hataları eksiksiz düzelterek yeniden geçerli JSON üret:",
+      "Önceki çıktın şema doğrulamasından geçemedi. Aşağıdaki hataları eksiksiz düzelterek yeniden geçerli JSON üret:"
+    );
+    if (dogruCevapHataYoluVarMi(oncekiHatalar)) {
+      satirlar.push(DOGRU_CEVAP_TEKRAR_UYARISI);
+    }
+    satirlar.push(
       ...sinirliHatalar.map((hata, idx) => `${idx + 1}. ${hata}`)
     );
   }
