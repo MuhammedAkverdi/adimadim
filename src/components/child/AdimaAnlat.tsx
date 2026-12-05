@@ -204,6 +204,33 @@ export function AdimaAnlat({
         </button>
       </div>
 
+      <p
+        data-testid="yz-bilgi-satiri"
+        className="mt-2.5 flex items-center gap-2 rounded-[14px] border border-cizgi/80 bg-kart px-3 py-2 font-arayuz text-[14px] font-bold leading-snug text-metin-ikincil"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          fill="none"
+          className="h-4 w-4 shrink-0 text-mavi"
+        >
+          <circle
+            cx="10"
+            cy="10"
+            r="8.5"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          />
+          <path
+            d="M10 9v4.5M10 6.3h.01"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+        </svg>
+        <span>Adım bir yapay zekâ yardımcısıdır. Ödevinde sana yardım eder.</span>
+      </p>
+
       <form onSubmit={handleFormGonder} className="mt-4 flex flex-col gap-3.5">
         <label
           htmlFor="adima-anlat-metin"

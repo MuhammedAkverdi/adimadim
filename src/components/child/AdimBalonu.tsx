@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Mascot } from "@/components/ui";
 import { useOdak } from "@/components/ui/useOdak";
 import { tercihliOnYukle, useOkunanMetin } from "@/lib/ses/useSes";
+import { type IpucuYonlendirme, veliYonlendirmesiMi } from "./canliAi";
 
 export interface AdimBalonuProps {
   mesaj?: string | null;
@@ -11,6 +12,8 @@ export interface AdimBalonuProps {
   yukleniyor?: boolean;
   yukleniyorMetni?: string;
   onSesliOku?: ((metin: string) => void) | null;
+  yonlendirme?: IpucuYonlendirme | null;
+  onKapat?: (() => void) | null;
   className?: string;
 }
 
@@ -20,6 +23,8 @@ export function AdimBalonu({
   yukleniyor = false,
   yukleniyorMetni = "Adım düşünüyor…",
   onSesliOku,
+  yonlendirme,
+  onKapat,
   className = "",
 }: AdimBalonuProps) {
   const temizMesaj = mesaj?.trim() ?? "";
@@ -29,14 +34,41 @@ export function AdimBalonu({
   const odakModu = useOdak();
   const dinleniyor = okunacakMetin.length > 0 && okunan === okunacakMetin;
 
+  const [oncekiYukleniyor, setOncekiYukleniyor] = useState(yukleniyor);
+  const [oncekiMesaj, setOncekiMesaj] = useState(temizMesaj);
+  const [kapali, setKapali] = useState(false);
+
+  if (yukleniyor !== oncekiYukleniyor || temizMesaj !== oncekiMesaj) {
+    setOncekiYukleniyor(yukleniyor);
+    setOncekiMesaj(temizMesaj);
+    if (kapali) {
+      setKapali(false);
+    }
+  }
+
+  const etkinYonlendirme: IpucuYonlendirme | undefined =
+    yonlendirme === "veli"
+      ? "veli"
+      : yonlendirme === null
+        ? undefined
+        : veliYonlendirmesiMi(temizMesaj)
+          ? "veli"
+          : undefined;
+  const veliModu = !yukleniyor && etkinYonlendirme === "veli";
+
   useEffect(() => {
-    if (!yukleniyor && okunacakMetin) {
+    if (!kapali && !yukleniyor && okunacakMetin) {
       void tercihliOnYukle(okunacakMetin);
     }
-  }, [yukleniyor, okunacakMetin]);
+  }, [kapali, yukleniyor, okunacakMetin]);
 
-  if (!yukleniyor && !temizMesaj) {
+  if (kapali || (!yukleniyor && !temizMesaj)) {
     return null;
+  }
+
+  function handleVeliKapat() {
+    setKapali(true);
+    onKapat?.();
   }
 
   return (
@@ -44,14 +76,51 @@ export function AdimBalonu({
       role="status"
       aria-live="polite"
       data-testid="adim-balonu"
+      data-yonlendirme={veliModu ? "veli" : undefined}
       className={[
-        "mt-5 flex flex-col items-start gap-4 rounded-[28px] border-[3px] border-sari bg-kart p-5 sm:flex-row sm:items-center sm:p-6",
+        "mt-5 flex flex-col items-start gap-4 rounded-[28px] border-[3px] bg-kart p-5 sm:flex-row sm:items-center sm:p-6",
+        veliModu ? "border-mavi" : "border-sari",
         className,
       ]
         .filter(Boolean)
         .join(" ")}
     >
-      {!odakModu ? (
+      {veliModu ? (
+        <div
+          data-testid="veli-yonlendirme-ikon"
+          aria-hidden="true"
+          className="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-mavi/40 bg-mavi-acik text-mavi"
+        >
+          <svg viewBox="0 0 24 24" fill="none" className="h-9 w-9">
+            <circle
+              cx="9"
+              cy="8"
+              r="3"
+              stroke="currentColor"
+              strokeWidth="1.9"
+            />
+            <path
+              d="M3.5 18.5c.6-2.9 2.7-4.5 5.5-4.5s4.9 1.6 5.5 4.5"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+            />
+            <circle
+              cx="16.5"
+              cy="10"
+              r="2.2"
+              stroke="currentColor"
+              strokeWidth="1.8"
+            />
+            <path
+              d="M15 18.5c.4-1.8 1.6-2.9 3.3-2.9 1.3 0 2.3.6 2.9 1.7"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+          </svg>
+        </div>
+      ) : !odakModu ? (
         <div className="shrink-0">
           <Mascot hal="dusunen" boyut={104} />
         </div>
@@ -59,7 +128,12 @@ export function AdimBalonu({
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center rounded-[16px] bg-sari-acik px-3.5 py-1 font-arayuz text-[15px] font-extrabold text-metin-ana">
+          <span
+            className={[
+              "inline-flex items-center rounded-[16px] px-3.5 py-1 font-arayuz text-[15px] font-extrabold text-metin-ana",
+              veliModu ? "bg-mavi-acik" : "bg-sari-acik",
+            ].join(" ")}
+          >
             Adım diyor ki:
           </span>
 
@@ -92,6 +166,20 @@ export function AdimBalonu({
               <p className="mt-2 font-okuma text-[20px] font-bold leading-[1.48] text-metin-ana sm:text-[22px]">
                 {temizAltMesaj}
               </p>
+            ) : null}
+            {veliModu ? (
+              <div className="mt-4">
+                <button
+                  type="button"
+                  onClick={handleVeliKapat}
+                  className={[
+                    "inline-flex cursor-pointer items-center justify-center rounded-[18px] border-2 border-cizgi bg-zemin px-4 py-2 font-arayuz text-[16px] font-extrabold text-metin-ana hover:bg-mavi-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60",
+                    odakModu ? "min-h-[56px]" : "min-h-[44px]",
+                  ].join(" ")}
+                >
+                  Velime göstereceğim
+                </button>
+              </div>
             ) : null}
           </>
         )}
