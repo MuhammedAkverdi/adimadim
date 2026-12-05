@@ -123,6 +123,14 @@ export function StepStone({
           ?
         </span>
       ) : null}
+      {durum === "sirada" ? (
+        <span
+          aria-hidden="true"
+          className="font-arayuz text-[12px] font-normal leading-none text-metin-ikincil/60 sm:text-[13px]"
+        >
+          {guvenliNo}
+        </span>
+      ) : null}
     </span>
   );
 }

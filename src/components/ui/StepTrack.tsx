@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef, type WheelEvent } from "react";
 import { useReducedMotion } from "motion/react";
 import { StepStone, type StepStoneDurum } from "./StepStone";
 import { useOdak } from "./useOdak";
@@ -19,8 +18,12 @@ export function kaydirmaHedefiHesapla(
   if (
     !Number.isFinite(toplam) ||
     !Number.isFinite(gorunurSayi) ||
+    !Number.isFinite(tasGenislik) ||
+    !Number.isFinite(bosluk) ||
     toplam <= gorunurSayi ||
-    gorunurSayi <= 0
+    gorunurSayi <= 0 ||
+    tasGenislik <= 0 ||
+    bosluk < 0
   ) {
     return 0;
   }
@@ -38,8 +41,7 @@ export function kaydirmaHedefiHesapla(
     guvenliGorunur * tasGenislik + (guvenliGorunur - 1) * bosluk;
   const maksKaydirma = Math.max(0, icerikGenislik - pencereGenislik);
 
-  const tasMerkezi = indeks * (tasGenislik + bosluk) + tasGenislik / 2;
-  const hedef = tasMerkezi - pencereGenislik / 2;
+  const hedef = indeks * (tasGenislik + bosluk) - (pencereGenislik - tasGenislik) / 2;
   return Math.min(Math.max(hedef, 0), maksKaydirma);
 }
 
@@ -76,64 +78,12 @@ export function StepTrack({
     cozulenler !== undefined ? new Set(cozulenler) : null;
   const kaydirmali = guvenliToplam > GORUNUR_TAS_SAYISI;
 
-  const pencereRef = useRef<HTMLDivElement>(null);
-  const ilkRenderRef = useRef(true);
   const odakModu = useOdak();
   const azaltilmisHareket = useReducedMotion();
   const animasyonsuz = odakModu || Boolean(azaltilmisHareket);
-
-  useEffect(() => {
-    if (!kaydirmali) return;
-    const pencere = pencereRef.current;
-    if (!pencere) return;
-
-    let hedef = kaydirmaHedefiHesapla(guvenliToplam, guvenliSimdiki);
-    if (pencere.clientWidth > 0 && pencere.scrollWidth > pencere.clientWidth) {
-      const aktifTas = pencere.querySelector<HTMLElement>(
-        '[aria-current="step"]',
-      );
-      if (aktifTas) {
-        const maksKaydirma = Math.max(
-          0,
-          pencere.scrollWidth - pencere.clientWidth,
-        );
-        const pencereRect = pencere.getBoundingClientRect();
-        const tasRect = aktifTas.getBoundingClientRect();
-        let tasMerkezi: number | null = null;
-        if (tasRect.width > 0 && pencereRect.width > 0) {
-          const tasSol = tasRect.left - pencereRect.left + pencere.scrollLeft;
-          tasMerkezi = tasSol + tasRect.width / 2;
-        } else if (aktifTas.offsetWidth > 0) {
-          const tasSol =
-            aktifTas.offsetParent === pencere
-              ? aktifTas.offsetLeft
-              : aktifTas.offsetLeft - pencere.offsetLeft;
-          tasMerkezi = tasSol + aktifTas.offsetWidth / 2;
-        }
-        if (tasMerkezi !== null) {
-          const ortali = tasMerkezi - pencere.clientWidth / 2;
-          hedef = Math.min(Math.max(ortali, 0), maksKaydirma);
-        }
-      }
-    }
-
-    const ilkRender = ilkRenderRef.current;
-    ilkRenderRef.current = false;
-    const behavior: ScrollBehavior =
-      ilkRender || animasyonsuz ? "auto" : "smooth";
-    if (typeof pencere.scrollTo === "function") {
-      pencere.scrollTo({ left: hedef, behavior });
-    } else {
-      pencere.scrollLeft = hedef;
-    }
-  }, [kaydirmali, guvenliToplam, guvenliSimdiki, animasyonsuz]);
-
-  const handleWheel = (e: WheelEvent<HTMLDivElement>) => {
-    if (!kaydirmali) return;
-    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-      e.currentTarget.scrollLeft += e.deltaY;
-    }
-  };
+  const kaydirmaHedefi = kaydirmali
+    ? kaydirmaHedefiHesapla(guvenliToplam, guvenliSimdiki)
+    : 0;
 
   const taslar = Array.from({ length: guvenliToplam }, (_, index) => {
     const adimNo = index + 1;
@@ -179,16 +129,21 @@ export function StepTrack({
     >
       {kaydirmali ? (
         <div
-          ref={pencereRef}
           data-testid="step-track-pencere"
           data-gorunur-tas={String(GORUNUR_TAS_SAYISI)}
-          onWheel={handleWheel}
-          className="relative w-[304px] shrink-0 overflow-x-auto px-2 py-1.5 [mask-image:linear-gradient(to_right,transparent,black_8px,black_calc(100%-8px),transparent)] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:w-[372px]"
+          className="relative w-[304px] shrink-0 overflow-hidden px-2 py-1.5 [mask-image:linear-gradient(to_right,transparent,black_8px,black_calc(100%-8px),transparent)] sm:w-[372px]"
         >
           <div
+            data-testid="step-track-serit"
             role="list"
             aria-label="İlerleme adımları"
-            className="flex w-max flex-nowrap items-center gap-1.5 sm:gap-2"
+            style={{ transform: `translateX(${-kaydirmaHedefi}px)` }}
+            className={[
+              "flex w-max flex-nowrap items-center gap-1.5 sm:gap-2",
+              animasyonsuz ? "" : "transition-transform duration-300 ease-out",
+            ]
+              .filter(Boolean)
+              .join(" ")}
           >
             {taslar}
           </div>

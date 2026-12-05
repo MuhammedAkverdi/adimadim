@@ -126,15 +126,11 @@ describe("StepTrack 7 taşlık kayan pencere", () => {
     expect(kaydirmaHedefiHesapla(15, 15)).toBe(8 * adim);
   });
 
-  it("toplam=15 iken 7 taşlık pencere açılır, 15 taş render edilir; ilk render animasyonsuz, simdiki=10 olunca smooth kayar", () => {
-    const scrollToSpy = vi.fn();
-    Element.prototype.scrollTo = scrollToSpy;
-
+  it("toplam=15 iken 7 taşlık pencere açılır, 15 taş render edilir; şerit transform ile hedefe kayar", () => {
     const { rerender } = render(<StepTrack toplam={15} simdiki={1} />);
-    expect(scrollToSpy).toHaveBeenCalledWith({
-      left: 0,
-      behavior: "auto",
-    });
+    const serit = screen.getByTestId("step-track-serit");
+    expect(serit.style.transform).toBe("translateX(0px)");
+    expect(serit.className).toContain("transition-transform");
 
     rerender(<StepTrack toplam={15} simdiki={10} />);
 
@@ -144,7 +140,7 @@ describe("StepTrack 7 taşlık kayan pencere", () => {
     const pencere = screen.getByTestId("step-track-pencere");
     expect(pencere.dataset.gorunurTas).toBe("7");
     expect(pencere.className).toContain("sm:w-[372px]");
-    expect(pencere.className).toContain("overflow-x-auto");
+    expect(pencere.className).toContain("overflow-hidden");
 
     const taslar = screen.getAllByRole("listitem");
     expect(taslar).toHaveLength(15);
@@ -152,53 +148,45 @@ describe("StepTrack 7 taşlık kayan pencere", () => {
     expect(taslar[0].className).toContain("sm:w-11");
 
     expect(screen.getByText("Adım 10 / 15")).toBeTruthy();
-    expect(scrollToSpy).toHaveBeenLastCalledWith({
-      left: kaydirmaHedefiHesapla(15, 10),
-      behavior: "smooth",
-    });
+    expect(serit.style.transform).toBe(
+      `translateX(${-kaydirmaHedefiHesapla(15, 10)}px)`,
+    );
   });
 
   it("toplam=5 iken pencere açılmaz, tüm taşlar görünür (negatif)", () => {
-    const scrollToSpy = vi.fn();
-    Element.prototype.scrollTo = scrollToSpy;
-
     render(<StepTrack toplam={5} simdiki={3} />);
 
     expect(screen.getByTestId("step-track").dataset.pencere).toBe("false");
     expect(screen.queryByTestId("step-track-pencere")).toBeNull();
     expect(screen.getAllByRole("listitem")).toHaveLength(5);
-    expect(scrollToSpy).not.toHaveBeenCalled();
   });
 
-  it("Odak modunda animasyonsuz (behavior: auto) kayar (negatif)", () => {
+  it("Odak modunda animasyonsuz (transition sınıfı olmadan) kayar (negatif)", () => {
     document.documentElement.dataset.mod = "odak";
-    const scrollToSpy = vi.fn();
-    Element.prototype.scrollTo = scrollToSpy;
 
     render(<StepTrack toplam={15} simdiki={10} />);
 
-    expect(scrollToSpy).toHaveBeenCalledWith({
-      left: kaydirmaHedefiHesapla(15, 10),
-      behavior: "auto",
-    });
+    const serit = screen.getByTestId("step-track-serit");
+    expect(serit.style.transform).toBe(
+      `translateX(${-kaydirmaHedefiHesapla(15, 10)}px)`,
+    );
+    expect(serit.className).not.toContain("transition");
   });
 
-  it("prefers-reduced-motion aktifken animasyonsuz (behavior: auto) kayar (negatif)", () => {
+  it("prefers-reduced-motion aktifken animasyonsuz (transition sınıfı olmadan) kayar (negatif)", () => {
     reducedMotionMock.mockReturnValue(true);
-    const scrollToSpy = vi.fn();
-    Element.prototype.scrollTo = scrollToSpy;
 
     render(<StepTrack toplam={15} simdiki={10} />);
 
-    expect(scrollToSpy).toHaveBeenCalledWith({
-      left: kaydirmaHedefiHesapla(15, 10),
-      behavior: "auto",
-    });
+    const serit = screen.getByTestId("step-track-serit");
+    expect(serit.style.transform).toBe(
+      `translateX(${-kaydirmaHedefiHesapla(15, 10)}px)`,
+    );
+    expect(serit.className).not.toContain("transition");
   });
 
   it("toplam=15 iken atlanan (?) taşa tıklayıp dönme çalışır", () => {
     const onAdimSec = vi.fn();
-    Element.prototype.scrollTo = vi.fn();
 
     render(
       <StepTrack
