@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
 }));
 
-describe("FiyatlarIcerik — Okul / Öğretmen kartı ve mevcut planlar", () => {
+describe("FiyatlarIcerik — abonelik planları", () => {
   beforeEach(() => {
     pushMock.mockReset();
     window.localStorage.removeItem(PLAN_STORAGE_KEY);
@@ -17,34 +17,6 @@ describe("FiyatlarIcerik — Okul / Öğretmen kartı ve mevcut planlar", () => 
 
   afterEach(() => {
     cleanup();
-  });
-
-  it("başlık altında 'Okullar için de var.' satırını ve Okul / Öğretmen kartını /ogretmen bağlantısıyla gösterir", () => {
-    render(<FiyatlarIcerik />);
-
-    expect(screen.getByText("Okullar için de var.")).toBeTruthy();
-    expect(
-      screen.getByRole("heading", { name: "Okul / Öğretmen" }),
-    ).toBeTruthy();
-    expect(
-      screen.getByText("Sınıf başına 990 TL/dönem (30 öğrenciye kadar)"),
-    ).toBeTruthy();
-    expect(
-      screen.getByText(
-        "Öğretmen ödev sayfasını bir kez yükler, sınıfa bağlantı paylaşır",
-      ),
-    ).toBeTruthy();
-    expect(
-      screen.getByText("Anonim sınıf zorlanma haritası"),
-    ).toBeTruthy();
-    expect(
-      screen.getByText("Veliye ücretsiz Aile denemesi"),
-    ).toBeTruthy();
-
-    const onizlemeLink = screen.getByRole("link", {
-      name: "Öğretmen önizlemesini aç",
-    });
-    expect(onizlemeLink.getAttribute("href")).toBe("/ogretmen");
   });
 
   it("mevcut Ücretsiz, Aile ve Aile Yıllık kartlarını ve ödeme simülasyonunu korur", () => {
@@ -65,17 +37,27 @@ describe("FiyatlarIcerik — Okul / Öğretmen kartı ve mevcut planlar", () => 
     expect(pushMock).toHaveBeenCalledWith("/veli?plan=guncellendi");
   });
 
-  it("Okul / Öğretmen bağlantısı ödeme simülasyonu açmaz (negatif)", () => {
+  it("okul kartı ve alt satırı göstermez (negatif)", () => {
     render(<FiyatlarIcerik />);
 
-    const onizlemeLink = screen.getByRole("link", {
-      name: "Öğretmen önizlemesini aç",
-    });
-    fireEvent.click(onizlemeLink);
+    expect(
+      screen.queryByRole("heading", { name: /okul|öğretmen/i }),
+    ).toBeNull();
+    expect(screen.queryByText(/okullar için de var/i)).toBeNull();
+    expect(screen.queryByText(/990 TL/i)).toBeNull();
+  });
+
+  it("/ogretmen bağlantısı veya önizleme linki bulunmaz (negatif)", () => {
+    const { container } = render(<FiyatlarIcerik />);
 
     expect(
-      screen.queryByRole("region", { name: "Demo ödeme simülasyonu" }),
+      screen.queryByRole("link", { name: /önizlemesini aç/i }),
     ).toBeNull();
-    expect(pushMock).not.toHaveBeenCalled();
+
+    const links = Array.from(container.querySelectorAll("a"));
+    const ogretmenLink = links.find((a) =>
+      (a.getAttribute("href") ?? "").includes("/ogretmen"),
+    );
+    expect(ogretmenLink).toBeUndefined();
   });
 });
