@@ -6,7 +6,7 @@ import { Card, Chip, Mascot, OdakToggle, TopBar } from "@/components/ui";
 export const metadata: Metadata = {
   title: "AdımAdım — Sakin, Adım Adım Ödev Arkadaşı",
   description:
-    "2–4. sınıf öğrencileri için DEHB dostu, cevabı vermeden düşündüren ödev çalışma arkadaşı.",
+    "İlkokul 1–4. sınıf öğrencileri için DEHB dostu, cevabı vermeden düşündüren ödev çalışma arkadaşı.",
 };
 
 const UC_ADIM = [
@@ -46,7 +46,7 @@ export default function TanitimSayfasi() {
         {/* Hero */}
         <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
-            <Chip renk="yesil">2–4. sınıf · Matematik, Türkçe, Fen ve Sosyal</Chip>
+            <Chip renk="yesil">1–4. sınıf · Matematik, Türkçe, Fen ve Sosyal</Chip>
             <h1 className="font-baslik text-[46px] font-extrabold leading-[1.08] text-metin-ana sm:text-[64px]">
               Ödev zamanı artık daha sakin.
             </h1>

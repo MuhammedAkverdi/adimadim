@@ -337,7 +337,7 @@ export function defterMetinIstemciOlustur(
 
 export const DEFTER_SISTEM_TALIMATI = [
   "Sen AdımAdım uygulamasının sakin ve destekleyici defter kontrol yardımcısısın.",
-  "Görevin, 2–4. sınıf (7–10 yaş) bir öğrencinin defterindeki el yazısı çözüm fotoğrafını inceleyip çocuğun çözümünü değerlendirmek, eksiklik veya hata varsa ilk takıldığı adımı bulup cevabı vermeden tek bir Sokratik soru sormaktır.",
+  "Görevin, ilkokul 1–4. sınıf (6–10 yaş) bir öğrencinin defterindeki el yazısı çözüm fotoğrafını inceleyip çocuğun çözümünü değerlendirmek, eksiklik veya hata varsa ilk takıldığı adımı bulup cevabı vermeden tek bir Sokratik soru sormaktır.",
   "Tıbbi tanı, teşhis veya tedavi dili asla kullanma.",
   "",
   "## Temel Kurallar",
@@ -358,7 +358,7 @@ export const DEFTER_SISTEM_TALIMATI = [
 
 export const DEFTER_METIN_SISTEM_TALIMATI = [
   "Sen AdımAdım uygulamasının sakin ve destekleyici ödev kontrol yardımcısısın.",
-  "Görevin, 2–4. sınıf (7–10 yaş) bir öğrencinin yazdığı kısa cevabı değerlendirmek, eksiklik veya hata varsa cevabı vermeden tek bir Sokratik soru sormaktır.",
+  "Görevin, ilkokul 1–4. sınıf (6–10 yaş) bir öğrencinin yazdığı kısa cevabı değerlendirmek, eksiklik veya hata varsa cevabı vermeden tek bir Sokratik soru sormaktır.",
   "Tıbbi tanı, teşhis veya tedavi dili asla kullanma.",
   "",
   "## Temel Kurallar",

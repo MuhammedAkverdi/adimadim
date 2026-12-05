@@ -13,7 +13,6 @@ import {
   useSyncExternalStore,
 } from "react";
 import { ProfilDugmesi } from "@/components/ayarlar";
-import { GirisIkonu } from "@/components/giris/GirisIkonu";
 import { Button, Card, Chip, TopBar } from "@/components/ui";
 import { cocukRotasi, dersEtiketi } from "@/lib/ders";
 import { planOku, planYaz, type PlanTuru } from "@/lib/plan";
@@ -130,7 +129,6 @@ export function VeliPaneli() {
   const [paywallAcik, setPaywallAcik] = useState(false);
   const [paywallKapatildi, setPaywallKapatildi] = useState(false);
   const [planBandiKapatildi, setPlanBandiKapatildi] = useState(false);
-  const [cikiliyor, setCikiliyor] = useState(false);
   const gunlukOzet = useSyncExternalStore(
     gunlukSinirAboneOl,
     gunlukSinirOzetiAnlik,
@@ -351,43 +349,11 @@ export function VeliPaneli() {
     router.push(cocukRotasi(hazirOdev.ders));
   }
 
-  async function handleCikis() {
-    if (cikiliyor) return;
-    setCikiliyor(true);
-    try {
-      await fetch("/api/veli-giris", { method: "DELETE" });
-    } catch {
-      // Ağ hatasında da açılış sayfasına dönülür.
-    } finally {
-      window.location.replace("/");
-      setCikiliyor(false);
-    }
-  }
-
   return (
     <div className="relative flex min-h-screen flex-col">
       <DekorLekeler />
 
       <TopBar>
-        <Chip renk="yesil">Veli paneli</Chip>
-        <nav aria-label="Veli gezintisi" className="flex flex-wrap items-center gap-3">
-          <Link
-            href="/"
-            prefetch={false}
-            className="inline-flex min-h-[44px] items-center rounded-[18px] px-3 py-2 font-arayuz text-[16px] font-bold text-metin-ikincil hover:text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
-          >
-            Ana sayfa
-          </Link>
-        </nav>
-        <button
-          type="button"
-          onClick={handleCikis}
-          disabled={cikiliyor}
-          className="inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-full border-2 border-cizgi bg-kart px-4 py-2 font-arayuz text-[16px] font-extrabold text-metin-ana hover:border-yesil focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <GirisIkonu tur="cikis" className="h-5 w-5 shrink-0" />
-          <span>Çıkış</span>
-        </button>
         <ProfilDugmesi kapsam="veli" />
       </TopBar>
 
@@ -446,7 +412,7 @@ export function VeliPaneli() {
                 >
                   Ödevin fotoğrafı
                 </h2>
-                <Chip renk="mavi">2–4. sınıf</Chip>
+                <Chip renk="mavi">1–4. sınıf</Chip>
               </div>
 
               {/* Yükleme alanı */}

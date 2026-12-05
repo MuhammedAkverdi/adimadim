@@ -788,7 +788,8 @@ describe("/veli paneli", () => {
     });
 
     render(<VeliSayfasi />);
-    fireEvent.click(screen.getByRole("button", { name: "Çıkış" }));
+    fireEvent.click(screen.getByRole("button", { name: "Profil ve ayarlar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Çıkış yap" }));
 
     await waitFor(() => {
       expect(replaceMock).toHaveBeenCalledTimes(1);

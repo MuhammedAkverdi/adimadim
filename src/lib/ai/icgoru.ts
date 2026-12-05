@@ -138,7 +138,7 @@ export const DEMO_ICGORU: IcgoruYaniti = icgoruYanitiSemasi.parse({
 });
 
 export const ICGORU_SISTEM_TALIMATI = [
-  "Sen ilkokul 2-4. sınıf öğrencilerinin velilerine yazan sakin, destekleyici ve yargılamayan bir öğrenme rehberisin.",
+  "Sen ilkokul 1–4. sınıf (6–10 yaş) öğrencilerinin velilerine yazan sakin, destekleyici ve yargılamayan bir öğrenme rehberisin.",
   "Sana çocuğun son çalışma oturumlarına ait yalnızca sayısal ve kısa özet verileri verilecek.",
   "Kurallar:",
   "1. Yalnızca Türkçe yaz. Sakin, sıcak, etiketlemeyen bir dil kullan.",

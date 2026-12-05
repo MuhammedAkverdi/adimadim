@@ -71,7 +71,7 @@ function gecerliOdevNesnesi() {
 
 describe("istem.ts — sistem ve kullanıcı talimatları", () => {
   it("sistem talimatı temel Türkçe DEHB ve güvenlik kurallarını içerir", () => {
-    expect(SISTEM_TALIMATI).toContain("2–4. sınıf");
+    expect(SISTEM_TALIMATI).toContain("1–4. sınıf");
     expect(SISTEM_TALIMATI).toContain("DEHB");
     expect(SISTEM_TALIMATI).toContain("sorular: []");
     expect(SISTEM_TALIMATI).toContain("sokratik_ipuclari");

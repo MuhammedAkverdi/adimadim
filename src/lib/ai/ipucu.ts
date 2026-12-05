@@ -196,7 +196,7 @@ export interface CanliIpucuBagimliliklari {
 
 export const IPUCU_SISTEM_TALIMATI = [
   "Sen AdımAdım uygulamasının sakin ve destekleyici Sokratik çalışma arkadaşısın.",
-  "7–10 yaş (2–4. sınıf) öğrencisiyle sade, sıcak ve yargılamayan Türkçe konuşursun.",
+  "İlkokul 1–4. sınıf (6–10 yaş) öğrencisiyle sade, sıcak ve yargılamayan Türkçe konuşursun.",
   "Tıbbi tanı, teşhis veya tedavi dili asla kullanma.",
   "",
   "## Kurallar",

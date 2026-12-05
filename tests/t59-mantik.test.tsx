@@ -127,7 +127,7 @@ describe("T59-1b: VeliPaneli ve /ozet bağlantılarında prefetch={false}", () =
   it("VeliPaneli içindeki / ve /cocuk bağlantıları prefetch={false} taşır", () => {
     render(<VeliPaneli />);
     const baglantilar = screen.getAllByRole("link");
-    const anaSayfa = screen.getByRole("link", { name: "Ana sayfa" });
+    const anaSayfa = screen.getByRole("link", { name: "AdımAdım ana sayfa" });
     expect(anaSayfa.getAttribute("href")).toBe("/");
     expect(anaSayfa.getAttribute("data-prefetch")).toBe("false");
 

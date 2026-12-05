@@ -13,14 +13,14 @@ export const AVATAR_SECENEKLERI = [
   "sevincli",
 ] as const;
 
-export const SINIF_SECENEKLERI = [2, 3, 4] as const;
+export const SINIF_SECENEKLERI = [1, 2, 3, 4] as const;
 
 export type AvatarId = (typeof AVATAR_SECENEKLERI)[number];
 export type SinifDuzeyi = (typeof SINIF_SECENEKLERI)[number];
 
 export const profilSemasi = z.object({
   ad: z.string().trim().max(20),
-  sinif: z.union([z.literal(2), z.literal(3), z.literal(4)]),
+  sinif: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   avatar: z.enum(AVATAR_SECENEKLERI),
 });
 
