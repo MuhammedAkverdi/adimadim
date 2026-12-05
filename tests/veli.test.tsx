@@ -14,7 +14,12 @@ import {
   ODEV_FOTO_STORAGE_KEY,
   odevFotoYaz,
 } from "@/components/parent/fotoKucult";
-import { kullanimOku, oturumKullan, planOku, planYaz } from "@/lib/plan";
+import {
+  GUNLUK_YUKLEME_STORAGE_KEY,
+  gunlukYuklemeArtir,
+  yerelTarihAnahtari,
+} from "@/components/parent/gunlukSinir";
+import { PLAN_KULLANIM_STORAGE_KEY, planOku, planYaz } from "@/lib/plan";
 import { SES_ORNEK_METIN, SES_TERCIHI_ANAHTARI } from "@/lib/ses/ayar";
 import * as sesIstemci from "@/lib/ses/istemci";
 import matematikOrnek from "../fixtures/matematik-bolme.json";
@@ -161,10 +166,10 @@ describe("/veli paneli", () => {
     expect(pushMock).toHaveBeenCalledWith("/cocuk/turkce");
   });
 
-  it("negatif: hak 0 iken Ödevi hazırla fetch çağırmaz, paywall gösterir ve adimadim.odev.aktif yazmaz", async () => {
-    oturumKullan();
-    oturumKullan();
-    oturumKullan();
+  it("negatif: ücretsiz planda günlük 3 hak doluyken Ödevi hazırla fetch çağırmaz, paywall ve Planları incele bağlantısı görünür", async () => {
+    gunlukYuklemeArtir();
+    gunlukYuklemeArtir();
+    gunlukYuklemeArtir();
 
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
@@ -179,20 +184,45 @@ describe("/veli paneli", () => {
     const { container } = render(<VeliSayfasi />);
     sahteDosyaSec(container);
 
-    fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
+    const hazirlaButon = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Ödevi hazırla",
+    });
+    expect(hazirlaButon.disabled).toBe(true);
+    fireEvent.click(hazirlaButon);
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(window.localStorage.getItem(AKTIF_ODEV_STORAGE_KEY)).toBeNull();
     expect(screen.queryByRole("button", { name: "Çocuğa ver" })).toBeNull();
     expect(pushMock).not.toHaveBeenCalled();
     expect(
-      screen.getByRole("alert", { name: "Haftalık oturum hakkı doldu" }),
+      screen.getByRole("alert", { name: "Günlük ödev hakkı doldu" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Bugünlük 3 ödev hakkın doldu. Yarın yeniden yükleyebilir ya da Aile planına geçebilirsin.",
+      ),
     ).toBeTruthy();
     const fiyatLink = screen.getByRole("link", { name: "Aile planlarını gör" });
     expect(fiyatLink.getAttribute("href")).toBe("/fiyatlar");
+    const planInceleLinkleri = screen.getAllByRole("link", {
+      name: "Planları incele",
+    });
+    expect(planInceleLinkleri.length).toBeGreaterThanOrEqual(2);
+    expect(
+      planInceleLinkleri.every((el) => el.getAttribute("href") === "/fiyatlar"),
+    ).toBe(true);
   });
 
-  it("negatif: aynı ödevde Çocuğa ver iki kez basılınca kullanım yalnız 1 artar", async () => {
+  it("eski haftalık kota (adimadim.plan.kullanim = 3) ücretsiz planda yeni günde yüklemeyi engellemez", async () => {
+    window.localStorage.setItem(
+      PLAN_KULLANIM_STORAGE_KEY,
+      JSON.stringify({ hafta: "2026-W49", sayi: 3 }),
+    );
+    window.localStorage.setItem(
+      GUNLUK_YUKLEME_STORAGE_KEY,
+      JSON.stringify({ tarih: "2020-01-01", sayi: 3 }),
+    );
+
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
@@ -204,6 +234,8 @@ describe("/veli paneli", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const { container } = render(<VeliSayfasi />);
+    expect(screen.getByText("Bugün 0/3 ödev")).toBeTruthy();
+    expect(container.textContent).not.toMatch(/Haftada 3/i);
     sahteDosyaSec(container);
 
     fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
@@ -211,12 +243,10 @@ describe("/veli paneli", () => {
     const cocugaVer = await screen.findByRole("button", {
       name: "Çocuğa ver",
     });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Bugün 1/3 ödev")).toBeTruthy();
 
     fireEvent.click(cocugaVer);
-    fireEvent.click(cocugaVer);
-
-    expect(kullanimOku().sayi).toBe(1);
-    expect(pushMock).toHaveBeenCalledTimes(2);
     expect(pushMock).toHaveBeenCalledWith("/cocuk/matematik");
   });
 
@@ -423,7 +453,47 @@ describe("/veli paneli", () => {
     ).toBeTruthy();
   });
 
-  it("negatif: 3 başarılı yüklemeden sonra 4. istekte fetch çağrılmaz, buton pasif olur ve sakin mesaj görünür (Aile planında da)", async () => {
+  it("negatif: ücretsiz planda 3 başarılı yüklemeden sonra 4. istekte fetch çağrılmaz, buton pasif olur ve mesaj görünür", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        durum: "tamam",
+        odev: matematikOrnek,
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container } = render(<VeliSayfasi />);
+    expect(screen.getByText("Bugün 0/3 ödev")).toBeTruthy();
+    expect(screen.getByText("Bugün kalan: 3 ödev")).toBeTruthy();
+    sahteDosyaSec(container);
+
+    const hazirlaButon = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Ödevi hazırla",
+    });
+
+    for (let i = 1; i <= 3; i++) {
+      fireEvent.click(hazirlaButon);
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenCalledTimes(i);
+        expect(screen.getByText(`Bugün ${i}/3 ödev`)).toBeTruthy();
+        expect(screen.getByText(`Bugün kalan: ${3 - i} ödev`)).toBeTruthy();
+      });
+    }
+
+    expect(hazirlaButon.disabled).toBe(true);
+    expect(
+      screen.getByText(
+        "Bugünlük 3 ödev hakkın doldu. Yarın yeniden yükleyebilir ya da Aile planına geçebilirsin.",
+      ),
+    ).toBeTruthy();
+
+    fireEvent.click(hazirlaButon);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("Aile planında 3 sonrası devam eder, 50. yüklemede durur ve paywall açılmaz", async () => {
     planYaz("aile_aylik");
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
@@ -436,30 +506,46 @@ describe("/veli paneli", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const { container } = render(<VeliSayfasi />);
-    expect(screen.getByText("Bugün kalan: 3 ödev")).toBeTruthy();
+    expect(screen.getByText("Bugün 0/50 ödev")).toBeTruthy();
+    expect(screen.getByText("Bugün kalan: 50 ödev")).toBeTruthy();
     sahteDosyaSec(container);
 
     const hazirlaButon = screen.getByRole<HTMLButtonElement>("button", {
       name: "Ödevi hazırla",
     });
 
-    for (let i = 1; i <= 3; i++) {
+    for (let i = 1; i <= 4; i++) {
       fireEvent.click(hazirlaButon);
       await waitFor(() => {
         expect(fetchMock).toHaveBeenCalledTimes(i);
-        expect(screen.getByText(`Bugün kalan: ${3 - i} ödev`)).toBeTruthy();
+        expect(screen.getByText(`Bugün ${i}/50 ödev`)).toBeTruthy();
+        expect(screen.getByText(`Bugün kalan: ${50 - i} ödev`)).toBeTruthy();
       });
     }
+    expect(hazirlaButon.disabled).toBe(false);
+
+    // 49'a getirip 50. yüklemeyi tamamla → 51. engellenmeli
+    window.localStorage.setItem(
+      GUNLUK_YUKLEME_STORAGE_KEY,
+      JSON.stringify({ tarih: yerelTarihAnahtari(), sayi: 49 }),
+    );
+    fireEvent.click(hazirlaButon);
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(5);
+      expect(screen.getByText("Bugün 50/50 ödev")).toBeTruthy();
+      expect(screen.getByText("Bugün kalan: 0 ödev")).toBeTruthy();
+    });
 
     expect(hazirlaButon.disabled).toBe(true);
     expect(
-      screen.getByText(
-        "Bugünlük 3 ödev hakkı doldu. Yarın yeniden yükleyebilirsin.",
-      ),
+      screen.getByText("Bugünlük 50 ödev sınırına ulaştın. Yarın devam edelim."),
     ).toBeTruthy();
+    expect(
+      screen.queryByRole("alert", { name: "Günlük ödev hakkı doldu" }),
+    ).toBeNull();
 
     fireEvent.click(hazirlaButon);
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 
   it("negatif: hata yanıtı günlük yükleme hakkını düşürmez", async () => {
@@ -485,7 +571,7 @@ describe("/veli paneli", () => {
     expect(screen.getByText("Bugün kalan: 3 ödev")).toBeTruthy();
     expect(
       screen.queryByText(
-        "Bugünlük 3 ödev hakkı doldu. Yarın yeniden yükleyebilirsin.",
+        "Bugünlük 3 ödev hakkın doldu. Yarın yeniden yükleyebilir ya da Aile planına geçebilirsin.",
       ),
     ).toBeNull();
   });

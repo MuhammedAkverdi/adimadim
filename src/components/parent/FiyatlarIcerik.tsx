@@ -87,8 +87,8 @@ export function FiyatlarIcerik({
               Ailen için sade ve şeffaf planlar
             </h1>
             <p className="text-[19px] leading-relaxed text-metin-ikincil">
-              Haftada 3 oturumla ücretsiz başla; her akşam sakin ödev rutini
-              için istediğin zaman Aile planına geç.
+              Günde 3 ödevle ücretsiz başla; her akşam sakin ödev rutini için
+              istediğin zaman Aile planına geç.
             </p>
           </div>
           <Mascot hal="mutlu" boyut={148} className="shrink-0" />
