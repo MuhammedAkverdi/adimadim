@@ -2,7 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 
 export const VARSAYILAN_MODEL = "gemini-3.8-flash";
 export const VARSAYILAN_KONUM = "global";
-export const VARSAYILAN_ZAMAN_ASIMI_MS = 45_000;
+export const VARSAYILAN_ZAMAN_ASIMI_MS = 75_000;
 export const VARSAYILAN_SICAKLIK = 0.2;
 
 export interface ModelCagriGirdisi {

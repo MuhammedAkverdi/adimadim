@@ -49,6 +49,7 @@ export interface ParseOdevBagimliliklari {
 
 const MAKS_DENEME = 2;
 const MAKS_HATA_SATIRI = 10;
+const MAKS_LOG_HATA_YOLU = 3;
 const MAKS_LOG_MESAJ_UZUNLUGU = 200;
 const MODEL_ISTEK_HATASI_MESAJI =
   "Şu an ödevi hazırlayamadık, biraz sonra tekrar dener misin?";
@@ -160,6 +161,23 @@ function logMesajiniTemizle(metin: string, gorsel?: Uint8Array): string {
 
   temiz = temiz.replace(/[A-Za-z0-9+/]{64,}={0,2}/g, "[base64-kaldirildi]");
   return temiz.replace(/\s+/g, " ").trim().slice(0, MAKS_LOG_MESAJ_UZUNLUGU);
+}
+
+function dogrulamaHataYolunuAl(hataSatiri: string): string {
+  const eslesme = /^([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*):/.exec(hataSatiri);
+  return eslesme ? eslesme[1] : "(kok)";
+}
+
+function dogrulamaHatasiniLogla(
+  denemeNo: number,
+  hatalar: readonly string[]
+): void {
+  const yollar = hatalar
+    .slice(0, MAKS_LOG_HATA_YOLU)
+    .map(dogrulamaHataYolunuAl);
+  console.error(
+    `[ai/parse] dogrulama_hatasi deneme=${denemeNo} yollar=${yollar.join(",")}`
+  );
 }
 
 function modelHatasiniLogla(
@@ -286,6 +304,7 @@ export async function parseOdev(
       });
     }
 
+    dogrulamaHatasiniLogla(deneme + 1, dogrulama.hatalar);
     oncekiHatalar = dogrulama.hatalar.slice(0, MAKS_HATA_SATIRI);
   }
 

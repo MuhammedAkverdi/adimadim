@@ -6,6 +6,7 @@ import {
 } from "@/lib/ai/istem";
 import {
   VARSAYILAN_MODEL,
+  VARSAYILAN_ZAMAN_ASIMI_MS,
   geminiIstemciOlustur,
   type ModelCagirici,
 } from "@/lib/ai/gemini";
@@ -72,6 +73,15 @@ describe("istem.ts — sistem ve kullanıcı talimatları", () => {
     expect(SISTEM_TALIMATI).toContain("sokratik_ipuclari");
     expect(SISTEM_TALIMATI).toContain("kanit_cumle_no");
     expect(SISTEM_TALIMATI).toContain("CEVAP SIZINTISI YASAĞI");
+  });
+
+  it("sistem talimatı 'orijinal' alanını istemez, kısa yaz kelime sınırlarını içerir ve zaman aşımı 75 sn'dir", () => {
+    expect(SISTEM_TALIMATI).toContain("'orijinal' alanını yazma");
+    expect(SISTEM_TALIMATI).toContain("en fazla 2 mikro adım");
+    expect(SISTEM_TALIMATI).toContain("'yonerge' en fazla 12 kelime");
+    expect(SISTEM_TALIMATI).toContain("her ipucu en fazla 14 kelime");
+    expect(SISTEM_TALIMATI).toContain("'govde' en fazla 20 kelime");
+    expect(VARSAYILAN_ZAMAN_ASIMI_MS).toBe(75_000);
   });
 
   it("kullaniciIstemiOlustur önceki hataları en fazla 10 satırla sınırlar", () => {
@@ -175,6 +185,60 @@ describe("parseOdev — saf iş mantığı", () => {
     if (yanit.durum === "hata") {
       expect(yanit.kod).toBe("gecersiz_cikti");
     }
+  });
+
+  it("doğrulama başarısızken sunucu logunda yalnız ilk 3 hata yolu yer alır, ipucu metni yazılmaz", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const gizliIpucuMetni = "GIZLI_IPUCU_METNI_4_SIZINTISI";
+    const bozuk = gecerliOdevNesnesi();
+    bozuk.baslik = "";
+    bozuk.sorular[0].govde = "";
+    bozuk.sorular[0].mikro_adimlar[0].yonerge = "";
+    bozuk.sorular[0].mikro_adimlar[0].sokratik_ipuclari[1] = gizliIpucuMetni;
+
+    const modelCagir = vi.fn<ModelCagirici>(async () => JSON.stringify(bozuk));
+
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg" },
+      { modelCagir }
+    );
+
+    expect(yanit.durum).toBe("hata");
+    expect(modelCagir).toHaveBeenCalledTimes(2);
+
+    const logSatirlari = errorSpy.mock.calls.map((args) => args.join(" "));
+    const dogrulamaLogu = logSatirlari.find((satir) =>
+      satir.includes("dogrulama_hatasi")
+    );
+    expect(dogrulamaLogu).toBeDefined();
+    expect(dogrulamaLogu).toContain("baslik");
+    expect(dogrulamaLogu).not.toContain(gizliIpucuMetni);
+    expect(dogrulamaLogu).not.toContain(ORNEK_GORSEL_BASE64);
+
+    const yollarParcasi = dogrulamaLogu?.split("yollar=")[1] ?? "";
+    expect(yollarParcasi.split(",").length).toBeLessThanOrEqual(3);
+
+    errorSpy.mockRestore();
+
+    // Tekil ipucu sızıntısında tam yolun yazıldığını ve ipucu içeriğinin sızmadığını ayrıca doğrula
+    const errorSpy2 = vi.spyOn(console, "error").mockImplementation(() => {});
+    const sadeceSizinti = gecerliOdevNesnesi();
+    sadeceSizinti.sorular[0].mikro_adimlar[0].sokratik_ipuclari[1] =
+      "Gizli ipucu: cevap 4 olmalı";
+    const modelCagir2 = vi.fn<ModelCagirici>(async () =>
+      JSON.stringify(sadeceSizinti)
+    );
+
+    await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg" },
+      { modelCagir: modelCagir2 }
+    );
+
+    const log2 = errorSpy2.mock.calls.flat().join(" ");
+    expect(log2).toContain("sorular.0.mikro_adimlar.0.sokratik_ipuclari.1");
+    expect(log2).not.toContain("Gizli ipucu");
+    expect(log2).not.toContain("olmalı");
+    errorSpy2.mockRestore();
   });
 
   it("sorular dizisi boşsa tekrar yapmadan odev_degil döner", async () => {

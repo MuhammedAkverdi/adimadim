@@ -110,7 +110,7 @@ export function cevabiIceriyorMu(metin: string, deger: string | number): boolean
       throw new Error("Aranan sayısal değer geçerli bir tam sayı olmalıdır.");
     }
   } else if (typeof deger === "string") {
-    if (normalizeTr(deger).length === 0) {
+    if (deger.trim().length === 0) {
       throw new Error("Aranan değer boş veya geçersiz olamaz.");
     }
   } else {
@@ -142,7 +142,7 @@ export function cevabiIceriyorMu(metin: string, deger: string | number): boolean
       const mutlakYazi = sayiyiYaziyaCevir(mutlak);
       const yaziHali = sayi < 0 ? `eksi ${mutlakYazi}` : mutlakYazi;
 
-      if (kelimeObegiGeciyorMu(metinKelimeIcin, yaziHali)) {
+      if (yaziHali !== "bir" && kelimeObegiGeciyorMu(metinKelimeIcin, yaziHali)) {
         return true;
       }
 
@@ -158,6 +158,9 @@ export function cevabiIceriyorMu(metin: string, deger: string | number): boolean
   }
 
   const normDeger = normalizeTr(deger);
+  if (normDeger.length === 0) {
+    return metin.includes(deger.trim());
+  }
   if (kelimeObegiGeciyorMu(metinKelimeIcin, normDeger)) {
     return true;
   }

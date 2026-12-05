@@ -4,6 +4,7 @@ import {
   normalizeTr,
   sayiyiYaziyaCevir,
 } from "@/lib/metin";
+import { odevDogrula } from "@/lib/schema";
 
 describe("normalizeTr", () => {
   it("Türkçe I→ı ve İ→i dönüşümünü doğru yapar", () => {
@@ -72,7 +73,68 @@ describe("cevabiIceriyorMu", () => {
   it("boş veya geçersiz değer verildiğinde hata fırlatır", () => {
     expect(() => cevabiIceriyorMu("Bir ipucu metni", "")).toThrow();
     expect(() => cevabiIceriyorMu("Bir ipucu metni", "   ")).toThrow();
-    expect(() => cevabiIceriyorMu("Bir ipucu metni", "...")).toThrow();
     expect(() => cevabiIceriyorMu("Bir ipucu metni", Number.NaN)).toThrow();
+  });
+
+  it("normalize edilince boşalan sembollerde hata fırlatmaz, tam karakter eşleşmesine bakar", () => {
+    expect(cevabiIceriyorMu("Şekillere bak", "▲")).toBe(false);
+    expect(cevabiIceriyorMu("▲ işaretli olan", "▲")).toBe(true);
+    expect(cevabiIceriyorMu("İki sayı arasında < işareti var", "<")).toBe(true);
+    expect(cevabiIceriyorMu("İki sayı arasında > işareti var", "<")).toBe(false);
+    expect(cevabiIceriyorMu("Eşitlikte = kullan", "=")).toBe(true);
+    expect(cevabiIceriyorMu("Bir ipucu metni", "...")).toBe(false);
+  });
+
+  it("1 sayısının yazı hâli 'bir' belirsiz tanımlığını sızıntı saymaz, rakam ve çok kelimeli yazıları yakalar", () => {
+    expect(cevabiIceriyorMu("Bir sayıyı kendisine bölersek", "1")).toBe(false);
+    expect(cevabiIceriyorMu("Bir sayıyı kendisine bölersek", 1)).toBe(false);
+    expect(cevabiIceriyorMu("Sonuç 1 mi?", "1")).toBe(true);
+    expect(cevabiIceriyorMu("on bir elma", "11")).toBe(true);
+    expect(cevabiIceriyorMu("yirmi bir gün", "21")).toBe(true);
+    expect(
+      cevabiIceriyorMu("1 kilometre kaç tane 1000 metredir?", "1000")
+    ).toBe(true);
+  });
+
+  it("şekil seçenekli (▲/■/●) ödev odevDogrula'dan geçer, ipucu doğru şekli içerirse reddedilir", () => {
+    const sekilliOdev = {
+      surum: 1,
+      ders: "matematik" as const,
+      sinif: 3 as const,
+      baslik: "Şekil Örüntüsü",
+      sorular: [
+        {
+          id: "sekil-1",
+          no: 1,
+          tur: "coktan_secmeli" as const,
+          govde: "Örüntüde sıradaki şekil hangisidir?",
+          secenekler: [
+            { harf: "A" as const, metin: "▲" },
+            { harf: "B" as const, metin: "■" },
+            { harf: "C" as const, metin: "●" },
+          ],
+          kontrol: "otomatik" as const,
+          cevap_turu: "secenek" as const,
+          dogru_cevap: "B",
+          mikro_adimlar: [
+            {
+              yonerge: "Örüntüdeki şekillerin sırasına dikkatle bak.",
+              sokratik_ipuclari: [
+                "Şekiller hangi sırayla tekrar ediyor?",
+                "Üçgenden sonra hangi şekil geliyor?",
+                "Kuralı son şekle uyguladığında hangisi sırada?",
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    expect(odevDogrula(sekilliOdev).ok).toBe(true);
+
+    const sizintiliSekil = structuredClone(sekilliOdev);
+    sizintiliSekil.sorular[0].mikro_adimlar[0].sokratik_ipuclari[1] =
+      "Sırada ■ şekli var mı?";
+    expect(odevDogrula(sizintiliSekil).ok).toBe(false);
   });
 });
