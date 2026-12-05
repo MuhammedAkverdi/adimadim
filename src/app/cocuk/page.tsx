@@ -69,7 +69,7 @@ export default function CocukKarsilamaSayfasi() {
         </div>
 
         <div className="flex max-w-[620px] flex-col items-center gap-7 text-center md:items-start md:text-left">
-          <h1 className="font-baslik text-[40px] font-extrabold leading-tight text-metin-ana sm:text-[52px] md:text-[72px]">
+          <h1 className="font-baslik text-[40px] font-extrabold leading-[1.1] text-metin-ana sm:text-[52px] md:text-[72px]">
             {karsilamaBasligi}
           </h1>
 

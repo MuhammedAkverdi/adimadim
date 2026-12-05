@@ -121,4 +121,24 @@ describe("CocukKarsilamaSayfasi (/cocuk)", () => {
     const notMetni = screen.getByText("Defterini ve kalemini yanına al.");
     expect(notMetni.className).toContain("text-[20px]");
   });
+
+  it("karsilama basligi satir araligi leading-[1.1] tasir, leading-tight icermez ve md:text-[72px] korur", () => {
+    render(<CocukKarsilamaSayfasi />);
+
+    const baslik = screen.getByRole("heading", { level: 1 });
+    expect(baslik.className).toContain("leading-[1.1]");
+    expect(baslik.className).not.toContain("leading-tight");
+    expect(baslik.className).toContain("md:text-[72px]");
+  });
+
+  it("odak modunda ve kisisel ad varken de baslikta leading-tight kullanmaz (negatif)", () => {
+    document.documentElement.dataset.mod = "odak";
+    profilYaz({ ad: "Defne", sinif: 3, avatar: "mutlu" });
+    render(<CocukKarsilamaSayfasi />);
+
+    const baslik = screen.getByRole("heading", { level: 1 });
+    expect(baslik.className).toContain("leading-[1.1]");
+    expect(baslik.className).not.toContain("leading-tight");
+    expect(baslik.className).toContain("md:text-[72px]");
+  });
 });
