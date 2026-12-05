@@ -1,0 +1,245 @@
+{
+  "surum": 1,
+  "ders": "turkce",
+  "sinif": 2,
+  "baslik": "Tospik'in Bahçe Gezisi — Okuma ve Dil Çalışması",
+  "metin": {
+    "baslik": "Tospik Sabah Yürüyüşünde",
+    "cumleler": [
+      {
+        "no": 1,
+        "metin": "Küçük kaplumbağa Tospik güneşli bir cumartesi sabahı erkenden uyandı."
+      },
+      {
+        "no": 2,
+        "metin": "Sırtındaki yeşil kabuğunu çiğ damlalarıyla yıkayıp bahçeye çıktı."
+      },
+      {
+        "no": 3,
+        "metin": "Patikanın kenarında sarı kanatlı bir kelebek gördü."
+      },
+      {
+        "no": 4,
+        "metin": "Kelebek uçarak elma ağacının altındaki sulama kabına kondu."
+      },
+      {
+        "no": 5,
+        "metin": "Tospik ağır adımlarla ağacın gölgesine doğru yürüdü."
+      },
+      {
+        "no": 6,
+        "metin": "Orada en yakın arkadaşı kirpi Boncuk onu bekliyordu."
+      },
+      {
+        "no": 7,
+        "metin": "İki arkadaş sepetteki taze çilekleri eşit olarak paylaştı."
+      },
+      {
+        "no": 8,
+        "metin": "Yemekten sonra kuru yaprakların arasında saklambaç oynadılar."
+      },
+      {
+        "no": 9,
+        "metin": "Akşamüstü rüzgâr serinleyince Tospik mutlu bir şekilde yuvasına döndü."
+      }
+    ]
+  },
+  "sorular": [
+    {
+      "id": "tr-okuma-1",
+      "no": 1,
+      "tur": "okuma_anlama",
+      "govde": "Tospik hangi gün erkenden uyandı?",
+      "kontrol": "otomatik",
+      "cevap_turu": "metin",
+      "dogru_cevap": "cumartesi",
+      "kabul_edilen_cevaplar": [
+        "cumartesi",
+        "cumartesi günü",
+        "cumartesi sabahı"
+      ],
+      "kanit_cumle_no": [1],
+      "mikro_adimlar": [
+        {
+          "yonerge": "Metnin 1. cümlesini tekrar oku ve zamanı anlatan kelimeyi bul.",
+          "sokratik_ipuclari": [
+            "Cevap hikâyenin ilk cümlesinde saklı; birlikte 1. cümleye bakalım mı?",
+            "1. cümlede 'sabahı' kelimesinden hemen önce hangi gün adı yazıyor?",
+            "Hafta sonunun ilk günü olan o kelimeyi cümlede fark ettin mi?"
+          ]
+        },
+        {
+          "yonerge": "Bulduğun gün adını defterine ve cevap kutusuna yaz.",
+          "sokratik_ipuclari": [
+            "Tospik güneşli bir sabah uyandığında haftanın hangi günüydü?",
+            "1. cümledeki gün adını tek kelime olarak not edebilir misin?",
+            "C harfiyle başlayan o gün adını yazmaya hazır mısın?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tr-okuma-2",
+      "no": 2,
+      "tur": "okuma_anlama",
+      "govde": "Sarı kanatlı kelebek uçarak nereye kondu?",
+      "kontrol": "otomatik",
+      "cevap_turu": "metin",
+      "dogru_cevap": "sulama kabına",
+      "kabul_edilen_cevaplar": [
+        "sulama kabına",
+        "sulama kabı"
+      ],
+      "kanit_cumle_no": [3, 4],
+      "mikro_adimlar": [
+        {
+          "yonerge": "Metnin 3. ve 4. cümlelerini parmağınla takip ederek oku.",
+          "sokratik_ipuclari": [
+            "Kelebeğin nereye uçtuğu 4. cümlede anlatılıyor; o cümleyi okur musun?",
+            "Elma ağacının altında hangi bahçe eşyası duruyormuş?",
+            "4. cümlede 'kondu' kelimesinden hemen önceki iki kelime nedir?"
+          ]
+        },
+        {
+          "yonerge": "Kelebeğin konduğu eşyanın adını yaz.",
+          "sokratik_ipuclari": [
+            "Bahçedeki çiçeklere su vermek için kullanılan bu eşyanın adı cümlede nasıl geçiyor?",
+            "Elma ağacının altındaki iki kelimelik eşya adını buldun mu?",
+            "Bulduğun iki kelimeyi eksiksiz olarak yazabilir misin?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tr-okuma-3",
+      "no": 3,
+      "tur": "okuma_anlama",
+      "govde": "Tospik ile kirpi Boncuk sepetteki hangi meyveyi paylaştı?",
+      "kontrol": "otomatik",
+      "cevap_turu": "metin",
+      "dogru_cevap": "çilek",
+      "kabul_edilen_cevaplar": [
+        "çilek",
+        "çilekleri",
+        "taze çilek",
+        "taze çilekleri"
+      ],
+      "kanit_cumle_no": [7],
+      "mikro_adimlar": [
+        {
+          "yonerge": "Metnin 7. cümlesini bulup sesli oku.",
+          "sokratik_ipuclari": [
+            "İki arkadaşın ne paylaştığını öğrenmek için 7. cümleye göz atalım mı?",
+            "7. cümlede 'sepetteki' kelimesinden sonra hangi kırmızı meyve geçiyor?",
+            "Paylaştıkları meyvenin adını cümlede gördün mü?"
+          ]
+        },
+        {
+          "yonerge": "Paylaştıkları meyvenin adını kutuya yaz.",
+          "sokratik_ipuclari": [
+            "Üzeri minik benekli bu tatlı meyvenin adı 7. cümlede neydi?",
+            "Ç harfiyle başlayan bu meyve adını tek kelime olarak yazabilir misin?",
+            "Defterine de yazdığın meyve adını şimdi kontrol edelim mi?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tr-okuma-4",
+      "no": 4,
+      "tur": "okuma_anlama",
+      "govde": "İki arkadaş yemekten sonra kuru yaprakların arasında hangi oyunu oynadı?",
+      "kontrol": "otomatik",
+      "cevap_turu": "metin",
+      "dogru_cevap": "saklambaç",
+      "kabul_edilen_cevaplar": [
+        "saklambaç",
+        "saklambaç oyunu"
+      ],
+      "kanit_cumle_no": [8],
+      "mikro_adimlar": [
+        {
+          "yonerge": "Metnin 8. cümlesini dikkatlice oku.",
+          "sokratik_ipuclari": [
+            "Yemekten sonra ne yaptıkları 8. cümlede yazıyor; birlikte bakalım mı?",
+            "8. cümlede 'oynadılar' kelimesinden hemen önce hangi oyun adı var?",
+            "Birinin gözlerini yumup diğerlerinin gizlendiği bu oyunun adını buldun mu?"
+          ]
+        },
+        {
+          "yonerge": "Oynadıkları oyunun adını yaz.",
+          "sokratik_ipuclari": [
+            "Kuru yaprakların arasına gizlenerek oynanan bu oyun S harfiyle başlıyor, hatırladın mı?",
+            "8. cümledeki oyun adını hecelerine dikkat ederek yazar mısın?",
+            "Bulduğun tek kelimelik oyun adını kontrol etmeye hazır mısın?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tr-hece-5",
+      "no": 5,
+      "tur": "bosluk_doldurma",
+      "govde": "Hikâyede geçen 'kelebek' kelimesini kısa çizgi kullanarak hecelerine ayırıp yaz.",
+      "kontrol": "otomatik",
+      "cevap_turu": "metin",
+      "dogru_cevap": "ke-le-bek",
+      "kabul_edilen_cevaplar": [
+        "ke-le-bek",
+        "ke le bek"
+      ],
+      "mikro_adimlar": [
+        {
+          "yonerge": "'Kelebek' kelimesini ağzından her çıkışında alkışlayarak sesli söyle.",
+          "dogru_ara_deger": "3",
+          "sokratik_ipuclari": [
+            "Türkçede her hecede bir ünlü harf bulunur; 'kelebek' kelimesinde kaç tane 'e' harfi sayıyorsun?",
+            "Kelimeyi yavaşça söylerken ellerini kaç kez birbirine vurdun?",
+            "Toplam 3 hece bulduysan her hecenin nerede bittiğini düşünelim mi?"
+          ]
+        },
+        {
+          "yonerge": "Her hecenin arasına kısa çizgi koyarak defterine ve kutuya yaz.",
+          "sokratik_ipuclari": [
+            "İlk alkışta ağzından hangi iki harfli ses çıkıyor?",
+            "Ortadaki hece iki harfli; son alkışta ise hangi üç harfli ses kalıyor?",
+            "Bulduğun 3 parçanın arasına kısa çizgi koyarak yazdın mı?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tr-alfabe-6",
+      "no": 6,
+      "tur": "coktan_secmeli",
+      "govde": "Hikâyedeki bu kelimelerden hangisi sözlük sırasına göre en başta yer alır?",
+      "secenekler": [
+        { "harf": "A", "metin": "kirpi" },
+        { "harf": "B", "metin": "bahçe" },
+        { "harf": "C", "metin": "elma" },
+        { "harf": "D", "metin": "yaprak" }
+      ],
+      "kontrol": "otomatik",
+      "cevap_turu": "secenek",
+      "dogru_cevap": "B",
+      "mikro_adimlar": [
+        {
+          "yonerge": "Seçeneklerdeki dört kelimenin yalnızca ilk harflerini defterine not et.",
+          "sokratik_ipuclari": [
+            "Sözlük sıralaması yaparken kelimelerin hangi harfine ilk önce bakarız?",
+            "Dört seçenekteki kelimelerin baş harflerini tek tek söyleyip karşılaştırır mısın?",
+            "Alfabeyi baştan saymaya başladığında bu baş harflerden hangisi karşına ilk çıkar?"
+          ]
+        },
+        {
+          "yonerge": "Alfabeyi A harfinden başlayarak say ve ilk karşılaştığın harfle başlayan kelimeyi seç.",
+          "sokratik_ipuclari": [
+            "Alfabenin ilk harfi A'dan hemen sonra hangi harf gelir?",
+            "Seçenekler arasında alfabenin ikinci harfiyle başlayan bir kelime görüyor musun?",
+            "En erken gelen baş harfe sahip kelimeyi bulup işaretleyebilir misin?"
+          ]
+        }
+      ]
+    }
+  ]
+}
