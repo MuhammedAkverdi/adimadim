@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { KartGezinme } from "@/components/child/KartGezinme";
 import { useGeriSayim } from "@/components/child/useGeriSayim";
 import { Button, Card, Chip, Mascot, OdakToggle, StepTrack, TopBar } from "@/components/ui";
 import { useOdak } from "@/components/ui/useOdak";
@@ -85,6 +86,21 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
     anahtar: `${molaAnahtar}-${molaSuresiSn}`,
     onSureBitti: molaBitir,
   });
+
+  function geriGit(sira: number) {
+    sesiDurdur();
+    if (sira > 0) {
+      soruyaGec(sira - 1);
+    } else if (odev.metin) {
+      setAsama({ ad: "okuma" });
+    }
+  }
+
+  function ileriGit(sira: number) {
+    if (sira >= odev.sorular.length - 1) return;
+    sesiDurdur();
+    soruyaGec(sira + 1);
+  }
 
   function sonraki(sira: number) {
     sesiDurdur();
@@ -257,14 +273,22 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
             ) : null}
           </>
         ) : asama.ad === "soru" ? (
-          <SoruKarti
-            key={odev.sorular[asama.sira].id}
-            soru={odev.sorular[asama.sira]}
-            ders={odev.ders}
-            metin={odev.metin}
-            sonSoruMu={asama.sira === odev.sorular.length - 1}
-            onSonraki={() => sonraki(asama.sira)}
-          />
+          <>
+            <KartGezinme
+              geriMumkun={asama.sira > 0 || Boolean(odev.metin)}
+              ileriMumkun={asama.sira < odev.sorular.length - 1}
+              onGeri={() => geriGit(asama.sira)}
+              onIleri={() => ileriGit(asama.sira)}
+            />
+            <SoruKarti
+              key={`${asama.sira}:${odev.sorular[asama.sira].id}`}
+              soru={odev.sorular[asama.sira]}
+              ders={odev.ders}
+              metin={odev.metin}
+              sonSoruMu={asama.sira === odev.sorular.length - 1}
+              onSonraki={() => sonraki(asama.sira)}
+            />
+          </>
         ) : (
           <p className="text-[26px] font-bold">Çalışman bitti…</p>
         )}

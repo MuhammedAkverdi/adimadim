@@ -2,6 +2,11 @@ export { AnswerBox, type AnswerBoxProps } from "./AnswerBox";
 export { Button, type ButtonProps, type ButtonVaryant } from "./Button";
 export { Card, type CardProps } from "./Card";
 export { Chip, type ChipProps, type ChipRenk } from "./Chip";
+export {
+  GezinmeIkonu,
+  type GezinmeIkonuProps,
+  type GezinmeIkonuTur,
+} from "./GezinmeIkonu";
 export { Mascot, type MascotHal, type MascotProps } from "./Mascot";
 export {
   ODAK_STORAGE_KEY,

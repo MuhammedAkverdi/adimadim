@@ -18,6 +18,7 @@ export {
   type IpucuSoruYuk,
 } from "./canliAi";
 export { DefterKamera, type DefterKameraProps } from "./DefterKamera";
+export { KartGezinme, type KartGezinmeProps } from "./KartGezinme";
 export {
   KART_SURESI_SN,
   MatematikAkisi,
