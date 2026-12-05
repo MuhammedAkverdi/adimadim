@@ -103,6 +103,9 @@ describe("istem.ts — sistem ve kullanıcı talimatları", () => {
     expect(SISTEM_TALIMATI).toContain(
       "Seçenekli sorularda `dogru_cevap` yalnız seçenek harfi (A/B/C/D)."
     );
+    expect(SISTEM_TALIMATI).toContain(
+      "Seçenekli sorularda `secenekler` dizisini MUTLAKA doldur (en az 2, kâğıttaki A/B/C/D şıkları); tabloyu ayrıca `tablo` alanına yaz — şıkları tabloya taşıma. `dogru_cevap` seçeneklerden birinin harfi olmalı."
+    );
   });
 
   it("kullaniciIstemiOlustur dogru_cevap hata yolunda özel tekrar cümlesini ekler, diğer hatalarda eklemez", () => {

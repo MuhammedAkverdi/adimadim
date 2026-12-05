@@ -6,6 +6,7 @@ import {
   SABIT_MIKRO_ADIM,
   parseOdev,
   sizanIpuclariniAyikla,
+  soruKurtar,
 } from "@/lib/ai/parse";
 
 const ORNEK_GORSEL = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x12, 0x34]);
@@ -300,5 +301,202 @@ describe("parseOdev — ayıklama entegrasyonu", () => {
     expect(warnLog).not.toContain("Cevap 4");
     expect(warnLog).not.toContain("Sonuç 6");
     warnSpy.mockRestore();
+  });
+});
+
+describe("T44 — seçeneği eksik veya uyumsuz soru atılmaz, kendin_isaretle olur", () => {
+  const ORNEK_TABLO = {
+    baslik_satiri: true,
+    satirlar: [
+      ["Sembol", "İşlem"],
+      ["▲", "90 ÷ 5"],
+      ["■", "74 ÷ 3"],
+      ["●", "87 ÷ 3"],
+    ],
+  };
+
+  function tabloluSecenekSorusu(ozel?: Record<string, unknown>) {
+    return {
+      surum: 1,
+      ders: "matematik",
+      sinif: 3,
+      baslik: "Kalanlı Bölme",
+      sorular: [
+        {
+          id: "s-tablo-1",
+          no: 1,
+          tur: "coktan_secmeli",
+          govde: "Yukarıdaki tabloda hangi işlem kalanlıdır?",
+          tablo: ORNEK_TABLO,
+          kontrol: "otomatik",
+          cevap_turu: "secenek",
+          dogru_cevap: "B",
+          mikro_adimlar: [
+            {
+              yonerge: "Tablodaki üç bölmeyi defterinde tek tek yap.",
+              sokratik_ipuclari: [
+                "Her bölmenin sonunda kalan sıfır mı değil mi kontrol et.",
+              ],
+            },
+          ],
+          ...ozel,
+        },
+      ],
+    };
+  }
+
+  it("cevap_turu: secenek, secenekler yok, tablo var → soru korunur, kendin_isaretle, atlanan_soru_sayisi=0", async () => {
+    const ham = tabloluSecenekSorusu();
+    const modelCagir = vi.fn<ModelCagirici>(async () => JSON.stringify(ham));
+
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", ders: "matematik" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(1);
+    expect(yanit.durum).toBe("tamam");
+    if (yanit.durum !== "tamam") return;
+
+    expect(yanit.atlanan_soru_sayisi).toBe(0);
+    expect(yanit.odev.sorular).toHaveLength(1);
+    const soru = yanit.odev.sorular[0];
+    expect(soru.kontrol).toBe("kendin_isaretle");
+    expect(soru.cevap_turu).toBe("metin");
+    expect(soru.dogru_cevap).toBeUndefined();
+    expect(soru.secenekler).toBeUndefined();
+    expect(soru.tablo).toEqual(ORNEK_TABLO);
+    expect(soru.mikro_adimlar).toHaveLength(1);
+  });
+
+  it("secenekler tek öğe ise aynı dönüşüm uygulanır ve atlanan_soru_sayisi=0 olur", async () => {
+    const ham = tabloluSecenekSorusu({
+      secenekler: [{ harf: "A", metin: "▲ (90 ÷ 5)" }],
+      dogru_cevap: "A",
+    });
+    const modelCagir = vi.fn<ModelCagirici>(async () => JSON.stringify(ham));
+
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", ders: "matematik" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(1);
+    expect(yanit.durum).toBe("tamam");
+    if (yanit.durum !== "tamam") return;
+
+    expect(yanit.atlanan_soru_sayisi).toBe(0);
+    const soru = yanit.odev.sorular[0];
+    expect(soru.kontrol).toBe("kendin_isaretle");
+    expect(soru.cevap_turu).toBe("metin");
+    expect(soru.dogru_cevap).toBeUndefined();
+    expect(soru.secenekler).toBeUndefined();
+    expect(soru.tablo).toEqual(ORNEK_TABLO);
+  });
+
+  it("dogru_cevap 'D' ama seçenekler A–C ise kendin_isaretle olur, seçenekler kalır ve atlanan_soru_sayisi=0", async () => {
+    const secenekler = [
+      { harf: "A", metin: "▲ (90 ÷ 5)" },
+      { harf: "B", metin: "■ (74 ÷ 3)" },
+      { harf: "C", metin: "● (87 ÷ 3)" },
+    ];
+    const ham = tabloluSecenekSorusu({
+      secenekler,
+      dogru_cevap: "D",
+    });
+    const modelCagir = vi.fn<ModelCagirici>(async () => JSON.stringify(ham));
+
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", ders: "matematik" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(1);
+    expect(yanit.durum).toBe("tamam");
+    if (yanit.durum !== "tamam") return;
+
+    expect(yanit.atlanan_soru_sayisi).toBe(0);
+    const soru = yanit.odev.sorular[0];
+    expect(soru.kontrol).toBe("kendin_isaretle");
+    expect(soru.dogru_cevap).toBeUndefined();
+    expect(soru.secenekler).toEqual(secenekler);
+    expect(soru.tablo).toEqual(ORNEK_TABLO);
+  });
+
+  it("negatif: geçerli seçenekli soru değişmeden kalır", async () => {
+    const secenekler = [
+      { harf: "A", metin: "▲ (90 ÷ 5)" },
+      { harf: "B", metin: "■ (74 ÷ 3)" },
+      { harf: "C", metin: "● (87 ÷ 3)" },
+    ];
+    const ham = tabloluSecenekSorusu({
+      secenekler,
+      dogru_cevap: "B",
+    });
+    const modelCagir = vi.fn<ModelCagirici>(async () => JSON.stringify(ham));
+
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", ders: "matematik" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(1);
+    expect(yanit.durum).toBe("tamam");
+    if (yanit.durum !== "tamam") return;
+
+    expect(yanit.atlanan_soru_sayisi).toBe(0);
+    const soru = yanit.odev.sorular[0];
+    expect(soru.tur).toBe("coktan_secmeli");
+    expect(soru.kontrol).toBe("otomatik");
+    expect(soru.cevap_turu).toBe("secenek");
+    expect(soru.dogru_cevap).toBe("B");
+    expect(soru.secenekler).toEqual(secenekler);
+  });
+
+  it("dönüşüm sonrası hiçbir çocuk metninde sızan cevap kalmaz", () => {
+    const ham = tabloluSecenekSorusu({
+      dogru_cevap: "B",
+      mikro_adimlar: [
+        {
+          yonerge: "Tablodaki işlemleri defterinde yap.",
+          sokratik_ipuclari: [
+            "Doğru şık B olduğuna göre onu işaretle.",
+            "Hangi bölmede kalan sıfırdan farklı çıkıyor?",
+          ],
+        },
+      ],
+    });
+
+    const sonuc = sizanIpuclariniAyikla(ham);
+    expect(sonuc.ayiklananIpucu).toBe(1);
+
+    const dogrulama = odevDogrula(sonuc.odev);
+    expect(dogrulama.ok).toBe(true);
+    if (!dogrulama.ok) return;
+
+    const soru = dogrulama.odev.sorular[0];
+    expect(soru.kontrol).toBe("kendin_isaretle");
+    for (const adim of soru.mikro_adimlar) {
+      expect(cevabiIceriyorMu(adim.yonerge, "B")).toBe(false);
+      for (const ipucu of adim.sokratik_ipuclari) {
+        expect(cevabiIceriyorMu(ipucu, "B")).toBe(false);
+      }
+    }
+  });
+
+  it("son çare kurtarma: soruKurtar atmadan önce yapısal dönüşümü uygular ve soruyu atmadan kurtarır", () => {
+    const ham = tabloluSecenekSorusu();
+    const dogrulama = odevDogrula(ham);
+    expect(dogrulama.ok).toBe(false);
+    if (dogrulama.ok) return;
+
+    const kurtarilan = soruKurtar(ham, dogrulama.hatalar);
+    expect(kurtarilan).not.toBeNull();
+    if (!kurtarilan) return;
+
+    expect(kurtarilan.atlanan).toBe(0);
+    expect(kurtarilan.toplam).toBe(1);
+    expect(kurtarilan.odev.sorular[0].kontrol).toBe("kendin_isaretle");
+    expect(kurtarilan.odev.sorular[0].tablo).toEqual(ORNEK_TABLO);
   });
 });
