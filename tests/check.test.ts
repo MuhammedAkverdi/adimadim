@@ -1,0 +1,203 @@
+import { describe, expect, it } from "vitest";
+import { akisBaslat, akisReducer, cevapKontrol } from "@/lib/check";
+import { cevabiIceriyorMu } from "@/lib/metin";
+import { odevDogrula } from "@/lib/schema";
+import type { Soru } from "@/lib/types";
+import demoMatematikJson from "../fixtures/matematik-bolme.json";
+
+const demoSonuc = odevDogrula(demoMatematikJson);
+if (!demoSonuc.ok) {
+  throw new Error("Demo matematik fixture geçersiz.");
+}
+const DEMO_ODEV = demoSonuc.odev;
+
+const SAYI_SORUSU: Soru = DEMO_ODEV.sorular[0]; // 36 ÷ 4 = ?, dogru_cevap: "9"
+const SECENEK_SORUSU: Soru = DEMO_ODEV.sorular[3]; // dogru_cevap: "B"
+
+const METIN_SORUSU: Soru = {
+  id: "metin-1",
+  no: 1,
+  tur: "bosluk_doldurma",
+  govde: "Bahçeyi sulamak için kullandığımız aracın adı nedir?",
+  kontrol: "otomatik",
+  cevap_turu: "metin",
+  dogru_cevap: "kova",
+  kabul_edilen_cevaplar: ["sulama kabı", "su kabı"],
+  mikro_adimlar: [
+    {
+      yonerge: "Soruyu dikkatle oku ve defterine cevabı yaz.",
+      sokratik_ipuclari: [
+        "Çiçeklere su vermek için eline ne alırsın?",
+        "Bahçede suyu taşımaya yarayan bir eşya düşün.",
+        "Suyu içine doldurup toprağa döktüğümüz araç hangisidir?",
+      ],
+    },
+  ],
+};
+
+const KENDIN_ISARETLE_SORUSU: Soru = {
+  id: "acik-1",
+  no: 1,
+  tur: "acik_uclu",
+  govde: "Defterine 3 eşit grup çiz ve her grupta 4 yıldız olsun.",
+  kontrol: "kendin_isaretle",
+  cevap_turu: "metin",
+  mikro_adimlar: [
+    {
+      yonerge: "Defterine üç yuvarlak çiz.",
+      sokratik_ipuclari: [
+        "Kaç tane grup çizmemiz gerekiyor?",
+        "Her grubun içine eşit sayıda yıldız koymalısın.",
+        "Üç yuvarlağın her birine dörder yıldız çizdin mi?",
+      ],
+    },
+  ],
+};
+
+describe("cevapKontrol", () => {
+  it("sayı sorularında boşluk kırpar, baştaki sıfırı kabul eder ve hatalı/geçersiz girdileri ayırır", () => {
+    expect(cevapKontrol(SAYI_SORUSU, " 9 ")).toBe("dogru");
+    expect(cevapKontrol(SAYI_SORUSU, "09")).toBe("dogru");
+    expect(cevapKontrol(SAYI_SORUSU, "8")).toBe("yanlis");
+    expect(cevapKontrol(SAYI_SORUSU, "dokuz")).toBe("gecersiz");
+    expect(cevapKontrol(SAYI_SORUSU, "")).toBe("gecersiz");
+    expect(cevapKontrol(SAYI_SORUSU, "   ")).toBe("gecersiz");
+    expect(cevapKontrol(SAYI_SORUSU, "9.5")).toBe("gecersiz");
+  });
+
+  it("negatif tam sayıları destekler", () => {
+    const negatifSoru: Soru = {
+      ...SAYI_SORUSU,
+      dogru_cevap: "-5",
+    };
+    expect(cevapKontrol(negatifSoru, " -5 ")).toBe("dogru");
+    expect(cevapKontrol(negatifSoru, "5")).toBe("yanlis");
+    expect(cevapKontrol(negatifSoru, "-")).toBe("gecersiz");
+  });
+
+  it("seçenek sorularında A-D büyük/küçük harf duyarsız çalışır, diğerlerini geçersiz sayar", () => {
+    expect(cevapKontrol(SECENEK_SORUSU, "b")).toBe("dogru");
+    expect(cevapKontrol(SECENEK_SORUSU, " B ")).toBe("dogru");
+    expect(cevapKontrol(SECENEK_SORUSU, "a")).toBe("yanlis");
+    expect(cevapKontrol(SECENEK_SORUSU, "E")).toBe("gecersiz");
+    expect(cevapKontrol(SECENEK_SORUSU, "")).toBe("gecersiz");
+    expect(cevapKontrol(SECENEK_SORUSU, "AB")).toBe("gecersiz");
+  });
+
+  it("metin sorularında normalizeTr ile doğru cevap ve kabul listesini eşleştirir", () => {
+    expect(cevapKontrol(METIN_SORUSU, "Sulama Kabı")).toBe("dogru");
+    expect(cevapKontrol(METIN_SORUSU, "  sulama   kabi! ")).toBe("yanlis");
+    expect(cevapKontrol(METIN_SORUSU, "KOVA")).toBe("dogru");
+    expect(cevapKontrol(METIN_SORUSU, "hortum")).toBe("yanlis");
+    expect(cevapKontrol(METIN_SORUSU, "   ")).toBe("gecersiz");
+  });
+
+  it("kendin_isaretle sorusunda gecersiz döner", () => {
+    expect(cevapKontrol(KENDIN_ISARETLE_SORUSU, "yaptım")).toBe("gecersiz");
+  });
+});
+
+describe("akisReducer", () => {
+  it("3 yanlıştan sonra durum cevabı içermez, veli notu çıkar ve sonraki kart mümkün olur", () => {
+    let durum = akisBaslat(DEMO_ODEV.sorular);
+    durum = akisReducer(durum, { tip: "CEVAP_SONUCU", sonuc: "yanlis" });
+    expect(durum.yanlisSayisi).toBe(1);
+    expect(durum.sonrakiMumkun).toBe(false);
+
+    durum = akisReducer(durum, { tip: "CEVAP_SONUCU", sonuc: "yanlis" });
+    expect(durum.yanlisSayisi).toBe(2);
+    expect(durum.sonrakiMumkun).toBe(false);
+
+    durum = akisReducer(durum, { tip: "CEVAP_SONUCU", sonuc: "yanlis" });
+    expect(durum.yanlisSayisi).toBe(3);
+    expect(durum.sonrakiMumkun).toBe(true);
+    expect(durum.asama).toBe("kart");
+    expect(durum.geriBildirimMesaji).toContain("velinle birlikte");
+    expect(
+      cevabiIceriyorMu(
+        JSON.stringify(durum),
+        SAYI_SORUSU.dogru_cevap ?? "9",
+      ),
+    ).toBe(false);
+
+    durum = akisReducer(durum, { tip: "SONRAKI_KART" });
+    expect(durum.soruIndeks).toBe(1);
+    expect(durum.asama).toBe("kart");
+    expect(durum.yanlisSayisi).toBe(0);
+  });
+
+  it("geçersiz cevap yanlış sayısını artırmaz", () => {
+    let durum = akisBaslat(DEMO_ODEV.sorular);
+    durum = akisReducer(durum, { tip: "CEVAP_SONUCU", sonuc: "gecersiz" });
+    expect(durum.yanlisSayisi).toBe(0);
+    expect(durum.asama).toBe("kart");
+  });
+
+  it("ipucu 1 -> 2 -> 3 ilerler, 4. kez istenince seviye 3'te kalır", () => {
+    let durum = akisBaslat(DEMO_ODEV.sorular);
+    durum = akisReducer(durum, { tip: "IPUCU_ISTE" });
+    expect(durum.asama).toBe("ipucu");
+    expect(durum.ipucuSeviyesi).toBe(1);
+
+    durum = akisReducer(durum, { tip: "IPUCU_ISTE" });
+    expect(durum.ipucuSeviyesi).toBe(2);
+
+    durum = akisReducer(durum, { tip: "IPUCU_ISTE" });
+    expect(durum.ipucuSeviyesi).toBe(3);
+
+    durum = akisReducer(durum, { tip: "IPUCU_ISTE" });
+    expect(durum.ipucuSeviyesi).toBe(3);
+    expect(durum.toplamIpucuSayisi).toBe(3);
+  });
+
+  it("mikro adımlar sırayla ilerler ve ipucu seviyesini sıfırlar", () => {
+    let durum = akisBaslat(DEMO_ODEV.sorular);
+    expect(durum.mikroAdimIndeks).toBe(0);
+    durum = akisReducer(durum, { tip: "IPUCU_ISTE" });
+    expect(durum.ipucuSeviyesi).toBe(1);
+
+    durum = akisReducer(durum, { tip: "MIKRO_ADIM_ILERLE" });
+    expect(durum.mikroAdimIndeks).toBe(1);
+    expect(durum.ipucuSeviyesi).toBe(0);
+    expect(durum.asama).toBe("kart");
+
+    // Son mikro adımdan daha ileri gitmez
+    durum = akisReducer(durum, { tip: "MIKRO_ADIM_ILERLE" });
+    expect(durum.mikroAdimIndeks).toBe(1);
+  });
+
+  it("her 3 karttan sonra mola, son kartta bitti aşamasına geçer", () => {
+    let durum = akisBaslat(DEMO_ODEV.sorular); // 6 soru -> 3 + 3
+
+    // 1. kart
+    durum = akisReducer(durum, { tip: "CEVAP_SONUCU", sonuc: "dogru" });
+    durum = akisReducer(durum, { tip: "SONRAKI_KART" });
+    expect(durum.asama).toBe("kart");
+    expect(durum.soruIndeks).toBe(1);
+
+    // 2. kart
+    durum = akisReducer(durum, { tip: "CEVAP_SONUCU", sonuc: "dogru" });
+    durum = akisReducer(durum, { tip: "SONRAKI_KART" });
+    expect(durum.asama).toBe("kart");
+    expect(durum.soruIndeks).toBe(2);
+
+    // 3. kart -> mola
+    durum = akisReducer(durum, { tip: "CEVAP_SONUCU", sonuc: "dogru" });
+    durum = akisReducer(durum, { tip: "SONRAKI_KART" });
+    expect(durum.asama).toBe("mola");
+    expect(durum.toplamMolaSayisi).toBe(1);
+
+    // Mola bitince 4. kart (indeks 3)
+    durum = akisReducer(durum, { tip: "MOLA_BITIR" });
+    expect(durum.asama).toBe("kart");
+    expect(durum.soruIndeks).toBe(3);
+
+    // 4., 5., 6. kartlar -> bitti
+    for (let i = 0; i < 3; i++) {
+      durum = akisReducer(durum, { tip: "CEVAP_SONUCU", sonuc: "dogru" });
+      durum = akisReducer(durum, { tip: "SONRAKI_KART" });
+    }
+    expect(durum.asama).toBe("bitti");
+    expect(durum.tamamlananSoruSayisi).toBe(6);
+  });
+});
