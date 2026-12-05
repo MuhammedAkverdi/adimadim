@@ -123,6 +123,13 @@ function zamanAsimliSinyalOlustur(
   };
 }
 
+export type IpucuYonlendirme = "veli";
+
+export interface CanliIpucuSonucu {
+  yanit: string;
+  yonlendirme?: IpucuYonlendirme;
+}
+
 export interface CanliIpucuIstekSecenekleri {
   soru: Soru;
   cocugunCevabi?: string;
@@ -132,9 +139,24 @@ export interface CanliIpucuIstekSecenekleri {
   zamanAsimiMs?: number;
 }
 
-export async function canliIpucuIste(
+const veliYonlendirmeMetinleri = new Set<string>();
+
+function yonlendirmeOku(deger: unknown): IpucuYonlendirme | undefined {
+  return deger === "veli" ? "veli" : undefined;
+}
+
+export function veliYonlendirmesiMi(mesaj: string | null | undefined): boolean {
+  const temiz = mesaj?.trim();
+  return Boolean(temiz && veliYonlendirmeMetinleri.has(temiz));
+}
+
+export function veliYonlendirmeTemizle(): void {
+  veliYonlendirmeMetinleri.clear();
+}
+
+export async function canliIpucuDetayliIste(
   secenekler: CanliIpucuIstekSecenekleri,
-): Promise<string | null> {
+): Promise<CanliIpucuSonucu | null> {
   const soruYuk = ipucuSorusuHazirla(secenekler.soru);
   if (!soruYuk) return null;
 
@@ -184,7 +206,25 @@ export async function canliIpucuIste(
       typeof (veri as { yanit?: unknown }).yanit === "string"
     ) {
       const temizYanit = (veri as { yanit: string }).yanit.trim();
-      return temizYanit.length > 0 ? temizYanit : null;
+      if (temizYanit.length === 0) {
+        return null;
+      }
+
+      const yonlendirme = yonlendirmeOku(
+        (veri as { yonlendirme?: unknown }).yonlendirme,
+      );
+      if (yonlendirme === "veli") {
+        if (veliYonlendirmeMetinleri.size >= 50) {
+          veliYonlendirmeMetinleri.clear();
+        }
+        veliYonlendirmeMetinleri.add(temizYanit);
+      } else {
+        veliYonlendirmeMetinleri.delete(temizYanit);
+      }
+
+      return yonlendirme
+        ? { yanit: temizYanit, yonlendirme }
+        : { yanit: temizYanit };
     }
 
     return null;
@@ -193,6 +233,13 @@ export async function canliIpucuIste(
   } finally {
     temizle();
   }
+}
+
+export async function canliIpucuIste(
+  secenekler: CanliIpucuIstekSecenekleri,
+): Promise<string | null> {
+  const sonuc = await canliIpucuDetayliIste(secenekler);
+  return sonuc ? sonuc.yanit : null;
 }
 
 export type DefterKontrolIstekSecenekleri =

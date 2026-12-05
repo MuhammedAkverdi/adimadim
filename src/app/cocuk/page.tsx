@@ -84,9 +84,17 @@ export default function CocukKarsilamaSayfasi() {
       </TopBar>
 
       <main className="relative mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-center justify-center gap-10 px-6 py-10 md:flex-row md:gap-20">
-        {!odakModu ? (
-          <Mascot hal="mutlu" boyut={360} className="max-w-full h-auto" />
-        ) : null}
+        <div className="flex flex-col items-center gap-3">
+          {!odakModu ? (
+            <Mascot hal="mutlu" boyut={360} className="max-w-full h-auto" />
+          ) : null}
+          <p
+            data-testid="karsilama-yz-bilgi"
+            className="text-center font-arayuz text-[15px] font-bold text-metin-ikincil"
+          >
+            Ben Adım, bir yapay zekâ yardımcısıyım.
+          </p>
+        </div>
 
         <div className="flex max-w-[620px] flex-col items-center gap-7 text-center md:items-start md:text-left">
           <h1 className="font-baslik text-[40px] font-extrabold leading-tight text-metin-ana sm:text-[52px] md:text-[72px]">
