@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { FiyatlarIcerik } from "@/components/parent";
+import { VELI_CEREZ_ADI, veliCereziGecerliMi } from "@/lib/veliGiris";
+
+export const instant = false;
 
 export const metadata: Metadata = {
   title: "Fiyatlar — AdımAdım",
@@ -7,6 +11,10 @@ export const metadata: Metadata = {
     "AdımAdım Ücretsiz, Aile (149 TL/ay) ve Aile Yıllık (1.290 TL/yıl) planları.",
 };
 
-export default function FiyatlarSayfasi() {
-  return <FiyatlarIcerik />;
+export default async function FiyatlarSayfasi() {
+  const cerezler = await cookies();
+  const cerez = cerezler.get(VELI_CEREZ_ADI)?.value;
+  const veliGirisli = veliCereziGecerliMi(cerez);
+
+  return <FiyatlarIcerik veliGirisli={veliGirisli} />;
 }

@@ -13,6 +13,12 @@ import matematikFixture from "../fixtures/matematik-bolme.json";
 
 const pushMock = vi.fn();
 
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(async () => ({
+    get: () => undefined,
+  })),
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: pushMock,
@@ -76,12 +82,12 @@ afterEach(() => {
 });
 
 describe("Tıbbi iddia yasağı, sakin dil ve fiyatlar girdi yasağı", () => {
-  it("tanıtım (/), /fiyatlar, /veli, /ozet, /cocuk, /cocuk/bitti sayfalarında yasaklı tıbbi ifade geçmez", () => {
+  it("tanıtım (/), /fiyatlar, /veli, /ozet, /cocuk, /cocuk/bitti sayfalarında yasaklı tıbbi ifade geçmez", async () => {
     const { container: anaContainer } = render(<AnaSayfa />);
     dilKuraliniDogrula(anaContainer, "/");
     cleanup();
 
-    const { container: fiyatContainer } = render(<FiyatlarSayfasi />);
+    const { container: fiyatContainer } = render(await FiyatlarSayfasi());
     dilKuraliniDogrula(fiyatContainer, "/fiyatlar");
     cleanup();
 
@@ -131,8 +137,8 @@ describe("Tıbbi iddia yasağı, sakin dil ve fiyatlar girdi yasağı", () => {
     dilKuraliniDogrula(bittiDoluContainer, "/cocuk/bitti (tamamlanan)");
   });
 
-  it("/fiyatlar sayfasında ilk açılışta ve ödeme simülasyonu açıkken hiçbir input yoktur", () => {
-    const { container } = render(<FiyatlarSayfasi />);
+  it("/fiyatlar sayfasında ilk açılışta ve ödeme simülasyonu açıkken hiçbir input yoktur", async () => {
+    const { container } = render(await FiyatlarSayfasi());
     expect(container.querySelectorAll("input")).toHaveLength(0);
 
     fireEvent.click(screen.getByRole("button", { name: "Aile planını seç" }));

@@ -28,6 +28,12 @@ import turkceOrnek from "../fixtures/turkce-okuma.json";
 
 const pushMock = vi.fn();
 
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(async () => ({
+    get: () => undefined,
+  })),
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: pushMock,
@@ -1036,8 +1042,8 @@ describe("/veli fotoğraf seçimi", () => {
 });
 
 describe("/fiyatlar sayfası", () => {
-  it("negatif: sayfada kart numarası veya CVV gibi hiçbir input alanı yoktur", () => {
-    const { container } = render(<FiyatlarSayfasi />);
+  it("negatif: sayfada kart numarası veya CVV gibi hiçbir input alanı yoktur", async () => {
+    const { container } = render(await FiyatlarSayfasi());
 
     expect(container.querySelectorAll("input").length).toBe(0);
     expect(
@@ -1049,7 +1055,7 @@ describe("/fiyatlar sayfası", () => {
     expect(container.querySelectorAll("input").length).toBe(0);
   });
 
-  it("Aile planı ödeme simülasyonu planı yazmaz (negatif) ve /veli?plan_sec=aile_aylik rotasına gider", () => {
+  it("Aile planı ödeme simülasyonu planı yazmaz (negatif) ve /veli?plan_sec=aile_aylik rotasına gider", async () => {
     const assignMock = vi.fn();
     const orijinalLocation = window.location;
     Object.defineProperty(window, "location", {
@@ -1059,7 +1065,7 @@ describe("/fiyatlar sayfası", () => {
     });
 
     try {
-      render(<FiyatlarSayfasi />);
+      render(await FiyatlarSayfasi());
 
       fireEvent.click(screen.getByRole("button", { name: "Aile planını seç" }));
       fireEvent.click(

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { planYazMock } = vi.hoisted(() => ({
@@ -118,5 +118,46 @@ describe("FiyatlarIcerik — plan akışı ve düzen", () => {
     expect(screen.getAllByText("Günde 50 ödeve kadar").length).toBe(2);
     expect(container.textContent).not.toMatch(/Haftada 3/i);
     expect(container.textContent).not.toMatch(/Sınırsız/i);
+  });
+
+  it("veliGirisli verilmeden veya false iken cihazda aile_yillik kayıtlı olsa bile üç kartta da 'Planı seç' görünür, 'Seçili plan' yoktur (negatif)", () => {
+    window.localStorage.setItem(
+      PLAN_STORAGE_KEY,
+      JSON.stringify({ tur: "aile_yillik" }),
+    );
+
+    const { rerender } = render(<FiyatlarIcerik />);
+    expect(screen.getAllByText("Planı seç")).toHaveLength(3);
+    expect(screen.queryByText("Seçili plan")).toBeNull();
+
+    rerender(<FiyatlarIcerik veliGirisli={false} />);
+    expect(screen.getAllByText("Planı seç")).toHaveLength(3);
+    expect(screen.queryByText("Seçili plan")).toBeNull();
+  });
+
+  it("veliGirisli true ve cihazda aile_yillik kayıtlı iken Aile Yıllık kartında 'Seçili plan' görünür", () => {
+    window.localStorage.setItem(
+      PLAN_STORAGE_KEY,
+      JSON.stringify({ tur: "aile_yillik" }),
+    );
+
+    render(<FiyatlarIcerik veliGirisli={true} />);
+
+    const aileYillikDugmesi = screen.getByRole("button", {
+      name: "Aile Yıllık planını seç",
+    });
+    expect(aileYillikDugmesi.textContent).toBe("Seçili plan");
+    expect(screen.getAllByText("Planı seç")).toHaveLength(2);
+  });
+
+  it("üst çubukta 'Ana sayfa' ve 'Veli paneli' yoktur (negatif); 'Odak modu' vardır", () => {
+    render(<FiyatlarIcerik />);
+
+    const ustCubuk = screen.getByRole("banner");
+    expect(within(ustCubuk).queryByText("Ana sayfa")).toBeNull();
+    expect(within(ustCubuk).queryByText("Veli paneli")).toBeNull();
+    expect(
+      within(ustCubuk).getByRole("switch", { name: "Odak modu" }),
+    ).toBeTruthy();
   });
 });
