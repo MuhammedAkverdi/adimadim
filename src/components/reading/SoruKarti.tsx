@@ -13,6 +13,10 @@ import {
 import { AdimBalonu } from "@/components/child/AdimBalonu";
 import { DefterKamera } from "@/components/child/DefterKamera";
 import {
+  SoruGorseli,
+  soruOkumaMetniOlustur,
+} from "@/components/child/SoruGorseli";
+import {
   BOS_CEVAP_MESAJ,
   CEVAP_BEKLEME_MESAJ,
   DEFTER_BEKLEME_MESAJ,
@@ -107,6 +111,7 @@ export interface SoruKartiProps {
   soru: Soru;
   ders?: Ders;
   metin?: OkumaMetni;
+  demoModu?: boolean;
   sonSoruMu: boolean;
   onSonraki: () => void;
 }
@@ -115,6 +120,7 @@ export function SoruKarti({
   soru,
   ders = "turkce",
   metin,
+  demoModu,
   sonSoruMu,
   onSonraki,
 }: SoruKartiProps) {
@@ -163,22 +169,24 @@ export function SoruKarti({
   const vurgulu =
     ipucuSayisi >= 1 && seviye === ipucuSayisi ? soru.kanit_cumle_no : undefined;
 
+  const soruOkumaMetni = soruOkumaMetniOlustur(soru);
+
   useEffect(() => {
-    if (soru.govde) {
-      void onYukleMetin(soru.govde);
+    if (soruOkumaMetni) {
+      void onYukleMetin(soruOkumaMetni);
     }
-  }, [soru.govde]);
+  }, [soruOkumaMetni]);
 
   useEffect(() => {
     if (!odakModu) {
       sonOtomatikOkunanIdRef.current = null;
       return;
     }
-    if (sesli && soru.govde && sonOtomatikOkunanIdRef.current !== soru.id) {
+    if (sesli && soruOkumaMetni && sonOtomatikOkunanIdRef.current !== soru.id) {
       sonOtomatikOkunanIdRef.current = soru.id;
-      void tercihliSesliOku(soru.govde);
+      void tercihliSesliOku(soruOkumaMetni);
     }
-  }, [odakModu, sesli, soru.id, soru.govde]);
+  }, [odakModu, sesli, soru.id, soruOkumaMetni]);
 
   useEffect(() => {
     if (aktifIpucu) {
@@ -377,6 +385,8 @@ export function SoruKarti({
           {soru.govde}
         </h1>
 
+        <SoruGorseli soru={soru} demoModu={demoModu} className="mt-5" />
+
         {soru.kontrol === "kendin_isaretle" ? (
           <div className="mt-7 flex flex-col items-start gap-4">
             {!odakModu ? (
@@ -550,10 +560,10 @@ export function SoruKarti({
               <button
                 type="button"
                 data-sesli-oku-btn="true"
-                aria-label={okunan === soru.govde.trim() ? "Dinleniyor…" : "Sesli Oku"}
+                aria-label={okunan === soruOkumaMetni.trim() ? "Dinleniyor…" : "Sesli Oku"}
                 title="Sesli Oku"
-                aria-pressed={okunan === soru.govde.trim()}
-                onClick={() => seslendir(soru.govde)}
+                aria-pressed={okunan === soruOkumaMetni.trim()}
+                onClick={() => seslendir(soruOkumaMetni)}
                 className="inline-flex min-h-[56px] min-w-[56px] shrink-0 cursor-pointer items-center justify-center rounded-[18px] border-2 border-cizgi bg-zemin px-3.5 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
               >
                 <Image
@@ -628,8 +638,8 @@ export function SoruKarti({
               <button
                 type="button"
                 data-sesli-oku-btn="true"
-                aria-pressed={okunan === soru.govde.trim()}
-                onClick={() => seslendir(soru.govde)}
+                aria-pressed={okunan === soruOkumaMetni.trim()}
+                onClick={() => seslendir(soruOkumaMetni)}
                 className={KUCUK_IKINCIL_BTN}
               >
                 <Image
@@ -642,7 +652,7 @@ export function SoruKarti({
                   className="h-5 w-5 shrink-0 object-contain"
                 />
                 <span>
-                  {okunan === soru.govde.trim() ? "Dinleniyor…" : "Sesli Oku"}
+                  {okunan === soruOkumaMetni.trim() ? "Dinleniyor…" : "Sesli Oku"}
                 </span>
               </button>
             ) : null}
