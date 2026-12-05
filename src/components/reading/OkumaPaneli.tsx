@@ -10,16 +10,40 @@ function aboneYok(): () => void {
 
 function sesVarMi(): boolean {
   return (
-    "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function"
+    typeof window !== "undefined" &&
+    Boolean(window.speechSynthesis) &&
+    typeof window.speechSynthesis.speak === "function" &&
+    typeof window.SpeechSynthesisUtterance === "function"
   );
 }
 
 function seslendir(metin: string): void {
-  window.speechSynthesis.cancel();
-  const soz = new window.SpeechSynthesisUtterance(metin);
-  soz.lang = "tr-TR";
-  soz.rate = 0.9;
-  window.speechSynthesis.speak(soz);
+  try {
+    if (!sesVarMi()) return;
+    if (typeof window.speechSynthesis.cancel === "function") {
+      window.speechSynthesis.cancel();
+    }
+    const soz = new window.SpeechSynthesisUtterance(metin);
+    soz.lang = "tr-TR";
+    soz.rate = 0.9;
+    window.speechSynthesis.speak(soz);
+  } catch {
+    // Tarayıcı ses sentezi desteklemiyorsa veya hata verirse sessizce geç
+  }
+}
+
+function sesiDurdur(): void {
+  try {
+    if (
+      typeof window !== "undefined" &&
+      Boolean(window.speechSynthesis) &&
+      typeof window.speechSynthesis.cancel === "function"
+    ) {
+      window.speechSynthesis.cancel();
+    }
+  } catch {
+    // Sessizce geç
+  }
 }
 
 export interface OkumaPaneliProps {
@@ -33,7 +57,7 @@ export function OkumaPaneli({ metin, vurgulu = [] }: OkumaPaneliProps) {
 
   useEffect(() => {
     return () => {
-      if (sesVarMi()) window.speechSynthesis.cancel();
+      sesiDurdur();
     };
   }, []);
 
