@@ -200,4 +200,76 @@ describe("akisReducer", () => {
     expect(durum.asama).toBe("bitti");
     expect(durum.tamamlananSoruSayisi).toBe(6);
   });
+
+  it("KARTA_GIT ileri ve geri doğru indekse gider, grup bilgisini günceller ve mola tetiklemez", () => {
+    let durum = akisBaslat(DEMO_ODEV.sorular); // 6 soru -> 3 + 3
+    durum = akisReducer(durum, { tip: "CEVAP_SONUCU", sonuc: "yanlis" });
+    durum = akisReducer(durum, { tip: "IPUCU_ISTE" });
+
+    // 1. karttan (indeks 0) 4. karta (indeks 3, 2. grup) atla -> mola tetiklemez, temiz başlar
+    durum = akisReducer(durum, { tip: "KARTA_GIT", indeks: 3 });
+    expect(durum.soruIndeks).toBe(3);
+    expect(durum.grupIndeks).toBe(1);
+    expect(durum.grupIciIndeks).toBe(0);
+    expect(durum.asama).toBe("kart");
+    expect(durum.ipucuSeviyesi).toBe(0);
+    expect(durum.yanlisSayisi).toBe(0);
+    expect(durum.toplamMolaSayisi).toBe(0);
+    expect(durum.tamamlananSoruSayisi).toBe(0);
+
+    // Geri dön (indeks 2, 1. grup sonu)
+    durum = akisReducer(durum, { tip: "KARTA_GIT", indeks: 2 });
+    expect(durum.soruIndeks).toBe(2);
+    expect(durum.grupIndeks).toBe(0);
+    expect(durum.grupIciIndeks).toBe(2);
+    expect(durum.asama).toBe("kart");
+    expect(durum.toplamMolaSayisi).toBe(0);
+  });
+
+  it("KARTA_GIT mola ve bitti aşamalarında durumu değiştirmez (negatif)", () => {
+    let durum = akisBaslat(DEMO_ODEV.sorular);
+    durum = akisReducer(durum, { tip: "MOLA_ISTE" });
+    expect(durum.asama).toBe("mola");
+    const molaSonrasi = akisReducer(durum, { tip: "KARTA_GIT", indeks: 2 });
+    expect(molaSonrasi).toBe(durum);
+
+    // Son karta atlayıp bitir
+    durum = akisReducer(durum, { tip: "MOLA_BITIR" });
+    durum = akisReducer(durum, { tip: "KARTA_GIT", indeks: DEMO_ODEV.sorular.length - 1 });
+    durum = akisReducer(durum, { tip: "CEVAP_SONUCU", sonuc: "dogru" });
+    durum = akisReducer(durum, { tip: "SONRAKI_KART" });
+    expect(durum.asama).toBe("bitti");
+    const bittiSonrasi = akisReducer(durum, { tip: "KARTA_GIT", indeks: 0 });
+    expect(bittiSonrasi).toBe(durum);
+  });
+
+  it("KARTA_GIT aralık dışı, NaN, ondalıklı veya aynı indekste durumu değiştirmez (negatif)", () => {
+    const baslangic = akisBaslat(DEMO_ODEV.sorular);
+    expect(akisReducer(baslangic, { tip: "KARTA_GIT", indeks: -1 })).toBe(baslangic);
+    expect(akisReducer(baslangic, { tip: "KARTA_GIT", indeks: DEMO_ODEV.sorular.length })).toBe(baslangic);
+    expect(akisReducer(baslangic, { tip: "KARTA_GIT", indeks: Number.NaN })).toBe(baslangic);
+    expect(akisReducer(baslangic, { tip: "KARTA_GIT", indeks: 1.5 })).toBe(baslangic);
+    expect(akisReducer(baslangic, { tip: "KARTA_GIT", indeks: 0 })).toBe(baslangic);
+  });
+
+  it("geri dönüp aynı kartı tekrar çözmek tamamlananSoruSayisi değerini iki kez artırmaz (negatif)", () => {
+    let durum = akisBaslat(DEMO_ODEV.sorular);
+    // 1. kartı çöz
+    durum = akisReducer(durum, { tip: "CEVAP_SONUCU", sonuc: "dogru" });
+    expect(durum.tamamlananSoruSayisi).toBe(1);
+    expect(durum.cozulenSoruIndeksleri).toEqual([0]);
+
+    // 2. karta git, sonra 1. karta geri dön ve tekrar çöz
+    durum = akisReducer(durum, { tip: "KARTA_GIT", indeks: 1 });
+    durum = akisReducer(durum, { tip: "KARTA_GIT", indeks: 0 });
+    durum = akisReducer(durum, { tip: "CEVAP_SONUCU", sonuc: "dogru" });
+    expect(durum.tamamlananSoruSayisi).toBe(1);
+    expect(durum.cozulenSoruIndeksleri).toEqual([0]);
+
+    // KENDIN_ISARETLE ile aynı kart tekrar işaretlenirse yine artmaz
+    durum = akisReducer(durum, { tip: "KARTA_GIT", indeks: 1 });
+    durum = akisReducer(durum, { tip: "KARTA_GIT", indeks: 0 });
+    durum = akisReducer(durum, { tip: "KENDIN_ISARETLE" });
+    expect(durum.tamamlananSoruSayisi).toBe(1);
+  });
 });

@@ -45,6 +45,7 @@ import { AdimaAnlat } from "./AdimaAnlat";
 import { AdimBalonu } from "./AdimBalonu";
 import { canliIpucuIste, defterKontrolIste } from "./canliAi";
 import { DefterKamera } from "./DefterKamera";
+import { KartGezinme } from "./KartGezinme";
 import {
   BOS_CEVAP_MESAJ,
   CEVAP_BEKLEME_MESAJ,
@@ -734,6 +735,21 @@ export function MatematikAkisi({
     dispatch({ tip: "SONRAKI_KART" });
   }
 
+  function handleKartaGit(indeks: number) {
+    if (
+      indeks < 0 ||
+      indeks >= durum.toplamSoru ||
+      indeks === durum.soruIndeks
+    ) {
+      return;
+    }
+    durdur();
+    canliDurumuSifirla(true);
+    setGirdi("");
+    setCevapOdaklandi(false);
+    dispatch({ tip: "KARTA_GIT", indeks });
+  }
+
   function odakEtkilesimdeSesiDurdur(event: SyntheticEvent) {
     if (!odakModu) return;
     const hedef = event.target as HTMLElement | null;
@@ -1019,7 +1035,13 @@ export function MatematikAkisi({
             ) : null}
           </TopBar>
 
-          <main className="relative z-10 mx-auto flex max-w-[1040px] flex-col gap-8 px-6 py-6 sm:py-10">
+          <main className="relative z-10 mx-auto flex max-w-[1040px] flex-col gap-6 px-4 py-4 sm:px-6 sm:py-8">
+            <KartGezinme
+              geriMumkun={durum.soruIndeks > 0}
+              ileriMumkun={durum.soruIndeks < durum.toplamSoru - 1}
+              onGeri={() => handleKartaGit(durum.soruIndeks - 1)}
+              onIleri={() => handleKartaGit(durum.soruIndeks + 1)}
+            />
             <div className="rounded-[28px] border-2 border-cizgi bg-kart/90 px-7 py-5 font-arayuz text-[22px] font-bold text-metin-ikincil">
               {aktifSoru.govde}
             </div>
@@ -1138,7 +1160,13 @@ export function MatematikAkisi({
         ) : null}
       </TopBar>
 
-      <main className="relative z-10 mx-auto flex max-w-[1040px] flex-col items-center px-4 py-4 sm:px-6 sm:py-8">
+      <main className="relative z-10 mx-auto flex max-w-[1040px] flex-col items-center gap-4 px-4 py-4 sm:px-6 sm:py-8">
+        <KartGezinme
+          geriMumkun={durum.soruIndeks > 0}
+          ileriMumkun={durum.soruIndeks < durum.toplamSoru - 1}
+          onGeri={() => handleKartaGit(durum.soruIndeks - 1)}
+          onIleri={() => handleKartaGit(durum.soruIndeks + 1)}
+        />
         <motion.div
           key={`kart-${durum.soruIndeks}-${durum.asama}`}
           initial={gecisBaslangic}

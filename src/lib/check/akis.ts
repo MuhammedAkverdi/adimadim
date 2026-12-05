@@ -27,6 +27,7 @@ export interface AkisDurumu {
   geriBildirimMesaji: string | null;
   molaDonus: MolaDonus;
   tamamlananSoruSayisi: number;
+  cozulenSoruIndeksleri: number[];
   toplamIpucuSayisi: number;
   toplamMolaSayisi: number;
 }
@@ -38,6 +39,7 @@ export type AkisEylemi =
   | { tip: "CEVAP_SONUCU"; sonuc: CevapKontrolSonucu; cevapTuru?: CevapTuru }
   | { tip: "KENDIN_ISARETLE" }
   | { tip: "SONRAKI_KART" }
+  | { tip: "KARTA_GIT"; indeks: number }
   | { tip: "MOLA_ISTE" }
   | { tip: "MOLA_BITIR" };
 
@@ -84,6 +86,7 @@ export function akisBaslat(
     geriBildirimMesaji: null,
     molaDonus: "sonraki",
     tamamlananSoruSayisi: guvenliIndeks,
+    cozulenSoruIndeksleri: Array.from({ length: guvenliIndeks }, (_, i) => i),
     toplamIpucuSayisi: 0,
     toplamMolaSayisi: 0,
   };
@@ -108,6 +111,22 @@ function yeniKartDurumu(
     sonrakiMumkun: false,
     geriBildirimMesaji: null,
     molaDonus: "sonraki",
+  };
+}
+
+function soruTamamlandiIsaretle(durum: AkisDurumu): {
+  cozulenSoruIndeksleri: number[];
+  tamamlananSoruSayisi: number;
+} {
+  if (durum.cozulenSoruIndeksleri.includes(durum.soruIndeks)) {
+    return {
+      cozulenSoruIndeksleri: durum.cozulenSoruIndeksleri,
+      tamamlananSoruSayisi: durum.tamamlananSoruSayisi,
+    };
+  }
+  return {
+    cozulenSoruIndeksleri: [...durum.cozulenSoruIndeksleri, durum.soruIndeks],
+    tamamlananSoruSayisi: durum.tamamlananSoruSayisi + 1,
   };
 }
 
@@ -205,7 +224,7 @@ export function akisReducer(
           asama: "dogru",
           sonrakiMumkun: true,
           geriBildirimMesaji: "Harika!",
-          tamamlananSoruSayisi: durum.tamamlananSoruSayisi + 1,
+          ...soruTamamlandiIsaretle(durum),
         };
       }
       // sonuc === "yanlis"
@@ -236,7 +255,7 @@ export function akisReducer(
         asama: "dogru",
         sonrakiMumkun: true,
         geriBildirimMesaji: "Harika!",
-        tamamlananSoruSayisi: durum.tamamlananSoruSayisi + 1,
+        ...soruTamamlandiIsaretle(durum),
       };
     }
 
@@ -279,6 +298,34 @@ export function akisReducer(
         durum.grupIndeks,
         durum.grupIciIndeks + 1,
       );
+    }
+
+    case "KARTA_GIT": {
+      if (
+        durum.asama !== "kart" &&
+        durum.asama !== "ipucu" &&
+        durum.asama !== "dogru"
+      ) {
+        return durum;
+      }
+      if (
+        !Number.isInteger(eylem.indeks) ||
+        eylem.indeks < 0 ||
+        eylem.indeks >= durum.toplamSoru ||
+        eylem.indeks === durum.soruIndeks
+      ) {
+        return durum;
+      }
+      let kalan = eylem.indeks;
+      let yeniGrupIndeks = 0;
+      while (
+        yeniGrupIndeks < durum.grupBoyutlari.length - 1 &&
+        kalan >= durum.grupBoyutlari[yeniGrupIndeks]
+      ) {
+        kalan -= durum.grupBoyutlari[yeniGrupIndeks];
+        yeniGrupIndeks += 1;
+      }
+      return yeniKartDurumu(durum, eylem.indeks, yeniGrupIndeks, kalan);
     }
 
     case "MOLA_ISTE": {
