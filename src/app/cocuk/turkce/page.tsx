@@ -59,7 +59,10 @@ function TurkceIcerik() {
           <Mascot hal="dusunen" />
           <h1 className="font-baslik text-[44px] font-extrabold">Ödev bulunamadı</h1>
           <p className="text-[24px] font-bold">Velinden ödevi yüklemesini iste.</p>
-          <Link href="/veli" className="text-[20px] font-extrabold text-yesil-koyu underline">
+          <Link
+            href="/veli"
+            className="inline-flex min-h-[44px] items-center text-[20px] font-extrabold text-yesil-koyu underline"
+          >
             Veli paneline git
           </Link>
         </Card>
@@ -72,6 +75,13 @@ function TurkceIcerik() {
       key={`${tur}:${demo ? "demo" : ham}`}
       odev={odev}
       onBitir={() => {
+        if (!demo) {
+          try {
+            window.localStorage.removeItem(ODEV_ANAHTARI);
+          } catch {
+            // Sessizce geç
+          }
+        }
         bittiIsaretle();
         router.push("/cocuk/bitti");
       }}

@@ -10,8 +10,18 @@ const ODEV_ANAHTARI = "adimadim.odev.aktif";
 
 type Durum = "bekliyor" | "yok" | "matematik" | "turkce";
 
-function aboneYok(): () => void {
-  return () => {};
+function depoAboneOl(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+  window.addEventListener("storage", onStoreChange);
+  window.addEventListener("focus", onStoreChange);
+  document.addEventListener("visibilitychange", onStoreChange);
+  return () => {
+    window.removeEventListener("storage", onStoreChange);
+    window.removeEventListener("focus", onStoreChange);
+    document.removeEventListener("visibilitychange", onStoreChange);
+  };
 }
 
 function odevDurumu(): Durum {
@@ -26,20 +36,20 @@ function odevDurumu(): Durum {
 }
 
 export default function CocukKarsilamaSayfasi() {
-  const durum = useSyncExternalStore<Durum>(aboneYok, odevDurumu, () => "bekliyor");
+  const durum = useSyncExternalStore<Durum>(depoAboneOl, odevDurumu, () => "bekliyor");
 
   return (
-    <div className="relative flex min-h-screen flex-col">
+    <div className="relative flex min-h-screen flex-col overflow-x-hidden">
       <DekorLekeler />
       <TopBar>
         <OdakToggle />
       </TopBar>
 
       <main className="relative mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-center justify-center gap-10 px-6 py-10 md:flex-row md:gap-20">
-        <Mascot hal="mutlu" boyut={360} />
+        <Mascot hal="mutlu" boyut={360} className="max-w-full h-auto" />
 
         <div className="flex max-w-[620px] flex-col items-center gap-7 text-center md:items-start md:text-left">
-          <h1 className="font-baslik text-[52px] font-extrabold leading-tight text-metin-ana sm:text-[72px]">
+          <h1 className="font-baslik text-[40px] font-extrabold leading-tight text-metin-ana sm:text-[52px] md:text-[72px]">
             Merhaba! Bugün ne çalışıyoruz?
           </h1>
 

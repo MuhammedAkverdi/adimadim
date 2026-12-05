@@ -29,6 +29,7 @@ import {
   akisReducer,
   cevapKontrol,
   MAKS_IPUCU_SEVIYESI,
+  MAKS_YANLIS_DENEME,
 } from "@/lib/check";
 import type { IpucuSeviyesi, Odev, OturumOlayi } from "@/lib/types";
 import { useGeriSayim } from "./useGeriSayim";
@@ -38,6 +39,7 @@ export const MOLA_SURESI_SN = 60;
 
 export interface MatematikAkisiProps {
   odev: Odev;
+  baslangicSoruIndeks?: number;
   onOlay?: (olay: OturumOlayi) => void;
   onBitir?: () => void;
 }
@@ -50,7 +52,8 @@ function sesliOkumaVarSnapshot(): boolean {
   return (
     typeof window !== "undefined" &&
     "speechSynthesis" in window &&
-    typeof window.speechSynthesis?.speak === "function"
+    typeof window.speechSynthesis?.speak === "function" &&
+    typeof window.SpeechSynthesisUtterance === "function"
   );
 }
 
@@ -134,12 +137,18 @@ function sesliOkumayiDurdur(): void {
 
 export function MatematikAkisi({
   odev,
+  baslangicSoruIndeks = 0,
   onOlay,
   onBitir,
 }: MatematikAkisiProps) {
-  const [durum, dispatch] = useReducer(akisReducer, odev.sorular, akisBaslat);
+  const [durum, dispatch] = useReducer(
+    akisReducer,
+    { sorular: odev.sorular, baslangic: baslangicSoruIndeks },
+    ({ sorular, baslangic }) => akisBaslat(sorular, baslangic),
+  );
   const [girdi, setGirdi] = useState("");
   const [molaSayacAnahtari, setMolaSayacAnahtari] = useState(0);
+  const [kartSayacAnahtari, setKartSayacAnahtari] = useState(0);
 
   const onOlayRef = useRef(onOlay);
   useEffect(() => {
@@ -194,13 +203,14 @@ export function MatematikAkisi({
   const kartSayaci = useGeriSayim({
     toplamSn: KART_SURESI_SN,
     aktif: durum.asama === "kart" || durum.asama === "ipucu",
-    anahtar: `kart-${durum.soruIndeks}`,
+    anahtar: `kart-${durum.soruIndeks}-${kartSayacAnahtari}`,
   });
 
   const handleMolaBitir = useCallback(() => {
     sesliOkumayiDurdur();
     olayBildir({ tip: "mola_bitti", zaman: Date.now() });
     setGirdi("");
+    setKartSayacAnahtari((n) => n + 1);
     dispatch({ tip: "MOLA_BITIR" });
   }, [olayBildir]);
 
@@ -211,9 +221,11 @@ export function MatematikAkisi({
     onSureBitti: handleMolaBitir,
   });
 
+  const kilitli = durum.yanlisSayisi >= MAKS_YANLIS_DENEME;
+
   function handleCevapKontrol(event?: FormEvent) {
     event?.preventDefault();
-    if (!aktifSoru || durum.asama !== "kart") return;
+    if (!aktifSoru || durum.asama !== "kart" || kilitli) return;
 
     const sonuc = cevapKontrol(aktifSoru, girdi);
     if (sonuc === "dogru" || sonuc === "yanlis") {
@@ -224,7 +236,7 @@ export function MatematikAkisi({
         zaman: Date.now(),
       });
     }
-    dispatch({ tip: "CEVAP_SONUCU", sonuc });
+    dispatch({ tip: "CEVAP_SONUCU", sonuc, cevapTuru: aktifSoru.cevap_turu });
   }
 
   function handleKendinIsaretle() {
@@ -238,7 +250,7 @@ export function MatematikAkisi({
   }
 
   function handleIpucuIste() {
-    if (!aktifSoru) return;
+    if (!aktifSoru || kilitli) return;
     if (durum.ipucuSeviyesi < MAKS_IPUCU_SEVIYESI) {
       const yeniSeviye = (durum.ipucuSeviyesi + 1) as IpucuSeviyesi;
       olayBildir({
@@ -310,7 +322,11 @@ export function MatematikAkisi({
         <TopBar>
           <StepTrack
             toplam={odev.sorular.length}
-            simdiki={Math.min(durum.soruIndeks + 2, odev.sorular.length)}
+            simdiki={
+              durum.molaDonus === "ayni"
+                ? durum.soruIndeks + 1
+                : Math.min(durum.soruIndeks + 2, odev.sorular.length)
+            }
           />
           <OdakToggle />
         </TopBar>
@@ -601,7 +617,7 @@ export function MatematikAkisi({
                   <button
                     type="button"
                     onClick={handleMikroAdimIlerle}
-                    className="cursor-pointer rounded-[16px] border-2 border-cizgi bg-zemin px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                    className="min-h-[44px] cursor-pointer rounded-[16px] border-2 border-cizgi bg-zemin px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
                   >
                     Bu adımı yaptım, sıradaki küçük adım
                   </button>
@@ -658,10 +674,11 @@ export function MatematikAkisi({
                           <button
                             key={secenek.harf}
                             type="button"
+                            disabled={kilitli}
                             aria-pressed={secili}
                             onClick={() => setGirdi(secenek.harf)}
                             className={[
-                              "flex min-h-[68px] cursor-pointer items-center gap-4 rounded-[24px] border-[3px] px-5 py-3 text-left font-arayuz text-[22px] font-extrabold text-metin-ana transition-colors duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60",
+                              "flex min-h-[68px] cursor-pointer items-center gap-4 rounded-[24px] border-[3px] px-5 py-3 text-left font-arayuz text-[22px] font-extrabold text-metin-ana transition-colors duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50",
                               secili
                                 ? "border-yesil bg-yesil-acik"
                                 : "border-cizgi bg-kart hover:bg-zemin",
@@ -683,6 +700,7 @@ export function MatematikAkisi({
                         type="submit"
                         varyant="ana"
                         ikon="/ikon/onay.svg"
+                        disabled={kilitli}
                       >
                         Kontrol et
                       </Button>
@@ -706,16 +724,22 @@ export function MatematikAkisi({
                       value={girdi}
                       onChange={setGirdi}
                       aria-label="Cevabın"
+                      disabled={kilitli}
                       inputMode={
                         aktifSoru.cevap_turu === "sayi" ? "numeric" : "text"
                       }
                       className={
                         aktifSoru.cevap_turu === "metin"
-                          ? "w-[260px] text-[24px]"
-                          : ""
+                          ? "w-full max-w-[260px] text-[24px]"
+                          : "w-full max-w-[260px]"
                       }
                     />
-                    <Button type="submit" varyant="ana" ikon="/ikon/onay.svg">
+                    <Button
+                      type="submit"
+                      varyant="ana"
+                      ikon="/ikon/onay.svg"
+                      disabled={kilitli}
+                    >
                       Kontrol et
                     </Button>
                   </form>
@@ -781,6 +805,7 @@ export function MatematikAkisi({
               <Button
                 varyant="ipucu"
                 ikon="/ikon/ampul.svg"
+                disabled={kilitli}
                 onClick={handleIpucuIste}
               >
                 İpucu iste

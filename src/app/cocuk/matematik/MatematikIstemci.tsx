@@ -61,6 +61,108 @@ function depodanOdevYukle(ham: string | null): Odev | null {
   }
 }
 
+function odevImzasiOlustur(odev: Odev, demoModu: boolean): string {
+  const soruIdleri = odev.sorular.map((s) => s.id).join(",");
+  return `${demoModu ? "demo" : "gercek"}:${odev.ders}:${odev.baslik}:${odev.sorular.length}:${soruIdleri}`;
+}
+
+interface OturumMeta {
+  odevImzasi?: string;
+  soruIndeks?: number;
+}
+
+function oturumMetaOku(): OturumMeta | null {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    const ham = window.localStorage.getItem(OTURUM_STORAGE_KEY);
+    if (!ham) return null;
+    const veri: unknown = JSON.parse(ham);
+    if (!veri || typeof veri !== "object") return null;
+    const kayit = veri as Record<string, unknown>;
+    return {
+      odevImzasi:
+        typeof kayit.odevImzasi === "string" ? kayit.odevImzasi : undefined,
+      soruIndeks:
+        typeof kayit.soruIndeks === "number" ? kayit.soruIndeks : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function oturumMetaYaz(odevImzasi: string, soruIndeks: number): void {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    const ham = window.localStorage.getItem(OTURUM_STORAGE_KEY);
+    if (!ham) return;
+    const veri: unknown = JSON.parse(ham);
+    if (!veri || typeof veri !== "object") return;
+    window.localStorage.setItem(
+      OTURUM_STORAGE_KEY,
+      JSON.stringify({
+        ...(veri as Record<string, unknown>),
+        odevImzasi,
+        soruIndeks,
+      }),
+    );
+  } catch {
+    // Depo yazılamıyorsa sessizce geç
+  }
+}
+
+function devamDurumuOku(
+  odev: Odev,
+  demoModu: boolean,
+): { oturumId: string | null; soruIndeks: number } {
+  if (typeof window === "undefined") {
+    return { oturumId: null, soruIndeks: 0 };
+  }
+  const aktif = aktifOturum();
+  if (!aktif || aktif.ders !== "matematik") {
+    return { oturumId: null, soruIndeks: 0 };
+  }
+
+  const imza = odevImzasiOlustur(odev, demoModu);
+  const meta = oturumMetaOku();
+  const soruIndeksHaritasi = new Map(odev.sorular.map((s, i) => [s.id, i]));
+
+  let eslesti = false;
+  if (meta?.odevImzasi !== undefined) {
+    eslesti = meta.odevImzasi === imza;
+  } else {
+    const soruOlaylari = aktif.olaylar.filter(
+      (o): o is Extract<OturumOlayi, { soru_id: string }> => "soru_id" in o,
+    );
+    eslesti =
+      soruOlaylari.length > 0 &&
+      soruOlaylari.every((o) => soruIndeksHaritasi.has(o.soru_id));
+  }
+
+  if (!eslesti) {
+    return { oturumId: null, soruIndeks: 0 };
+  }
+
+  if (
+    meta?.soruIndeks !== undefined &&
+    Number.isInteger(meta.soruIndeks) &&
+    meta.soruIndeks >= 0 &&
+    meta.soruIndeks < odev.sorular.length
+  ) {
+    return { oturumId: aktif.id, soruIndeks: meta.soruIndeks };
+  }
+
+  let sonIndeks = 0;
+  for (const olay of aktif.olaylar) {
+    if ("soru_id" in olay) {
+      const idx = soruIndeksHaritasi.get(olay.soru_id);
+      if (idx !== undefined) {
+        sonIndeks = idx;
+      }
+    }
+  }
+  return { oturumId: aktif.id, soruIndeks: sonIndeks };
+}
+
 export function MatematikIstemci() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -73,6 +175,7 @@ export function MatematikIstemci() {
   );
 
   const oturumIdRef = useRef<string>("");
+  const oturumImzaRef = useRef<string>("");
   const [tur, bittiIsaretle] = useBitinceSifirla();
 
   const odev = useMemo<Odev | null | "yukleniyor">(() => {
@@ -85,6 +188,13 @@ export function MatematikIstemci() {
     return depodanOdevYukle(hamDepo);
   }, [demoModu, hamDepo]);
 
+  const devamBilgisi = useMemo(() => {
+    if (!odev || odev === "yukleniyor" || tur < 0) {
+      return { oturumId: null as string | null, soruIndeks: 0 };
+    }
+    return devamDurumuOku(odev, demoModu);
+  }, [odev, demoModu, tur]);
+
   const handleBitir = useCallback(() => {
     bittiIsaretle();
     router.push("/cocuk/bitti");
@@ -92,19 +202,69 @@ export function MatematikIstemci() {
 
   const handleOlay = useCallback(
     (olay: OturumOlayi) => {
+      if (!odev || odev === "yukleniyor") return;
+
+      const imza = odevImzasiOlustur(odev, demoModu);
+      if (oturumImzaRef.current !== imza) {
+        oturumIdRef.current = "";
+        oturumImzaRef.current = imza;
+      }
+
+      const mevcutAktif = aktifOturum();
+      if (
+        !oturumIdRef.current &&
+        devamBilgisi.oturumId &&
+        mevcutAktif?.id === devamBilgisi.oturumId
+      ) {
+        oturumIdRef.current = devamBilgisi.oturumId;
+      }
+
       // Oturum ilk olayda açılır; başka bir oturum araya girdiyse yenilenir.
-      if (!oturumIdRef.current || aktifOturum()?.id !== oturumIdRef.current) {
+      if (!oturumIdRef.current || mevcutAktif?.id !== oturumIdRef.current) {
         oturumIdRef.current = oturumBaslat("matematik", olay.zaman).id;
       }
+
       if (olay.tip === "oturum_bitti") {
         oturumuBitir(olay.zaman);
         oturumIdRef.current = "";
+        oturumImzaRef.current = "";
+        if (!demoModu) {
+          try {
+            window.localStorage.removeItem(ODEV_STORAGE_KEY);
+          } catch {
+            // Sessizce geç
+          }
+        }
         handleBitir();
       } else {
-        olayEkle(olay);
+        const sonOlay = aktifOturum()?.olaylar.at(-1);
+        const ayniKartBasladi =
+          olay.tip === "kart_basladi" &&
+          sonOlay?.tip === "kart_basladi" &&
+          sonOlay.soru_id === olay.soru_id;
+        if (!ayniKartBasladi) {
+          olayEkle(olay);
+        }
+
+        let guncelIndeks =
+          oturumMetaOku()?.soruIndeks ?? devamBilgisi.soruIndeks;
+        if ("soru_id" in olay) {
+          const idx = odev.sorular.findIndex((s) => s.id === olay.soru_id);
+          if (idx >= 0) {
+            if (
+              (olay.tip === "cevap_verildi" && olay.dogru) ||
+              olay.tip === "kendin_isaretledi"
+            ) {
+              guncelIndeks = Math.min(idx + 1, odev.sorular.length - 1);
+            } else {
+              guncelIndeks = idx;
+            }
+          }
+        }
+        oturumMetaYaz(imza, guncelIndeks);
       }
     },
-    [handleBitir],
+    [odev, demoModu, devamBilgisi, handleBitir],
   );
 
   if (odev === "yukleniyor") {
@@ -162,6 +322,7 @@ export function MatematikIstemci() {
     <MatematikAkisi
       key={`${tur}:${demoModu ? "demo" : hamDepo}`}
       odev={odev}
+      baslangicSoruIndeks={devamBilgisi.soruIndeks}
       onOlay={handleOlay}
       onBitir={handleBitir}
     />
