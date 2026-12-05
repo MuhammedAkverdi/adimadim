@@ -1388,16 +1388,16 @@ export function MatematikAkisi({
                         }
                         className={
                           aktifSoru.cevap_turu === "metin"
-                            ? "h-[52px] w-full max-w-[360px] text-[20px] sm:h-[64px] sm:text-[22px] [@media(max-height:760px)]:h-[52px]"
-                            : "h-[52px] w-full max-w-[240px] text-[24px] sm:h-[64px] sm:max-w-[260px] sm:text-[30px] [@media(max-height:760px)]:h-[52px] [@media(max-height:760px)]:text-[24px]"
+                            ? "!h-[76px] w-full max-w-[360px] !text-[24px] [@media(max-height:700px)]:!h-[60px] [@media(max-height:700px)]:!text-[20px]"
+                            : "!h-[76px] w-full max-w-[240px] !text-[30px] sm:max-w-[260px] [@media(max-height:700px)]:!h-[60px] [@media(max-height:700px)]:!text-[24px]"
                         }
                       />
                       <Button
                         type="submit"
                         varyant="ana"
+                        boyut="kisa-ekran"
                         ikon="/ikon/onay.svg"
                         disabled={kilitli || kendinDefterYukleniyor}
-                        className="min-h-[50px] text-[19px] sm:min-h-[60px] sm:text-[23px] [@media(max-height:760px)]:min-h-[50px] [@media(max-height:760px)]:text-[20px]"
                       >
                         Kontrol et
                       </Button>
@@ -1449,9 +1449,9 @@ export function MatematikAkisi({
                       <Button
                         type="submit"
                         varyant="ana"
+                        boyut="kisa-ekran"
                         ikon="/ikon/onay.svg"
                         disabled={kilitli}
-                        className="min-h-[56px] text-[20px] sm:min-h-[72px] sm:text-[26px] [@media(max-height:800px)]:min-h-[54px] [@media(max-height:800px)]:text-[22px]"
                       >
                         Kontrol et
                       </Button>
@@ -1484,16 +1484,16 @@ export function MatematikAkisi({
                       }
                       className={
                         aktifSoru.cevap_turu === "metin"
-                          ? "h-[52px] w-full max-w-[240px] text-[20px] sm:h-[64px] sm:max-w-[260px] sm:text-[22px] [@media(max-height:760px)]:h-[52px]"
-                          : "h-[52px] w-full max-w-[180px] text-[24px] sm:h-[64px] sm:max-w-[260px] sm:text-[30px] [@media(max-height:760px)]:h-[52px] [@media(max-height:760px)]:text-[24px]"
+                          ? "!h-[76px] w-full max-w-[240px] !text-[24px] sm:max-w-[260px] [@media(max-height:700px)]:!h-[60px] [@media(max-height:700px)]:!text-[20px]"
+                          : "!h-[76px] w-full max-w-[180px] !text-[32px] sm:max-w-[260px] [@media(max-height:700px)]:!h-[60px] [@media(max-height:700px)]:!text-[26px]"
                       }
                     />
                     <Button
                       type="submit"
                       varyant="ana"
+                      boyut="kisa-ekran"
                       ikon="/ikon/onay.svg"
                       disabled={kilitli}
-                      className="min-h-[50px] text-[19px] sm:min-h-[60px] sm:text-[23px] [@media(max-height:760px)]:min-h-[50px] [@media(max-height:760px)]:text-[20px]"
                     >
                       Kontrol et
                     </Button>
