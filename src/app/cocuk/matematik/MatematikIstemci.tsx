@@ -337,6 +337,7 @@ export function MatematikIstemci() {
       key={`${tur}:${demoModu ? "demo" : hamDepo}`}
       odev={odev}
       baslangicSoruIndeks={devamBilgisi.soruIndeks}
+      baslangicCozulenler={devamBilgisi.cozulenler}
       onOlay={handleOlay}
       onBitir={handleBitir}
     />
