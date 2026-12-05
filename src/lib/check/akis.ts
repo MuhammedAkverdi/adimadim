@@ -14,6 +14,7 @@ export interface AkisDurumu {
   toplamSoru: number;
   grupBoyutlari: number[];
   soruMikroAdimSayilari: number[];
+  soruAdimIpucuSayilari?: number[][];
   grupIndeks: number;
   grupIciIndeks: number;
   soruIndeks: number;
@@ -31,7 +32,7 @@ export interface AkisDurumu {
 }
 
 export type AkisEylemi =
-  | { tip: "IPUCU_ISTE" }
+  | { tip: "IPUCU_ISTE"; maksIpucu?: number }
   | { tip: "IPUCU_KAPAT" }
   | { tip: "MIKRO_ADIM_ILERLE" }
   | { tip: "CEVAP_SONUCU"; sonuc: CevapKontrolSonucu; cevapTuru?: CevapTuru }
@@ -57,6 +58,11 @@ export function akisBaslat(
   const soruMikroAdimSayilari = sorular.map((s) =>
     Math.max(1, s.mikro_adimlar.length),
   );
+  const soruAdimIpucuSayilari = sorular.map((s) =>
+    s.mikro_adimlar.map((a: Soru["mikro_adimlar"][number]) =>
+      Math.max(0, Math.min(a.sokratik_ipuclari.length, MAKS_IPUCU_SEVIYESI)),
+    ),
+  );
   const guvenliIndeks = Number.isFinite(baslangicSoruIndeks)
     ? Math.max(0, Math.min(Math.floor(baslangicSoruIndeks), sorular.length - 1))
     : 0;
@@ -65,6 +71,7 @@ export function akisBaslat(
     toplamSoru: sorular.length,
     grupBoyutlari,
     soruMikroAdimSayilari,
+    soruAdimIpucuSayilari,
     grupIndeks: Math.floor(guvenliIndeks / MOLA_GRUP_BOYUTU),
     grupIciIndeks: guvenliIndeks % MOLA_GRUP_BOYUTU,
     soruIndeks: guvenliIndeks,
@@ -110,6 +117,7 @@ function yeniKartDurumu(
 export function akisReducer(
   durum: AkisDurumu,
   eylem: AkisEylemi,
+  maksIpucu?: number,
 ): AkisDurumu {
   switch (eylem.tip) {
     case "IPUCU_ISTE": {
@@ -119,11 +127,25 @@ export function akisReducer(
       ) {
         return durum;
       }
-      if (durum.ipucuSeviyesi >= MAKS_IPUCU_SEVIYESI) {
+      const hamTavan =
+        eylem.maksIpucu ??
+        maksIpucu ??
+        durum.soruAdimIpucuSayilari?.[durum.soruIndeks]?.[
+          durum.mikroAdimIndeks
+        ] ??
+        MAKS_IPUCU_SEVIYESI;
+      const tavan = Number.isFinite(hamTavan)
+        ? Math.max(0, Math.min(Math.floor(hamTavan), MAKS_IPUCU_SEVIYESI))
+        : MAKS_IPUCU_SEVIYESI;
+
+      if (tavan <= 0) {
+        return durum;
+      }
+      if (durum.ipucuSeviyesi >= tavan) {
         return {
           ...durum,
           asama: "ipucu",
-          ipucuSeviyesi: 3,
+          ipucuSeviyesi: tavan as IpucuSeviyesi,
         };
       }
       const yeniSeviye = (durum.ipucuSeviyesi + 1) as IpucuSeviyesi;

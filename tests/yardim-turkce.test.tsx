@@ -116,10 +116,7 @@ describe("T22: Türkçe sade soru kartı ve açılır yardım bölümü", () => 
     expect(screen.getByRole("status").textContent).toContain(
       "velinle birlikte bakın",
     );
-    expect(
-      (screen.getByRole("button", { name: "İpucu al" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+    expect(screen.queryByRole("button", { name: "İpucu al" })).toBeNull();
 
     // Okuma metni dışındaki kart + yardım + ipucu alanlarında cevap sızmaz
     const gorunen = [

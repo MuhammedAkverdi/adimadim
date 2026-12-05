@@ -1,7 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { AdimBalonu } from "@/components/child/AdimBalonu";
 import { DefterKamera } from "@/components/child/DefterKamera";
 import {
@@ -17,7 +24,6 @@ import {
   Button,
   Card,
   Chip,
-  SpeechBubble,
   StarBurst,
   StickyNote,
 } from "@/components/ui";
@@ -37,6 +43,56 @@ const EN_FAZLA_YANLIS = 3;
 
 const KUCUK_IKINCIL_BTN =
   "inline-flex min-h-[44px] max-w-full cursor-pointer items-center justify-center gap-2 rounded-[18px] border-2 border-cizgi bg-kart px-3.5 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50";
+
+function IpucuBalonu({
+  seviye,
+  toplam,
+  children,
+  className = "",
+}: {
+  seviye: number;
+  toplam: number;
+  children: ReactNode;
+  className?: string;
+}) {
+  const guvenliToplam = Math.min(Math.max(Math.round(toplam), 1), 3);
+  const guvenliSeviye = Math.min(
+    Math.max(Math.round(Number.isFinite(seviye) ? seviye : 1), 1),
+    guvenliToplam,
+  );
+  const noktalar = Array.from({ length: guvenliToplam }, (_, idx) => idx + 1);
+
+  return (
+    <div
+      className={[
+        "rounded-[40px] border-4 border-sari bg-kart p-7 sm:p-10",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      <div className="mb-5 flex items-center gap-3.5">
+        <span className="inline-flex items-center rounded-[20px] bg-sari px-4 py-1.5 font-arayuz text-[16px] font-extrabold leading-none text-metin-ana">
+          {`İpucu ${guvenliSeviye} / ${guvenliToplam}`}
+        </span>
+        <div className="inline-flex items-center gap-2" aria-hidden="true">
+          {noktalar.map((nokta) => (
+            <span
+              key={nokta}
+              data-testid="hint-dot"
+              data-filled={nokta <= guvenliSeviye ? "true" : "false"}
+              className={[
+                "h-3 w-3 rounded-full",
+                nokta <= guvenliSeviye ? "bg-sari" : "bg-cizgi",
+              ].join(" ")}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="text-metin-ana">{children}</div>
+    </div>
+  );
+}
 
 export interface SoruKartiProps {
   soru: Soru;
@@ -79,8 +135,11 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
   const cokluMikroAdim = soru.mikro_adimlar.length > 1;
   const sonrakiMikroAdimVar = mikroAdimIndeks < soru.mikro_adimlar.length - 1;
   const ipuclari = aktifMikroAdim.sokratik_ipuclari;
-  const aktifIpucu = seviye > 0 ? ipuclari[seviye - 1] : null;
-  const vurgulu = seviye === 3 ? soru.kanit_cumle_no : undefined;
+  const ipucuSayisi = ipuclari.length;
+  const aktifIpucu =
+    seviye > 0 && seviye <= ipucuSayisi ? (ipuclari[seviye - 1] ?? null) : null;
+  const vurgulu =
+    ipucuSayisi >= 1 && seviye === ipucuSayisi ? soru.kanit_cumle_no : undefined;
 
   useEffect(() => {
     if (soru.govde) {
@@ -111,12 +170,12 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
   }
 
   function ipucuAc() {
-    if (bitti || seviye >= 3) return;
+    if (bitti || ipucuSayisi <= 0 || seviye >= ipucuSayisi) return;
     const yeni = (seviye + 1) as IpucuSeviyesi;
     olayEkleSimdi({ tip: "ipucu_acildi", soru_id: soru.id, seviye: yeni });
     setSeviye(yeni);
-    // 3. ipucunda kanıt cümlesi görünsün diye metin açılır.
-    if (yeni === 3) setMetinAcik(true);
+    // Son ipucunda kanıt cümlesi görünsün diye metin açılır.
+    if (yeni === ipucuSayisi) setMetinAcik(true);
   }
 
   function mikroAdimIlerle() {
@@ -422,52 +481,60 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
                 ) : null}
               </div>
 
-              <div className="flex flex-col items-start gap-4 border-t-2 border-cizgi/70 pt-5">
-                <Button
-                  varyant="ipucu"
-                  ikon="/ikon/ampul.svg"
-                  onClick={ipucuAc}
-                  disabled={bitti || seviye >= 3}
-                  className="!min-h-[56px] max-w-full !rounded-[24px] !pl-3 !pr-6 !text-[20px] sm:!text-[22px]"
-                >
-                  İpucu al
-                </Button>
+              {ipucuSayisi > 0 ? (
+                <div className="flex flex-col items-start gap-4 border-t-2 border-cizgi/70 pt-5">
+                  {seviye < ipucuSayisi ? (
+                    <Button
+                      varyant="ipucu"
+                      ikon="/ikon/ampul.svg"
+                      onClick={ipucuAc}
+                      disabled={bitti}
+                      className="!min-h-[56px] max-w-full !rounded-[24px] !pl-3 !pr-6 !text-[20px] sm:!text-[22px]"
+                    >
+                      İpucu al
+                    </Button>
+                  ) : null}
 
-                {seviye > 0 ? (
-                  <div data-testid="ipucu-alani" className="w-full min-w-0">
-                    <SpeechBubble seviye={seviye} className="!p-5 sm:!p-8">
-                      <p className="break-words font-okuma text-[20px] font-extrabold leading-snug sm:text-[24px]">
-                        {ipuclari[seviye - 1]}
-                      </p>
-                      {sesli ? (
-                        <div className="mt-4">
-                          <button
-                            type="button"
-                            aria-pressed={okunan === ipuclari[seviye - 1].trim()}
-                            onClick={() => seslendir(ipuclari[seviye - 1])}
-                            className={KUCUK_IKINCIL_BTN}
-                          >
-                            <Image
-                              src="/ikon/hoparlor.svg"
-                              alt=""
-                              width={20}
-                              height={20}
-                              unoptimized
-                              aria-hidden="true"
-                              className="h-5 w-5 shrink-0 object-contain"
-                            />
-                            <span>
-                              {okunan === ipuclari[seviye - 1].trim()
-                                ? "Dinleniyor…"
-                                : "İpucunu sesli oku"}
-                            </span>
-                          </button>
-                        </div>
-                      ) : null}
-                    </SpeechBubble>
-                  </div>
-                ) : null}
-              </div>
+                  {aktifIpucu ? (
+                    <div data-testid="ipucu-alani" className="w-full min-w-0">
+                      <IpucuBalonu
+                        seviye={seviye}
+                        toplam={ipucuSayisi}
+                        className="!p-5 sm:!p-8"
+                      >
+                        <p className="break-words font-okuma text-[20px] font-extrabold leading-snug sm:text-[24px]">
+                          {aktifIpucu}
+                        </p>
+                        {sesli ? (
+                          <div className="mt-4">
+                            <button
+                              type="button"
+                              aria-pressed={okunan === aktifIpucu.trim()}
+                              onClick={() => seslendir(aktifIpucu)}
+                              className={KUCUK_IKINCIL_BTN}
+                            >
+                              <Image
+                                src="/ikon/hoparlor.svg"
+                                alt=""
+                                width={20}
+                                height={20}
+                                unoptimized
+                                aria-hidden="true"
+                                className="h-5 w-5 shrink-0 object-contain"
+                              />
+                              <span>
+                                {okunan === aktifIpucu.trim()
+                                  ? "Dinleniyor…"
+                                  : "İpucunu sesli oku"}
+                              </span>
+                            </button>
+                          </div>
+                        ) : null}
+                      </IpucuBalonu>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
 
               <div className="flex justify-end border-t-2 border-cizgi/70 pt-4">
                 <button
