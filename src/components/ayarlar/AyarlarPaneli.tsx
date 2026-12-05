@@ -160,7 +160,7 @@ export function AyarlarPaneli({
           .join(" ")}
       >
         {/* Üst çubuk */}
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b-2 border-cizgi bg-kart px-6 py-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b-2 border-cizgi bg-kart px-4 py-4 sm:px-6">
           <h2
             id={baslikId}
             className="font-baslik text-[26px] font-extrabold leading-tight text-metin-ana"
@@ -194,7 +194,7 @@ export function AyarlarPaneli({
         </div>
 
         {/* Bölümler */}
-        <div className="flex flex-1 flex-col divide-y divide-cizgi px-6 py-4">
+        <div className="flex flex-1 flex-col divide-y divide-cizgi px-4 py-4 sm:px-6">
           {/* 1. Profil */}
           <section aria-labelledby="ayarlar-profil-baslik" className="space-y-5 py-4 first:pt-1">
             <h3
@@ -345,11 +345,11 @@ export function AyarlarPaneli({
               </p>
             </div>
 
-            <div className="flex flex-col items-start gap-3">
+            <div className="flex flex-nowrap items-center gap-2">
               <div
                 role="radiogroup"
                 aria-label="Adım'ın sesi"
-                className="inline-flex flex-wrap gap-1.5 rounded-[22px] border-2 border-cizgi bg-zemin p-1.5"
+                className="inline-flex min-w-0 flex-nowrap items-center gap-1 rounded-[20px] border-2 border-cizgi bg-zemin p-1"
               >
                 {SES_SECENEKLERI.map((secenek) => {
                   const secili = sesTercihi === secenek.deger;
@@ -366,7 +366,7 @@ export function AyarlarPaneli({
                         sesTercihiDegistir(secenek.deger);
                       }}
                       className={[
-                        "inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[16px] px-4 font-arayuz text-[15px] font-extrabold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60",
+                        "inline-flex min-h-[44px] cursor-pointer items-center justify-center whitespace-nowrap rounded-[16px] px-1.5 font-arayuz text-[15px] font-extrabold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 sm:px-3",
                         secili
                           ? "bg-yesil text-metin-ters"
                           : "bg-transparent text-metin-ikincil hover:text-metin-ana",
@@ -383,16 +383,16 @@ export function AyarlarPaneli({
                   type="button"
                   aria-pressed={ornekDinleniyor}
                   onClick={() => sesliOkuVeyaDurdur(SES_ORNEK_METIN)}
-                  className="inline-flex min-h-[48px] w-[168px] shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[20px] border-2 border-cizgi bg-kart px-4 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                  className="inline-flex min-h-[48px] w-[132px] shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[20px] border-2 border-cizgi bg-kart px-2 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
                 >
                   <Image
                     src="/ikon/hoparlor.svg"
                     alt=""
-                    width={20}
-                    height={20}
+                    width={16}
+                    height={16}
                     unoptimized
                     aria-hidden="true"
-                    className="h-5 w-5 shrink-0 object-contain"
+                    className="h-4 w-4 shrink-0 object-contain"
                   />
                   <span>{ornekDinleniyor ? "Dinleniyor…" : "Dinle"}</span>
                 </button>
