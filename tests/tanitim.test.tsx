@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import AnaSayfa from "@/app/page";
+import TanitimSayfasi from "@/app/(site)/tanitim/page";
 import UiKitPage from "@/app/ui-kit/page";
 
 const notFound = vi.hoisted(() =>
@@ -19,7 +19,7 @@ afterEach(() => {
 
 describe("tanıtım", () => {
   it("üst gezinti bağlantıları en az 44px", () => {
-    render(<AnaSayfa />);
+    render(<TanitimSayfasi />);
     const nav = screen.getByRole("navigation", { name: "Ana gezinti" });
     const baglantilar = within(nav).getAllByRole("link");
     expect(baglantilar).toHaveLength(2);
