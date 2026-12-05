@@ -108,7 +108,8 @@ describe("Veli ve özet bağlantıları — prefetch={false}", () => {
       .getAllByRole("link")
       .filter((el) => el.getAttribute("href")?.startsWith("/veli"));
 
-    expect(veliBaglantilari.length).toBeGreaterThanOrEqual(2);
+    expect(veliBaglantilari).toHaveLength(1);
+    expect(veliBaglantilari[0].textContent).toContain("Hemen dene");
     for (const baglanti of veliBaglantilari) {
       expect(baglanti.getAttribute("data-prefetch")).toBe("false");
     }

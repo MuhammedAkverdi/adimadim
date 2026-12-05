@@ -18,12 +18,29 @@ afterEach(() => {
 });
 
 describe("tanıtım", () => {
-  it("üst gezinti bağlantıları en az 44px", () => {
+  it("üst çubukta Fiyatlar ve Veli paneli bağlantıları yoktur, Odak modu anahtarı vardır (negatif)", () => {
     render(<TanitimSayfasi />);
-    const nav = screen.getByRole("navigation", { name: "Ana gezinti" });
-    const baglantilar = within(nav).getAllByRole("link");
-    expect(baglantilar).toHaveLength(2);
-    for (const baglanti of baglantilar) expect(baglanti.className).toContain("min-h-[44px]");
+    const ustCubuk = screen.getByRole("banner");
+    expect(within(ustCubuk).queryByRole("link", { name: /Fiyatlar/i })).toBeNull();
+    expect(within(ustCubuk).queryByRole("link", { name: /Veli paneli/i })).toBeNull();
+    expect(
+      within(ustCubuk)
+        .getAllByRole("link")
+        .every((el) => {
+          const href = el.getAttribute("href");
+          return href !== "/fiyatlar" && href !== "/veli";
+        }),
+    ).toBe(true);
+    expect(within(ustCubuk).getByRole("switch", { name: "Odak modu" })).toBeTruthy();
+  });
+
+  it("gövdede Hemen dene (/veli) ve Fiyatlar (/fiyatlar) düğmeleri kalır (negatif regresyon)", () => {
+    render(<TanitimSayfasi />);
+    const govde = screen.getByRole("main");
+    const hemenDene = within(govde).getByRole("link", { name: "Hemen dene" });
+    const fiyatlar = within(govde).getByRole("link", { name: "Fiyatlar" });
+    expect(hemenDene.getAttribute("href")).toBe("/veli");
+    expect(fiyatlar.getAttribute("href")).toBe("/fiyatlar");
   });
 });
 
