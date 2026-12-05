@@ -33,6 +33,7 @@ export const SISTEM_TALIMATI = [
   "## Tablo ve Şekil",
   "Soru bir tabloya, şekle, resme, sayı doğrusuna veya 'yukarıdaki/aşağıdaki/tablodaki/şekildeki' bir şeye atıf yapıyorsa: tablo ise `tablo` alanına (`satirlar`, ilk satır başlıksa `baslik_satiri: true`; en fazla 8 satır × 6 sütun, hücre ≤ 40 karakter) hücreleri aynen yaz; şekil/resim ise `gorsel_kutu` ile sayfadaki yerini ver (0–1000 normalize tam sayılar: `y0`, `x0`, `y1`, `x1`; `y0 < y1`, `x0 < x1`). Çocuk kâğıdı görmeden de soruyu çözebilmeli.",
   "Seçenekler sembol/şekil ise (▲, ■, ●) seçenek metnine tablodaki karşılığını ekle: '▲ (90 ÷ 5)'.",
+  "Seçenekli sorularda `secenekler` dizisini MUTLAKA doldur (en az 2, kâğıttaki A/B/C/D şıkları); tabloyu ayrıca `tablo` alanına yaz — şıkları tabloya taşıma. `dogru_cevap` seçeneklerden birinin harfi olmalı.",
   "",
   "## Şema Tutarlılığı",
   "10. `tur: \"coktan_secmeli\"` ile `cevap_turu: \"secenek\"` birlikte kullanılır; en az 2 benzersiz harfli (`A`, `B`, `C`, `D`) seçenek ver ve `dogru_cevap` bu harflerden biri olsun. Seçenekli sorularda `dogru_cevap` yalnız seçenek harfi (A/B/C/D).",

@@ -196,10 +196,13 @@ function ayiklamayiLogla(
 function kurtarmayiLogla(
   denemeNo: number,
   atlanan: number,
-  toplam: number
+  toplam: number,
+  yollar?: readonly string[]
 ): void {
+  const yolParcasi =
+    yollar && yollar.length > 0 ? ` yollar=${yollar.join(",")}` : "";
   console.warn(
-    `[ai/parse] kurtarma deneme=${denemeNo} atlanan=${atlanan} toplam=${toplam}`
+    `[ai/parse] kurtarma deneme=${denemeNo} atlanan=${atlanan} toplam=${toplam}${yolParcasi}`
   );
 }
 
@@ -264,11 +267,69 @@ function soruYasakliDegerleriAl(soru: Record<string, unknown>): string[] {
   return yasakliDegerler;
 }
 
+function secenekYapisiniDuzelt(soru: Record<string, unknown>): void {
+  const dogruCevapBos =
+    soru.dogru_cevap === undefined ||
+    soru.dogru_cevap === null ||
+    (typeof soru.dogru_cevap === "string" &&
+      soru.dogru_cevap.trim().length === 0);
+
+  if (soru.kontrol === "otomatik" && dogruCevapBos) {
+    soru.kontrol = "kendin_isaretle";
+    delete soru.dogru_cevap;
+  }
+
+  const secenekSayisi = Array.isArray(soru.secenekler)
+    ? soru.secenekler.length
+    : 0;
+
+  if (
+    (soru.cevap_turu === "secenek" || soru.tur === "coktan_secmeli") &&
+    secenekSayisi < 2
+  ) {
+    soru.kontrol = "kendin_isaretle";
+    soru.cevap_turu = "metin";
+    if (soru.tur === "coktan_secmeli") {
+      soru.tur = "acik_uclu";
+    }
+    delete soru.dogru_cevap;
+    delete soru.secenekler;
+    return;
+  }
+
+  if (
+    soru.cevap_turu === "secenek" &&
+    Array.isArray(soru.secenekler) &&
+    soru.secenekler.length >= 2 &&
+    !dogruCevapBos
+  ) {
+    const gecerliHarfler = new Set<string>();
+    for (const secenek of soru.secenekler) {
+      if (duzNesneMi(secenek) && typeof secenek.harf === "string") {
+        gecerliHarfler.add(secenek.harf);
+      }
+    }
+
+    if (
+      typeof soru.dogru_cevap !== "string" ||
+      !gecerliHarfler.has(soru.dogru_cevap)
+    ) {
+      soru.kontrol = "kendin_isaretle";
+      soru.cevap_turu = "metin";
+      if (soru.tur === "coktan_secmeli") {
+        soru.tur = "acik_uclu";
+      }
+      delete soru.dogru_cevap;
+    }
+  }
+}
+
 /**
- * Doğrulamadan önce sızan ipuçlarını/yönergeleri ayıklayan saf fonksiyon:
+ * Doğrulamadan önce sızan ipuçlarını/yönergeleri ayıklayan ve sabit yapısal düzeltmeleri uygulayan saf fonksiyon:
  * - Kurala aykırı ipuçlarını siler (sıra korunur).
  * - Yönergesi cevabı veya ara değeri içeren mikro adımı siler; hiç adım kalmazsa sabit adım koyar.
  * - kontrol: "otomatik" ama dogru_cevap yok/boşsa kontrol: "kendin_isaretle" yapar.
+ * - Seçenekli soruda secenekler eksik/tek öğeyse veya dogru_cevap harfi seçeneklerde yoksa soruyu kendin_isaretle + metin olarak korur.
  */
 export function sizanIpuclariniAyikla(hamOdev: unknown): AyiklamaSonucu {
   if (!duzNesneMi(hamOdev) || !Array.isArray(hamOdev.sorular)) {
@@ -283,18 +344,10 @@ export function sizanIpuclariniAyikla(hamOdev: unknown): AyiklamaSonucu {
 
     const soru: Record<string, unknown> = { ...hamSoru };
 
-    const dogruCevapBos =
-      soru.dogru_cevap === undefined ||
-      soru.dogru_cevap === null ||
-      (typeof soru.dogru_cevap === "string" &&
-        soru.dogru_cevap.trim().length === 0);
-
-    if (soru.kontrol === "otomatik" && dogruCevapBos) {
-      soru.kontrol = "kendin_isaretle";
-      delete soru.dogru_cevap;
-    }
-
+    // Yasaklı değerleri dogru_cevap/secenekler kaldırılmadan önce topla (sızıntı koruması gevşetilmez)
     const yasakliDegerler = soruYasakliDegerleriAl(soru);
+
+    secenekYapisiniDuzelt(soru);
 
     if (Array.isArray(soru.mikro_adimlar)) {
       const kalanAdimlar: unknown[] = [];
@@ -408,15 +461,10 @@ export interface SoruKurtarmaSonucu {
 
 const SORU_HATA_YOLU_DESENI = /^sorular\.(\d+)(?:\.[A-Za-z0-9_]+)*:/;
 
-export function soruKurtar(
-  veri: unknown,
-  hatalar: readonly string[]
-): SoruKurtarmaSonucu | null {
-  if (!duzNesneMi(veri)) return null;
-  if (!Array.isArray(veri.sorular) || veri.sorular.length === 0) return null;
-  if (hatalar.length === 0) return null;
-
-  const toplam = veri.sorular.length;
+function soruHataIndeksleriniAl(
+  hatalar: readonly string[],
+  toplam: number
+): Set<number> | null {
   const hataliIndeksler = new Set<number>();
 
   for (const hata of hatalar) {
@@ -430,15 +478,64 @@ export function soruKurtar(
     hataliIndeksler.add(indeks);
   }
 
-  if (hataliIndeksler.size === 0) return null;
+  return hataliIndeksler.size > 0 ? hataliIndeksler : null;
+}
 
-  const kalanSorular = veri.sorular.filter(
+function yapisalDuzeltmeleriUygula(hamOdev: unknown): unknown {
+  if (!duzNesneMi(hamOdev) || !Array.isArray(hamOdev.sorular)) {
+    return hamOdev;
+  }
+
+  return {
+    ...hamOdev,
+    sorular: hamOdev.sorular.map((hamSoru) => {
+      if (!duzNesneMi(hamSoru)) return hamSoru;
+      const soru: Record<string, unknown> = { ...hamSoru };
+      secenekYapisiniDuzelt(soru);
+      return soru;
+    }),
+  };
+}
+
+export function soruKurtar(
+  veri: unknown,
+  hatalar: readonly string[]
+): SoruKurtarmaSonucu | null {
+  if (!duzNesneMi(veri)) return null;
+  if (!Array.isArray(veri.sorular) || veri.sorular.length === 0) return null;
+  if (hatalar.length === 0) return null;
+
+  const toplam = veri.sorular.length;
+  const ilkHataliIndeksler = soruHataIndeksleriniAl(hatalar, toplam);
+  if (!ilkHataliIndeksler) return null;
+
+  const duzeltilmis = yapisalDuzeltmeleriUygula(veri);
+  const tekrarDogrulama = odevDogrula(duzeltilmis);
+  if (tekrarDogrulama.ok) {
+    return {
+      odev: tekrarDogrulama.odev,
+      atlanan: 0,
+      toplam,
+    };
+  }
+
+  if (!duzNesneMi(duzeltilmis) || !Array.isArray(duzeltilmis.sorular)) {
+    return null;
+  }
+
+  const hataliIndeksler = soruHataIndeksleriniAl(
+    tekrarDogrulama.hatalar,
+    duzeltilmis.sorular.length
+  );
+  if (!hataliIndeksler) return null;
+
+  const kalanSorular = duzeltilmis.sorular.filter(
     (_, idx) => !hataliIndeksler.has(idx)
   );
   if (kalanSorular.length === 0) return null;
 
   const dogrulama = odevDogrula({
-    ...veri,
+    ...duzeltilmis,
     sorular: kalanSorular,
   });
   if (!dogrulama.ok) return null;
@@ -602,7 +699,17 @@ export async function parseOdev(
           : kalan * 2 >= kurtarilan.toplam && kalan >= 1;
 
       if (kurtarmaKabul) {
-        kurtarmayiLogla(deneme + 1, kurtarilan.atlanan, kurtarilan.toplam);
+        if (kurtarilan.atlanan > 0) {
+          const hataYollari = dogrulama.hatalar
+            .slice(0, MAKS_LOG_HATA_YOLU)
+            .map(dogrulamaHataYolunuAl);
+          kurtarmayiLogla(
+            deneme + 1,
+            kurtarilan.atlanan,
+            kurtarilan.toplam,
+            hataYollari
+          );
+        }
         return parseYanitiSemasi.parse({
           durum: "tamam",
           odev: kurtarilan.odev,
