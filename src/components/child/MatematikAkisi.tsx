@@ -29,7 +29,7 @@ import { useOdak } from "@/components/ui/useOdak";
 import {
   akisBaslat,
   akisReducer,
-  cevapKontrol,
+  cevapKontrolDetay,
   MAKS_YANLIS_DENEME,
 } from "@/lib/check";
 import { durdur } from "@/lib/ses/istemci";
@@ -182,6 +182,7 @@ export function MatematikAkisi({
   );
   const [defterHata, setDefterHata] = useState<string | null>(null);
   const [defterTesvik, setDefterTesvik] = useState<string | null>(null);
+  const [dogruYazilis, setDogruYazilis] = useState<string | null>(null);
   const [odakMolaAcik, setOdakMolaAcik] = useState(false);
   const [odakMolaSayisi, setOdakMolaSayisi] = useState(0);
   const [cevapOdaklandi, setCevapOdaklandi] = useState(false);
@@ -299,6 +300,7 @@ export function MatematikAkisi({
       setAdimaAnlatAcik(false);
       setYardimAcik(false);
       setDefterTesvik(null);
+      setDogruYazilis(null);
     }
   }, []);
 
@@ -362,7 +364,7 @@ export function MatematikAkisi({
     event?.preventDefault();
     if (!aktifSoru || durum.asama !== "kart" || kilitli) return;
 
-    const sonuc = cevapKontrol(aktifSoru, girdi);
+    const { sonuc, dogruYazilis: yazilis } = cevapKontrolDetay(aktifSoru, girdi);
     if (sonuc === "dogru" || sonuc === "yanlis") {
       olayBildir({
         tip: "cevap_verildi",
@@ -375,6 +377,7 @@ export function MatematikAkisi({
 
     if (sonuc === "dogru") {
       canliDurumuSifirla(true);
+      setDogruYazilis(yazilis ?? null);
       return;
     }
 
@@ -583,7 +586,12 @@ export function MatematikAkisi({
     setDefterHata(null);
 
     if (yerelKendinCevapKontrol(aktifSoru, temiz) === "dogru") {
+      const detay = cevapKontrolDetay(
+        { ...aktifSoru, kontrol: "otomatik" },
+        temiz,
+      );
       kendinKararUygula({ tip: "tamam", tesvik: "" });
+      setDogruYazilis(detay.dogruYazilis ?? null);
       return;
     }
 
@@ -1244,6 +1252,11 @@ export function MatematikAkisi({
                     ) : null}
                   </>
                 )}
+                {dogruYazilis ? (
+                  <p className="font-okuma text-[20px] font-bold text-metin-ana sm:text-[22px]">
+                    {`Doğru yazılışı: ${dogruYazilis}`}
+                  </p>
+                ) : null}
                 <Button
                   varyant="ana"
                   ikon="/ikon/ok.svg"

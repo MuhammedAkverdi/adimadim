@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { akisBaslat, akisReducer, cevapKontrol } from "@/lib/check";
+import {
+  akisBaslat,
+  akisReducer,
+  cevapKontrol,
+  cevapKontrolDetay,
+  turkceHarfsiz,
+} from "@/lib/check";
 import { cevabiIceriyorMu } from "@/lib/metin";
 import { odevDogrula } from "@/lib/schema";
 import type { Soru } from "@/lib/types";
@@ -84,9 +90,9 @@ describe("cevapKontrol", () => {
     expect(cevapKontrol(SECENEK_SORUSU, "AB")).toBe("gecersiz");
   });
 
-  it("metin sorularında normalizeTr ile doğru cevap ve kabul listesini eşleştirir", () => {
+  it("metin sorularında normalizeTr ve Türkçe harf toleransı ile doğru cevap ve kabul listesini eşleştirir", () => {
     expect(cevapKontrol(METIN_SORUSU, "Sulama Kabı")).toBe("dogru");
-    expect(cevapKontrol(METIN_SORUSU, "  sulama   kabi! ")).toBe("yanlis");
+    expect(cevapKontrol(METIN_SORUSU, "  sulama   kabi! ")).toBe("dogru");
     expect(cevapKontrol(METIN_SORUSU, "KOVA")).toBe("dogru");
     expect(cevapKontrol(METIN_SORUSU, "hortum")).toBe("yanlis");
     expect(cevapKontrol(METIN_SORUSU, "   ")).toBe("gecersiz");
@@ -94,6 +100,68 @@ describe("cevapKontrol", () => {
 
   it("kendin_isaretle sorusunda gecersiz döner", () => {
     expect(cevapKontrol(KENDIN_ISARETLE_SORUSU, "yaptım")).toBe("gecersiz");
+  });
+});
+
+describe("turkceHarfsiz ve cevapKontrolDetay", () => {
+  const SICAK_SOGUK_SORUSU: Soru = {
+    ...METIN_SORUSU,
+    id: "metin-sicak-soguk",
+    govde: "Zıt anlamlı iki sözcük yaz.",
+    dogru_cevap: "  sıcak soğuk  ",
+    kabul_edilen_cevaplar: ["sıcak"],
+  };
+
+  it("turkceHarfsiz tüm Türkçe ve şapkalı harfleri ASCII karşılığına çevirir", () => {
+    expect(turkceHarfsiz("Iğdır Üşür Öç Âlî Û")).toBe("igdir usur oc ali u");
+    expect(turkceHarfsiz("Sıcak Soğuk!")).toBe("sicak soguk");
+  });
+
+  it("Türkçe harfsiz eşleşmede dogru ve kırpılmış orijinal dogruYazilis döner", () => {
+    expect(cevapKontrolDetay(SICAK_SOGUK_SORUSU, "sicak soguk")).toEqual({
+      sonuc: "dogru",
+      dogruYazilis: "sıcak soğuk",
+    });
+    expect(cevapKontrol(SICAK_SOGUK_SORUSU, "sicak soguk")).toBe("dogru");
+    expect(cevapKontrolDetay(SICAK_SOGUK_SORUSU, "SICAK")).toEqual({
+      sonuc: "dogru",
+    });
+    expect(cevapKontrolDetay(SICAK_SOGUK_SORUSU, "SİCAK")).toEqual({
+      sonuc: "dogru",
+      dogruYazilis: "sıcak",
+    });
+    expect(cevapKontrolDetay(METIN_SORUSU, "  sulama   kabi! ")).toEqual({
+      sonuc: "dogru",
+      dogruYazilis: "sulama kabı",
+    });
+  });
+
+  it("birebir doğru eşleşmede dogruYazilis dönmez (negatif)", () => {
+    const detay = cevapKontrolDetay(SICAK_SOGUK_SORUSU, "sıcak soğuk");
+    expect(detay).toEqual({ sonuc: "dogru" });
+    expect(detay.dogruYazilis).toBeUndefined();
+  });
+
+  it("yazım hatası veya farklı kelime sırası kabul edilmez (negatif)", () => {
+    expect(cevapKontrolDetay(SICAK_SOGUK_SORUSU, "sicek")).toEqual({
+      sonuc: "yanlis",
+    });
+    expect(cevapKontrolDetay(SICAK_SOGUK_SORUSU, "soguk sicak")).toEqual({
+      sonuc: "yanlis",
+    });
+  });
+
+  it("sayı ve seçenek dalları eskisi gibi çalışır ve dogruYazilis üretmez (regresyon)", () => {
+    expect(cevapKontrolDetay(SAYI_SORUSU, "9")).toEqual({ sonuc: "dogru" });
+    expect(cevapKontrolDetay(SAYI_SORUSU, "8")).toEqual({ sonuc: "yanlis" });
+    expect(cevapKontrolDetay(SAYI_SORUSU, "dokuz")).toEqual({
+      sonuc: "gecersiz",
+    });
+    expect(cevapKontrolDetay(SECENEK_SORUSU, "b")).toEqual({ sonuc: "dogru" });
+    expect(cevapKontrolDetay(SECENEK_SORUSU, "a")).toEqual({ sonuc: "yanlis" });
+    expect(cevapKontrolDetay(SECENEK_SORUSU, "E")).toEqual({
+      sonuc: "gecersiz",
+    });
   });
 });
 

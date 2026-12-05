@@ -38,7 +38,7 @@ import {
   StickyNote,
 } from "@/components/ui";
 import { useOdak } from "@/components/ui/useOdak";
-import { cevapKontrol } from "@/lib/check";
+import { cevapKontrolDetay } from "@/lib/check";
 import { dersEtiketi } from "@/lib/ders";
 import { tercihliSesliOku } from "@/lib/ses/useSes";
 import { olayEkleSimdi } from "@/lib/session/oturum";
@@ -128,6 +128,7 @@ export function SoruKarti({
   const [secilen, setSecilen] = useState<string | null>(null);
   const [yanlis, setYanlis] = useState(0);
   const [dogru, setDogru] = useState(false);
+  const [dogruYazilis, setDogruYazilis] = useState<string | null>(null);
   const [uyari, setUyari] = useState(false);
   const [seviye, setSeviye] = useState<0 | IpucuSeviyesi>(0);
   const [mikroAdimIndeks, setMikroAdimIndeks] = useState(0);
@@ -196,13 +197,18 @@ export function SoruKarti({
 
   function kontrolEt(girdi: string) {
     if (bitti) return;
-    const sonuc = cevapKontrol(soru, girdi);
+    const { sonuc, dogruYazilis: yazilis } = cevapKontrolDetay(soru, girdi);
     // Geçersiz giriş deneme sayılmaz ve oturuma yazılmaz.
     setUyari(sonuc === "gecersiz");
     if (sonuc === "gecersiz") return;
     olayEkleSimdi({ tip: "cevap_verildi", soru_id: soru.id, dogru: sonuc === "dogru" });
-    if (sonuc === "dogru") setDogru(true);
-    else setYanlis((n) => n + 1);
+    if (sonuc === "dogru") {
+      setDogruYazilis(yazilis ?? null);
+      setDogru(true);
+    } else {
+      setDogruYazilis(null);
+      setYanlis((n) => n + 1);
+    }
   }
 
   function gonder(olay: FormEvent) {
@@ -271,6 +277,8 @@ export function SoruKarti({
     setDefterHata(null);
 
     if (yerelKendinCevapKontrol(soru, temiz) === "dogru") {
+      const detay = cevapKontrolDetay({ ...soru, kontrol: "otomatik" }, temiz);
+      setDogruYazilis(detay.dogruYazilis ?? null);
       defterAbortRef.current?.abort();
       kendinKararUygula({ tip: "tamam", tesvik: "" });
       return;
@@ -475,14 +483,21 @@ export function SoruKarti({
         <div role="status" className="mt-6 text-[22px] font-extrabold sm:text-[26px]">
           {dogru ? (
             odakModu ? (
-              <div className="flex items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-yesil font-baslik text-[26px] font-extrabold text-metin-ters"
-                >
-                  ✓
-                </span>
-                <p>{defterTesvik || "Harika, doğru yaptın."}</p>
+              <div className="flex flex-col items-start gap-2">
+                <div className="flex items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-yesil font-baslik text-[26px] font-extrabold text-metin-ters"
+                  >
+                    ✓
+                  </span>
+                  <p>{defterTesvik || "Harika, doğru yaptın."}</p>
+                </div>
+                {dogruYazilis ? (
+                  <p className="font-okuma text-[20px] font-bold text-metin-ana sm:text-[22px]">
+                    {`Doğru yazılışı: ${dogruYazilis}`}
+                  </p>
+                ) : null}
               </div>
             ) : (
               <div className="flex flex-col items-start gap-2">
@@ -497,6 +512,11 @@ export function SoruKarti({
                 {defterTesvik ? (
                   <p className="font-okuma text-[20px] font-bold text-metin-ana sm:text-[22px]">
                     {defterTesvik}
+                  </p>
+                ) : null}
+                {dogruYazilis ? (
+                  <p className="font-okuma text-[20px] font-bold text-metin-ana sm:text-[22px]">
+                    {`Doğru yazılışı: ${dogruYazilis}`}
                   </p>
                 ) : null}
               </div>
