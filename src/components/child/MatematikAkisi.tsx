@@ -77,6 +77,7 @@ export const MOLA_SURESI_SN = 60;
 export const ODAK_MOLA_SURESI_SN = 45;
 export const ODAK_MOLA_BEKLEME_SN = 15;
 export const ODAK_MOLA_GRUP_BOYUTU = 2;
+const ORTA_UZUN_SORU_ESIGI = 120;
 const UZUN_SORU_ESIGI = 200;
 
 export interface MatematikAkisiProps {
@@ -1199,6 +1200,7 @@ export function MatematikAkisi({
   const cokluMikroAdim = aktifSoru.mikro_adimlar.length > 1;
   const sonrakiMikroAdimVar =
     durum.mikroAdimIndeks < aktifSoru.mikro_adimlar.length - 1;
+  const ortaUzunSoru = aktifSoru.govde.length >= ORTA_UZUN_SORU_ESIGI;
   const uzunSoru = aktifSoru.govde.length >= UZUN_SORU_ESIGI;
 
   return (
@@ -1287,8 +1289,12 @@ export function MatematikAkisi({
               <h1
                 className={
                   odakModu
-                    ? "mt-2 max-w-[30ch] break-words font-baslik text-[clamp(1.4rem,3.8vh,2.5rem)] font-extrabold leading-[1.45] text-metin-ana sm:mt-3 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:text-[clamp(1.25rem,3.1vh,1.8rem)] [@media(max-height:700px)]:leading-[1.35]"
-                    : "mt-2 break-words font-baslik text-[clamp(1.3rem,3.4vh,2.25rem)] font-extrabold leading-[1.25] text-metin-ana sm:mt-3 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:text-[clamp(1.15rem,2.9vh,1.6rem)]"
+                    ? ortaUzunSoru
+                      ? "mt-2 max-w-[30ch] break-words font-baslik text-[clamp(1.55rem,4.6vh,2.65rem)] font-extrabold leading-[1.45] text-metin-ana sm:mt-3 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:text-[clamp(1.3rem,3.9vh,1.95rem)] [@media(max-height:700px)]:leading-[1.35]"
+                      : "mt-2 max-w-[30ch] break-words font-baslik text-[clamp(1.8rem,5.4vh,3.1rem)] font-extrabold leading-[1.45] text-metin-ana sm:mt-3 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:text-[clamp(1.55rem,4.6vh,2.3rem)] [@media(max-height:700px)]:leading-[1.35]"
+                    : ortaUzunSoru
+                      ? "mt-2 break-words font-baslik text-[clamp(1.45rem,4.4vh,2.45rem)] font-extrabold leading-[1.25] text-metin-ana sm:mt-3 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:text-[clamp(1.25rem,3.75vh,1.8rem)]"
+                      : "mt-2 break-words font-baslik text-[clamp(1.7rem,5.2vh,2.9rem)] font-extrabold leading-[1.25] text-metin-ana sm:mt-3 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:text-[clamp(1.45rem,4.4vh,2.1rem)]"
                 }
               >
                 {aktifSoru.govde}

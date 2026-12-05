@@ -54,6 +54,7 @@ import {
 } from "./sesliOku";
 
 const EN_FAZLA_YANLIS = 3;
+const ORTA_UZUN_SORU_ESIGI = 120;
 const UZUN_SORU_ESIGI = 200;
 
 const KUCUK_IKINCIL_BTN =
@@ -363,6 +364,7 @@ export function SoruKarti({
       : cevapOdaklandi
         ? "Şimdi: defterinde çöz, cevabı yaz."
         : "Şimdi: soruyu oku.";
+  const ortaUzunSoru = soru.govde.length >= ORTA_UZUN_SORU_ESIGI;
   const uzunSoru = soru.govde.length >= UZUN_SORU_ESIGI;
   const durumMesajiVar =
     dogru ||
@@ -408,8 +410,12 @@ export function SoruKarti({
           <h1
             className={
               odakModu
-                ? "mt-2 max-w-[30ch] break-words font-baslik text-[clamp(1.35rem,3.6vh,2.35rem)] font-extrabold leading-[1.45] sm:mt-3 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:text-[clamp(1.2rem,3vh,1.7rem)] [@media(max-height:700px)]:leading-[1.35]"
-                : "mt-2 break-words font-baslik text-[clamp(1.25rem,3.2vh,2rem)] font-extrabold leading-[1.25] sm:mt-3 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:text-[clamp(1.15rem,2.8vh,1.5rem)]"
+                ? ortaUzunSoru
+                  ? "mt-2 max-w-[30ch] break-words font-baslik text-[clamp(1.5rem,4.4vh,2.55rem)] font-extrabold leading-[1.45] sm:mt-3 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:text-[clamp(1.3rem,3.75vh,1.85rem)] [@media(max-height:700px)]:leading-[1.35]"
+                  : "mt-2 max-w-[30ch] break-words font-baslik text-[clamp(1.75rem,5.2vh,3rem)] font-extrabold leading-[1.45] sm:mt-3 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:text-[clamp(1.5rem,4.4vh,2.2rem)] [@media(max-height:700px)]:leading-[1.35]"
+                : ortaUzunSoru
+                  ? "mt-2 break-words font-baslik text-[clamp(1.35rem,4.25vh,2.35rem)] font-extrabold leading-[1.25] sm:mt-3 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:text-[clamp(1.2rem,3.6vh,1.7rem)]"
+                  : "mt-2 break-words font-baslik text-[clamp(1.6rem,5vh,2.75rem)] font-extrabold leading-[1.25] sm:mt-3 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:text-[clamp(1.4rem,4.2vh,2rem)]"
             }
           >
             {soru.govde}
