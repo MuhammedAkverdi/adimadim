@@ -46,9 +46,9 @@ Gemini yalnız sayfayı bölmekle kalmaz; çocuk çalışırken de devrededir. H
 
 Ayrıca: **Ödev sayfana bak** (soru "yukarıdaki tablo" gibi sayfaya atıf yapınca çocuk fotoğrafa bakabilir; fotoğraf yalnız cihazda), aşamalı bekleme ekranı, sürükle-bırak yükleme, yenilenince kaldığı yerden devam.
 
-## İş modeli: aile + okul
+## İş modeli
 
-**Ücretsiz** (haftada 3 oturum) · **Aile** 149 TL/ay · **Aile yıllık** 1.290 TL · **Okul / Öğretmen** 990 TL/dönem (30 öğrenciye kadar; öğretmen sayfayı bir kez yükler, sınıfa bağlantı paylaşır, anonim sınıf zorlanma haritası görür — `/ogretmen` önizlemesi örnek veriyle).
+**Ücretsiz** (haftada 3 oturum) · **Aile** 149 TL/ay · **Aile yıllık** 1.290 TL. Demo sürümde ödeme simüle edilir (`/fiyatlar`); kart bilgisi alınmaz.
 
 ## Ürün kuralları (kodla ve testlerle korunur)
 
@@ -88,9 +88,9 @@ Komutlar: `npx vitest run` · `npm run typecheck` · `npm run lint` · `npm run 
 ## Proje yapısı
 
 ```
-src/app/            sayfalar: / · /fiyatlar · /veli · /ozet · /ogretmen · /cocuk · /cocuk/{matematik,turkce,bitti} · /api/{parse,defter,ipucu,icgoru}
+src/app/            sayfalar: / · /fiyatlar · /veli · /ozet · /cocuk · /cocuk/{matematik,turkce,bitti} · /api/{parse,defter,ipucu,icgoru}
 src/lib/            schema (sözleşme) · metin (Türkçe normalleştirme, sızıntı) · ai · check · session · plan
-src/components/     ui (tasarım kiti) · child · reading · parent · teacher
+src/components/     ui (tasarım kiti) · child · reading · parent
 fixtures/           demo ödevleri (özgün içerik)
 docs/               PLAN · veri-sozlesmesi · arastirma · design
 ```
