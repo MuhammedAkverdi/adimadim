@@ -6,6 +6,12 @@ Veli ödev sayfasının fotoğrafını çeker. Yapay zekâ sayfayı **tek seferd
 
 > AdımAdım bir eğitim destek aracıdır; teşhis koymaz, tedavi etmez.
 
+| Çocuk: tek kart | Türkçe okuma | Veli paneli |
+|---|---|---|
+| ![Matematik kartı](docs/ekran/04-matematik-kart.png) | ![Türkçe okuma](docs/ekran/05-turkce-okuma.png) | ![Veli paneli](docs/ekran/02-veli-paneli.png) |
+| **Çocuk karşılama** | **Tanıtım** | **Fiyatlar** |
+| ![Karşılama](docs/ekran/03-cocuk-karsilama.png) | ![Tanıtım](docs/ekran/01-tanitim.png) | ![Fiyatlar](docs/ekran/06-fiyatlar.png) |
+
 ## Neden?
 
 - Türkiye'de 2–4. sınıf öğrencileriyle yapılan ulusal çalışmada DEHB yaygınlığı **%12,4** — her 8 çocuktan yaklaşık biri (Ercan vd., 2022, *J Atten Disord*).
@@ -58,8 +64,9 @@ Komutlar: `npx vitest run` · `npm run typecheck` · `npm run lint` · `npm run 
 
 ## Ölçümler (gerçek ödev fotoğraflarıyla)
 
-- Altı gerçek çalışma sayfasının dördü tek istekte kartlara bölündü (18–37 sn tipik). Şekil/tablo tabanlı bir test sayfası güvenli biçimde reddedildi (uydurma yok).
-- 174 otomatik test: veri sözleşmesi, sızıntı kuralları, cevap kontrolü, akışlar, plan/kota, oturum, gizlilik.
+- Altı gerçek çalışma sayfasının altısı da kartlara bölündü (tipik 23–49 sn; Vertex yavaşken bir sayfa 148 sn). Üç sayfada, ipucu cevabı ele veren birkaç soru otomatik olarak çıkarıldı ve veliye bildirildi — hiçbir ipucu cevabı içermedi.
+- Bağımsız denetim (yapay zekâ denetçi, salt okunur): 8 kuralın 5'i temiz; 3 bulgu düzeltildi (yönerge sızıntı denetimi, istek başına en fazla 2 model çağrısı, sesli okuma koruması).
+- 214 otomatik test: veri sözleşmesi, sızıntı kuralları, cevap kontrolü, akışlar, plan/kota, oturum, gizlilik, dil ve sağlamlık.
 
 ## Proje yapısı
 

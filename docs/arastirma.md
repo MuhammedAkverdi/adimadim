@@ -58,8 +58,8 @@ Fark cümlesi (doğrulanabilir): "İncelediğimiz araçların hiçbiri 2–4. s�
 ## 6. Ürünün kendi ölçümleri (lider, gerçek ödev fotoğraflarıyla)
 
 - Model: Gemini 3.8 Flash (Vertex AI). Gerçek çalışma sayfası fotoğrafları (bölme testi, toplama alıştırması, okuma–anlama) kartlara bölündü; doğrulama + tek tekrar + sızıntı kontrolü sunucuda.
-- Süre ve başarı oranı: entegrasyon sonrası son ölçüm buraya yazılacak.
-- Test: 139 otomatik test (sözleşme, sızıntı, cevap kontrolü, akış, plan, oturum).
+- Son ölçüm (5 Aralık, 6 gerçek sayfa): 6/6 sayfa kartlara bölündü; tipik 23–49 sn (Vertex yavaşken bir sayfa 148 sn). Üç sayfada ipucu cevabı ele veren 1, 3 ve 6 soru otomatik çıkarıldı ve veliye bildirildi.
+- Test: 214 otomatik test; bağımsız denetimde 3 bulgu düzeltildi.
 
 ## Sunuma hazır cümleler (yalnız ✅ verilerle)
 
