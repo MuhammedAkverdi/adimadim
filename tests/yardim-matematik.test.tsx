@@ -79,8 +79,10 @@ describe("T21: Sade matematik kartı ve tek açılır Yardım bölümü", () => 
     ).toBeNull();
 
     // Kapat düğmesi bölümü kapatır
+    const panel = screen.getByTestId("yardim-bolumu");
     fireEvent.click(screen.getByRole("button", { name: "Kapat" }));
     expect(yardimBtn.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.transitionEnd(panel);
     expect(screen.queryByTestId("yardim-bolumu")).toBeNull();
     expect(screen.queryByText(ilkSoru.mikro_adimlar[0].yonerge)).toBeNull();
   });

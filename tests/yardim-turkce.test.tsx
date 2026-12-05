@@ -66,6 +66,7 @@ describe("T22: Türkçe sade soru kartı ve açılır yardım bölümü", () => 
     // Kapat tıklanınca bölüm kapanır
     fireEvent.click(screen.getByRole("button", { name: "Kapat" }));
     expect(yardimBtn.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.transitionEnd(panel);
     expect(screen.queryByTestId("yardim-bolumu")).toBeNull();
     expect(screen.queryByText(ilkSoru.mikro_adimlar[0].yonerge)).toBeNull();
   });

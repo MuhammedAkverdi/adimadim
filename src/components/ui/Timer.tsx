@@ -129,7 +129,7 @@ export function Timer({ kalanSn, toplamSn, className = "" }: TimerProps) {
       role="timer"
       aria-label={`Kalan süre ${bicimliSure}`}
       className={[
-        "inline-flex shrink-0 items-center gap-1.5 rounded-[16px] border-2 border-cizgi bg-kart px-2.5 py-1 sm:gap-3.5 sm:rounded-[28px] sm:px-4 sm:py-2 [@media(max-height:800px)]:sm:py-1.5",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-[16px] border-2 border-cizgi bg-kart px-2.5 py-1 sm:gap-3 sm:rounded-[22px] sm:px-3.5 sm:py-1",
         className,
       ]
         .filter(Boolean)
@@ -146,7 +146,7 @@ export function Timer({ kalanSn, toplamSn, className = "" }: TimerProps) {
         fill="none"
         aria-hidden="true"
         focusable="false"
-        className="hidden h-[38px] w-7 shrink-0 sm:block [@media(max-height:800px)]:sm:h-[30px] [@media(max-height:800px)]:sm:w-[22px]"
+        className="hidden h-[30px] w-[22px] shrink-0 sm:block"
       >
         <path d="M8 20L17 44L26 20H8Z" fill="#F4B266" />
         <path
@@ -232,7 +232,7 @@ export function Timer({ kalanSn, toplamSn, className = "" }: TimerProps) {
         </div>
       </div>
 
-      <span className="font-baslik text-[15px] font-extrabold leading-none text-metin-ana tabular-nums sm:text-[26px] [@media(max-height:800px)]:sm:text-[22px]">
+      <span className="font-baslik text-[15px] font-extrabold leading-none text-metin-ana tabular-nums sm:text-[22px]">
         {bicimliSure}
       </span>
     </div>

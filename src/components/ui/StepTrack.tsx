@@ -38,7 +38,7 @@ export function StepTrack({
       data-testid="step-track"
       data-kompakt={kompakt ? "true" : "false"}
       className={[
-        "flex w-full flex-nowrap items-center justify-center gap-x-2 gap-y-1 sm:flex-wrap sm:gap-x-3 sm:gap-y-1.5",
+        "flex w-full min-w-0 flex-nowrap items-center justify-center gap-x-2 gap-y-1 sm:gap-x-2.5",
         className,
       ]
         .filter(Boolean)
@@ -48,8 +48,8 @@ export function StepTrack({
         role="list"
         aria-label="İlerleme adımları"
         className={[
-          "flex flex-nowrap items-center justify-center sm:flex-wrap",
-          kompakt ? "gap-1 sm:gap-1.5" : "gap-1 sm:gap-2.5",
+          "flex min-w-0 flex-nowrap items-center justify-center",
+          kompakt ? "gap-1" : "gap-1 sm:gap-2",
         ].join(" ")}
       >
         {Array.from({ length: guvenliToplam }, (_, index) => {
@@ -86,8 +86,8 @@ export function StepTrack({
       </div>
       <span
         className={[
-          "whitespace-nowrap font-arayuz font-extrabold text-metin-ikincil",
-          kompakt ? "text-[12px] sm:text-[15px]" : "text-[13px] sm:text-[17px]",
+          "shrink-0 whitespace-nowrap font-arayuz font-extrabold text-metin-ikincil",
+          kompakt ? "text-[12px] sm:text-[13px]" : "text-[13px] sm:text-[15px]",
         ].join(" ")}
       >
         {`Adım ${guvenliSimdiki} / ${guvenliToplam}`}

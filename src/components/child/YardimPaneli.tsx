@@ -5,10 +5,14 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type ReactNode,
   type RefObject,
+  type TransitionEvent,
 } from "react";
 import { useOdak } from "@/components/ui/useOdak";
+
+const KAPANMA_SURESI_MS = 260;
 
 export interface YardimPaneliProps {
   acik: boolean;
@@ -34,6 +38,44 @@ export function YardimPaneli({
   const azaltilmisHareket = useReducedMotion();
   const animasyonsuz = Boolean(odakModu || azaltilmisHareket);
 
+  const [oncekiAcik, setOncekiAcik] = useState(acik);
+  const [kapaniyor, setKapaniyor] = useState(false);
+  const [girildi, setGirildi] = useState(animasyonsuz && acik);
+
+  if (acik !== oncekiAcik) {
+    setOncekiAcik(acik);
+    if (acik) {
+      setKapaniyor(false);
+      setGirildi(animasyonsuz);
+    } else if (!animasyonsuz) {
+      setKapaniyor(true);
+      setGirildi(false);
+    } else {
+      setKapaniyor(false);
+      setGirildi(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!acik || animasyonsuz) return;
+    let iptal = false;
+    const frame = window.requestAnimationFrame(() => {
+      if (!iptal) setGirildi(true);
+    });
+    return () => {
+      iptal = true;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [acik, animasyonsuz]);
+
+  useEffect(() => {
+    if (!kapaniyor || animasyonsuz) return;
+    const zamanlayici = window.setTimeout(() => {
+      setKapaniyor(false);
+    }, KAPANMA_SURESI_MS);
+    return () => window.clearTimeout(zamanlayici);
+  }, [kapaniyor, animasyonsuz]);
+
   useEffect(() => {
     if (acik) {
       panelRef.current?.focus({ preventScroll: true });
@@ -55,30 +97,65 @@ export function YardimPaneli({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [acik, onKapat]);
 
-  if (!acik) {
+  const domda = acik || (!animasyonsuz && kapaniyor);
+
+  if (!domda) {
     return null;
   }
 
+  const acikKonumda = animasyonsuz ? acik : acik && girildi;
+
+  function handleTransitionEnd(e: TransitionEvent<HTMLDivElement>) {
+    if (e.target === e.currentTarget && !acik && kapaniyor) {
+      setKapaniyor(false);
+    }
+  }
+
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div
+      data-testid="yardim-kapsayici"
+      className={[
+        "fixed inset-x-0 bottom-0 top-[52px] z-50 flex justify-end overflow-hidden sm:top-[60px]",
+        !acik ? "pointer-events-none" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <div
         aria-hidden="true"
         data-testid="yardim-arkaplan"
-        onClick={onKapat}
-        className="fixed inset-0 bg-metin-ana/35"
+        onClick={acik ? onKapat : undefined}
+        className={[
+          "absolute inset-0 bg-metin-ana/20",
+          animasyonsuz
+            ? ""
+            : [
+                "transition-opacity duration-[250ms] ease-out",
+                acikKonumda ? "opacity-100" : "opacity-0",
+              ].join(" "),
+        ]
+          .filter(Boolean)
+          .join(" ")}
       />
 
       <div
         ref={panelRef}
         id={id}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={baslikId}
+        role={acik ? "dialog" : undefined}
+        aria-modal={acik ? "true" : undefined}
+        aria-hidden={acik ? undefined : true}
+        aria-labelledby={acik ? baslikId : undefined}
         data-testid="yardim-bolumu"
         tabIndex={-1}
+        onTransitionEnd={handleTransitionEnd}
         className={[
-          "relative z-10 flex h-full w-full max-w-[440px] flex-col overflow-x-hidden overflow-y-auto bg-kart shadow-2xl focus:outline-none",
-          animasyonsuz ? "" : "transition-transform duration-200 ease-out",
+          "relative z-10 flex h-full w-full flex-col overflow-x-hidden overflow-y-auto border-t-2 border-cizgi bg-kart shadow-2xl focus:outline-none sm:max-w-[440px] sm:border-l-2",
+          animasyonsuz
+            ? ""
+            : [
+                "transition-transform duration-[250ms] ease-out",
+                acikKonumda ? "translate-x-0" : "translate-x-full",
+              ].join(" "),
         ]
           .filter(Boolean)
           .join(" ")}
