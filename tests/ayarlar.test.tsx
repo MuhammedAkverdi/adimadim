@@ -137,10 +137,13 @@ describe("ProfilDugmesi ve AyarlarPaneli", () => {
     ]);
 
     // Plan durumunda "ödev hakkı" metni kullanılır
-    expect(within(dialog).getByText(/Bugün 0\/3 ödev hakkı/i)).toBeTruthy();
+    expect(within(dialog).getByText(/Bugün 0\/1 ödev hakkı/i)).toBeTruthy();
     expect(
-      within(dialog).getByText(/Kalan günlük hak: 3 ödev hakkı\./i),
+      within(dialog).getByText(/Kalan günlük hak: 1 ödev hakkı\./i),
     ).toBeTruthy();
+    expect(within(dialog).getByText(/Günde 15 ödeve kadar/i)).toBeTruthy();
+    expect(dialog.textContent).not.toMatch(/3 ödev/i);
+    expect(dialog.textContent).not.toMatch(/\b50\b/);
 
     // Esc ile kapat → odak profil düğmesine döner
     fireEvent.keyDown(window, { key: "Escape" });
@@ -409,7 +412,7 @@ describe("VeliPaneli sadeleşme ve günlük sınır regresyonu", () => {
 
     expect(screen.getByText(/Bugün kalan: 0 ödev hakkı/i)).toBeTruthy();
     expect(
-      screen.getByText(/Bugünlük 3 ödev hakkın doldu/i),
+      screen.getByText(/Bugünlük 1 ödev hakkın doldu/i),
     ).toBeTruthy();
   });
 });

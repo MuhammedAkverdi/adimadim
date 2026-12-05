@@ -20,31 +20,33 @@ afterEach(() => {
 });
 
 describe("planOku / planYaz / planGunlukLimiti", () => {
-  it("varsayılan plan ücretsizdir ve günlük limit 3'tür; aile planlarında 50'dir", () => {
+  it("varsayılan plan ücretsizdir ve günlük limit 1'dir; aile planlarında 15'tir", () => {
     expect(planOku()).toEqual({ tur: "ucretsiz" });
     expect(planGunlukLimiti("ucretsiz")).toBe(UCRETSIZ_GUNLUK_LIMIT);
-    expect(UCRETSIZ_GUNLUK_LIMIT).toBe(3);
-    expect(planOzetiOku()).toEqual({ tur: "ucretsiz", gunlukLimit: 3 });
+    expect(UCRETSIZ_GUNLUK_LIMIT).toBe(1);
+    expect(planOzetiOku()).toEqual({ tur: "ucretsiz", gunlukLimit: 1 });
 
     for (const tur of ["aile_aylik", "aile_yillik"] as const) {
       planYaz(tur);
       expect(planOku()).toEqual({ tur });
       expect(planGunlukLimiti(tur)).toBe(AILE_GUNLUK_LIMIT);
-      expect(AILE_GUNLUK_LIMIT).toBe(50);
-      expect(planOzetiOku()).toEqual({ tur, gunlukLimit: 50 });
+      expect(AILE_GUNLUK_LIMIT).toBe(15);
+      expect(planOzetiOku()).toEqual({ tur, gunlukLimit: 15 });
     }
   });
 
-  it("plan metinleri yeni günlük sınır ifadelerini içerir; 'Haftada 3' veya 'Sınırsız' geçmez (negatif)", () => {
+  it("plan metinleri yeni günlük sınır ifadelerini içerir; '3 ödev', '50', 'Haftada 3' veya 'Sınırsız' geçmez (negatif)", () => {
     const ucretsiz = PLAN_BILGILERI.find((p) => p.tur === "ucretsiz")!;
     const aileAylik = PLAN_BILGILERI.find((p) => p.tur === "aile_aylik")!;
     const aileYillik = PLAN_BILGILERI.find((p) => p.tur === "aile_yillik")!;
 
-    expect(ucretsiz.ozellikler).toContain("Günde 3 ödev");
-    expect(aileAylik.ozellikler).toContain("Günde 50 ödeve kadar");
-    expect(aileYillik.ozellikler).toContain("Günde 50 ödeve kadar");
+    expect(ucretsiz.ozellikler).toContain("Günde 1 ödev");
+    expect(aileAylik.ozellikler).toContain("Günde 15 ödeve kadar");
+    expect(aileYillik.ozellikler).toContain("Günde 15 ödeve kadar");
 
     const tumMetin = JSON.stringify(PLAN_BILGILERI);
+    expect(tumMetin).not.toMatch(/3 ödev/i);
+    expect(tumMetin).not.toMatch(/\b50\b/);
     expect(tumMetin).not.toMatch(/Haftada 3/i);
     expect(tumMetin).not.toMatch(/Sınırsız/i);
   });
@@ -56,7 +58,7 @@ describe("planOku / planYaz / planGunlukLimiti", () => {
     expect(() => planOku()).not.toThrow();
     expect(planOku()).toEqual({ tur: "ucretsiz" });
     expect(() => planOzetiOku()).not.toThrow();
-    expect(planOzetiOku()).toEqual({ tur: "ucretsiz", gunlukLimit: 3 });
+    expect(planOzetiOku()).toEqual({ tur: "ucretsiz", gunlukLimit: 1 });
   });
 
   it("negatif: geçersiz plan türünde varsayılan ücretsiz plana döner", () => {

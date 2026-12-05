@@ -16,7 +16,7 @@ vi.mock("@/lib/plan", async (importOriginal) => {
   };
 });
 
-import { FiyatlarIcerik } from "@/components/parent";
+import { FiyatlarIcerik, PaywallKarti } from "@/components/parent";
 import { PLAN_STORAGE_KEY, planOku } from "@/lib/plan";
 
 const assignMock = vi.fn();
@@ -111,13 +111,27 @@ describe("FiyatlarIcerik — plan akışı ve düzen", () => {
     expect(assignMock).not.toHaveBeenCalled();
   });
 
-  it("yeni günlük sınır metinlerini gösterir; 'Haftada 3' ve 'Sınırsız' metinleri yoktur (negatif)", () => {
+  it("yeni günlük sınır metinlerini gösterir (1 ve 15); '3 ödev', '50', 'Haftada 3' ve 'Sınırsız' metinleri yoktur (negatif)", () => {
     const { container } = render(<FiyatlarIcerik />);
 
-    expect(screen.getByText("Günde 3 ödev")).toBeTruthy();
-    expect(screen.getAllByText("Günde 50 ödeve kadar").length).toBe(2);
+    expect(screen.getByText("Günde 1 ödev")).toBeTruthy();
+    expect(screen.getAllByText("Günde 15 ödeve kadar").length).toBe(2);
+    expect(container.textContent).toContain("Günde 1 ödevle ücretsiz başla");
+    expect(container.textContent).not.toMatch(/3 ödev/i);
+    expect(container.textContent).not.toMatch(/\b50\b/);
     expect(container.textContent).not.toMatch(/Haftada 3/i);
     expect(container.textContent).not.toMatch(/Sınırsız/i);
+  });
+
+  it("PaywallKarti metinleri '1' ve '15' içerir; '3 ödev' ve '50' geçmez (negatif)", () => {
+    const { container } = render(<PaywallKarti />);
+
+    expect(
+      screen.getByText("Bugünkü 1 ödev hakkın tamamlandı"),
+    ).toBeTruthy();
+    expect(container.textContent).toContain("günde 15 ödeve kadar");
+    expect(container.textContent).not.toMatch(/3 ödev/i);
+    expect(container.textContent).not.toMatch(/\b50\b/);
   });
 
   it("veliGirisli verilmeden veya false iken cihazda aile_yillik kayıtlı olsa bile üç kartta da 'Planı seç' görünür, 'Seçili plan' yoktur (negatif)", () => {

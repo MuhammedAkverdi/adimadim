@@ -19,6 +19,7 @@ import {
 import { Chip, OdakToggle } from "@/components/ui";
 import { useOdak } from "@/components/ui/useOdak";
 import {
+  AILE_GUNLUK_LIMIT,
   planAboneOl,
   planEtiketi,
   planOzetiAnlik,
@@ -436,8 +437,8 @@ export function AyarlarPaneli({
                 </p>
                 <p className="text-[14px] leading-relaxed text-metin-ikincil">
                   {gunlukOzet.tur === "ucretsiz"
-                    ? `Kalan günlük hak: ${gunlukOzet.kalan} ödev hakkı. Günde 50 ödeve kadar kullanım için Aile planına geçebilirsin.`
-                    : "Aile planıyla günde 50 ödeve kadar ödev hazırlayabilirsin."}
+                    ? `Kalan günlük hak: ${gunlukOzet.kalan} ödev hakkı. Günde ${AILE_GUNLUK_LIMIT} ödeve kadar kullanım için Aile planına geçebilirsin.`
+                    : `Aile planıyla günde ${AILE_GUNLUK_LIMIT} ödeve kadar ödev hazırlayabilirsin.`}
                 </p>
               </div>
 
