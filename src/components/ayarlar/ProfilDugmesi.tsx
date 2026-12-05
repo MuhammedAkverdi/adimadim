@@ -3,13 +3,17 @@
 import { useCallback, useRef, useState } from "react";
 import { useProfil } from "@/lib/profil";
 import { Avatar } from "./Avatar";
-import { AyarlarPaneli } from "./AyarlarPaneli";
+import { type AyarlarKapsami, AyarlarPaneli } from "./AyarlarPaneli";
 
 export interface ProfilDugmesiProps {
   className?: string;
+  kapsam?: AyarlarKapsami;
 }
 
-export function ProfilDugmesi({ className = "" }: ProfilDugmesiProps) {
+export function ProfilDugmesi({
+  className = "",
+  kapsam = "cocuk",
+}: ProfilDugmesiProps) {
   const [profil] = useProfil();
   const [acik, setAcik] = useState(false);
   const dugmeRef = useRef<HTMLButtonElement | null>(null);
@@ -41,7 +45,9 @@ export function ProfilDugmesi({ className = "" }: ProfilDugmesiProps) {
         </span>
       </button>
 
-      {acik ? <AyarlarPaneli acik={acik} onKapat={kapat} /> : null}
+      {acik ? (
+        <AyarlarPaneli acik={acik} onKapat={kapat} kapsam={kapsam} />
+      ) : null}
     </>
   );
 }

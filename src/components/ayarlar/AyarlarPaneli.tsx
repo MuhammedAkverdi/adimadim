@@ -44,12 +44,20 @@ const SES_SECENEKLERI: readonly { deger: SesTercihi; etiket: string }[] = [
   { deger: "erkek", etiket: "Erkek sesi" },
 ];
 
+export type AyarlarKapsami = "veli" | "cocuk";
+
 export interface AyarlarPaneliProps {
   acik: boolean;
   onKapat: () => void;
+  kapsam?: AyarlarKapsami;
 }
 
-export function AyarlarPaneli({ acik, onKapat }: AyarlarPaneliProps) {
+export function AyarlarPaneli({
+  acik,
+  onKapat,
+  kapsam = "cocuk",
+}: AyarlarPaneliProps) {
+  const veliMi = kapsam === "veli";
   const router = useRouter();
   const baslikId = useId();
   const adInputId = useId();
@@ -337,7 +345,7 @@ export function AyarlarPaneli({ acik, onKapat }: AyarlarPaneliProps) {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-col items-start gap-3">
               <div
                 role="radiogroup"
                 aria-label="Adım'ın sesi"
@@ -375,7 +383,7 @@ export function AyarlarPaneli({ acik, onKapat }: AyarlarPaneliProps) {
                   type="button"
                   aria-pressed={ornekDinleniyor}
                   onClick={() => sesliOkuVeyaDurdur(SES_ORNEK_METIN)}
-                  className="inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-[20px] border-2 border-cizgi bg-kart px-4 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                  className="inline-flex min-h-[48px] w-[168px] shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[20px] border-2 border-cizgi bg-kart px-4 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
                 >
                   <Image
                     src="/ikon/hoparlor.svg"
@@ -392,41 +400,43 @@ export function AyarlarPaneli({ acik, onKapat }: AyarlarPaneliProps) {
             </div>
           </section>
 
-          {/* 4. Plan durumu */}
-          <section aria-labelledby="ayarlar-plan-baslik" className="space-y-3 py-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3
-                id="ayarlar-plan-baslik"
-                className="font-baslik text-[22px] font-extrabold text-metin-ana"
-              >
-                Plan durumu
-              </h3>
-              <Chip renk={planOzeti.tur === "ucretsiz" ? "sari" : "yesil"}>
-                {planEtiketi(planOzeti.tur)}
-              </Chip>
-            </div>
+          {/* 4. Plan durumu (yalnız veli kapsamı) */}
+          {veliMi ? (
+            <section aria-labelledby="ayarlar-plan-baslik" className="space-y-3 py-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3
+                  id="ayarlar-plan-baslik"
+                  className="font-baslik text-[22px] font-extrabold text-metin-ana"
+                >
+                  Plan durumu
+                </h3>
+                <Chip renk={planOzeti.tur === "ucretsiz" ? "sari" : "yesil"}>
+                  {planEtiketi(planOzeti.tur)}
+                </Chip>
+              </div>
 
-            <div className="space-y-1.5">
-              <p className="font-baslik text-[20px] font-bold text-metin-ana">
-                Bugün {gunlukOzet.kullanilan}/{gunlukOzet.limit} ödev
-              </p>
-              <p className="text-[14px] leading-relaxed text-metin-ikincil">
-                {gunlukOzet.tur === "ucretsiz"
-                  ? `Kalan günlük hak: ${gunlukOzet.kalan} ödev. Günde 50 ödeve kadar kullanım için Aile planına geçebilirsin.`
-                  : "Aile planıyla günde 50 ödeve kadar ödev hazırlayabilirsin."}
-              </p>
-            </div>
+              <div className="space-y-1.5">
+                <p className="font-baslik text-[20px] font-bold text-metin-ana">
+                  Bugün {gunlukOzet.kullanilan}/{gunlukOzet.limit} ödev hakkı
+                </p>
+                <p className="text-[14px] leading-relaxed text-metin-ikincil">
+                  {gunlukOzet.tur === "ucretsiz"
+                    ? `Kalan günlük hak: ${gunlukOzet.kalan} ödev hakkı. Günde 50 ödeve kadar kullanım için Aile planına geçebilirsin.`
+                    : "Aile planıyla günde 50 ödeve kadar ödev hazırlayabilirsin."}
+                </p>
+              </div>
 
-            <div className="pt-1">
-              <Link
-                href="/fiyatlar"
-                onClick={kapat}
-                className="inline-flex min-h-[48px] items-center justify-center rounded-[20px] border-2 border-cizgi bg-zemin px-5 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
-              >
-                Planları incele
-              </Link>
-            </div>
-          </section>
+              <div className="pt-1">
+                <Link
+                  href="/fiyatlar"
+                  onClick={kapat}
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-[20px] border-2 border-cizgi bg-zemin px-5 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                >
+                  Planları incele
+                </Link>
+              </div>
+            </section>
+          ) : null}
 
           {/* 5. Örnek ödevle dene */}
           <section aria-labelledby="ayarlar-demo-baslik" className="space-y-3 py-5">
@@ -475,55 +485,57 @@ export function AyarlarPaneli({ acik, onKapat }: AyarlarPaneliProps) {
             </div>
           </section>
 
-          {/* 6. Gizlilik */}
-          <section aria-labelledby="ayarlar-gizlilik-baslik" className="space-y-3 py-5">
-            <h3
-              id="ayarlar-gizlilik-baslik"
-              className="font-baslik text-[22px] font-extrabold text-metin-ana"
-            >
-              Gizlilik
-            </h3>
-            <p className="text-[14px] leading-relaxed text-metin-ikincil">
-              Fotoğraflar sunucuda saklanmaz; bilgiler yalnız bu cihazda
-              tutulur.
-            </p>
+          {/* 6. Gizlilik (yalnız veli kapsamı) */}
+          {veliMi ? (
+            <section aria-labelledby="ayarlar-gizlilik-baslik" className="space-y-3 py-5">
+              <h3
+                id="ayarlar-gizlilik-baslik"
+                className="font-baslik text-[22px] font-extrabold text-metin-ana"
+              >
+                Gizlilik
+              </h3>
+              <p className="text-[14px] leading-relaxed text-metin-ikincil">
+                Fotoğraflar sunucuda saklanmaz; bilgiler yalnız bu cihazda
+                tutulur.
+              </p>
 
-            {!silmeOnayiAcik ? (
-              <button
-                type="button"
-                onClick={() => setSilmeOnayiAcik(true)}
-                className="inline-flex min-h-[48px] cursor-pointer items-center justify-center rounded-[18px] border-2 border-mercan bg-mercan-acik/60 px-4 py-2 font-arayuz text-[15px] font-extrabold text-metin-ana hover:bg-mercan-acik focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
-              >
-                Bu cihazdaki verileri sil
-              </button>
-            ) : (
-              <div
-                role="alert"
-                className="space-y-3 rounded-[20px] border-2 border-mercan bg-mercan-acik/70 p-4"
-              >
-                <p className="text-[14px] font-bold text-metin-ana">
-                  Bu cihazdaki profil, ödev ve tercih kayıtları kalıcı olarak
-                  silinecek. Devam etmek istiyor musun?
-                </p>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={handleVerileriSilOnayla}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[16px] bg-mercan px-4 py-2 font-arayuz text-[15px] font-extrabold text-metin-ters focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
-                  >
-                    Evet, sil
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSilmeOnayiAcik(false)}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[16px] border-2 border-cizgi bg-kart px-4 py-2 font-arayuz text-[15px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
-                  >
-                    Vazgeç
-                  </button>
+              {!silmeOnayiAcik ? (
+                <button
+                  type="button"
+                  onClick={() => setSilmeOnayiAcik(true)}
+                  className="inline-flex min-h-[48px] cursor-pointer items-center justify-center rounded-[18px] border-2 border-mercan bg-mercan-acik/60 px-4 py-2 font-arayuz text-[15px] font-extrabold text-metin-ana hover:bg-mercan-acik focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                >
+                  Bu cihazdaki verileri sil
+                </button>
+              ) : (
+                <div
+                  role="alert"
+                  className="space-y-3 rounded-[20px] border-2 border-mercan bg-mercan-acik/70 p-4"
+                >
+                  <p className="text-[14px] font-bold text-metin-ana">
+                    Bu cihazdaki profil, ödev ve tercih kayıtları kalıcı olarak
+                    silinecek. Devam etmek istiyor musun?
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleVerileriSilOnayla}
+                      className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[16px] bg-mercan px-4 py-2 font-arayuz text-[15px] font-extrabold text-metin-ters focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                    >
+                      Evet, sil
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSilmeOnayiAcik(false)}
+                      className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[16px] border-2 border-cizgi bg-kart px-4 py-2 font-arayuz text-[15px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                    >
+                      Vazgeç
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
-          </section>
+              )}
+            </section>
+          ) : null}
 
           {/* 7. Alt not */}
           <footer className="py-4">

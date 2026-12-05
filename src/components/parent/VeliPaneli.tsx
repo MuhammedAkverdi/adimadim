@@ -331,7 +331,7 @@ export function VeliPaneli() {
           <GirisIkonu tur="cikis" className="h-5 w-5 shrink-0" />
           <span>Çıkış</span>
         </button>
-        <ProfilDugmesi />
+        <ProfilDugmesi kapsam="veli" />
       </TopBar>
 
       <main className="mx-auto flex w-full max-w-[1360px] flex-1 flex-col gap-8 px-6 pb-14 pt-4">
@@ -491,7 +491,7 @@ export function VeliPaneli() {
                   Ödevi hazırla
                 </Button>
                 <p className="text-[14px] font-semibold text-metin-ikincil">
-                  Bugün kalan: {gunlukOzet.kalan} ödev
+                  Bugün kalan: {gunlukOzet.kalan} ödev hakkı
                 </p>
               </div>
 

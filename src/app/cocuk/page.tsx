@@ -52,7 +52,7 @@ export default function CocukKarsilamaSayfasi() {
     <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-zemin">
       {!odakModu ? <DekorLekeler /> : null}
       <TopBar>
-        <ProfilDugmesi />
+        <ProfilDugmesi kapsam="cocuk" />
       </TopBar>
 
       <main className="relative mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-center justify-center gap-10 px-6 py-10 md:flex-row md:gap-20">

@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CocukKarsilamaSayfasi from "@/app/cocuk/page";
-import { ProfilDugmesi } from "@/components/ayarlar";
+import { AyarlarPaneli, ProfilDugmesi } from "@/components/ayarlar";
 import { GUNLUK_YUKLEME_STORAGE_KEY } from "@/components/parent/gunlukSinir";
 import { VeliPaneli } from "@/components/parent/VeliPaneli";
+import { TopBar } from "@/components/ui/TopBar";
 import {
   cihazVerileriniSil,
   PROFIL_ANAHTARI,
@@ -12,8 +13,11 @@ import {
   profilYaz,
   VARSAYILAN_PROFIL,
 } from "@/lib/profil";
+import { SES_ORNEK_METIN } from "@/lib/ses/ayar";
 
 const mockPush = vi.fn();
+let mockOkunanMetin: string | null = null;
+let mockSesHazir = true;
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -22,6 +26,15 @@ vi.mock("next/navigation", () => ({
     prefetch: vi.fn(),
   }),
 }));
+
+vi.mock("@/lib/ses/useSes", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/ses/useSes")>();
+  return {
+    ...actual,
+    useSesHazir: () => mockSesHazir,
+    useOkunanMetin: () => mockOkunanMetin,
+  };
+});
 
 describe("Profil verisi (src/lib/profil.ts)", () => {
   beforeEach(() => {
@@ -86,14 +99,16 @@ describe("ProfilDugmesi ve AyarlarPaneli", () => {
     window.localStorage.clear();
     delete document.documentElement.dataset.mod;
     mockPush.mockReset();
+    mockOkunanMetin = null;
+    mockSesHazir = true;
   });
 
   afterEach(() => {
     cleanup();
   });
 
-  it("profil düğmesine tıklayınca dialog açılır; bölüm başlıkları sırayla görünür; X ve Esc kapatır, odak düğmeye döner", () => {
-    render(<ProfilDugmesi />);
+  it("veli kapsamında profil düğmesine tıklayınca tüm bölümler sırayla görünür; X ve Esc kapatır, odak düğmeye döner", () => {
+    render(<ProfilDugmesi kapsam="veli" />);
 
     const profilDugmesi = screen.getByRole("button", {
       name: "Profil ve ayarlar",
@@ -121,6 +136,12 @@ describe("ProfilDugmesi ve AyarlarPaneli", () => {
       "Gizlilik",
     ]);
 
+    // Plan durumunda "ödev hakkı" metni kullanılır
+    expect(within(dialog).getByText(/Bugün 0\/3 ödev hakkı/i)).toBeTruthy();
+    expect(
+      within(dialog).getByText(/Kalan günlük hak: 3 ödev hakkı\./i),
+    ).toBeTruthy();
+
     // Esc ile kapat → odak profil düğmesine döner
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -132,6 +153,72 @@ describe("ProfilDugmesi ve AyarlarPaneli", () => {
     fireEvent.click(kapatDugmesi);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(profilDugmesi);
+  });
+
+  it("kapsam='cocuk' olduğunda Plan durumu ve Gizlilik DOM'da yoktur; Profil/Çalışma modu/Adım'ın sesi vardır", () => {
+    render(<ProfilDugmesi kapsam="cocuk" />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Profil ve ayarlar" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Profil ve ayarlar" });
+
+    const basliklar = within(dialog)
+      .getAllByRole("heading", { level: 3 })
+      .map((el) => el.textContent?.trim());
+    expect(basliklar).toEqual([
+      "Profil",
+      "Çalışma modu",
+      "Adım'ın sesi",
+      "Örnek ödevle dene",
+    ]);
+    expect(within(dialog).queryByText("Plan durumu")).toBeNull();
+    expect(within(dialog).queryByText("Gizlilik")).toBeNull();
+    expect(
+      within(dialog).queryByRole("button", {
+        name: "Bu cihazdaki verileri sil",
+      }),
+    ).toBeNull();
+  });
+
+  it("kapsam verilmezse varsayılan çocuk (fail-closed) davranır; hassas bölümler render edilmez", () => {
+    render(<ProfilDugmesi />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Profil ve ayarlar" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Profil ve ayarlar" });
+
+    expect(within(dialog).queryByText("Plan durumu")).toBeNull();
+    expect(within(dialog).queryByText("Gizlilik")).toBeNull();
+    expect(
+      within(dialog).queryByRole("button", {
+        name: "Bu cihazdaki verileri sil",
+      }),
+    ).toBeNull();
+    expect(
+      within(dialog).getByRole("heading", { name: "Profil" }),
+    ).toBeTruthy();
+  });
+
+  it("Dinle düğmesi 'Dinle' ve 'Dinleniyor…' durumlarında aynı sabit genişlik sınıfına sahiptir", () => {
+    mockOkunanMetin = null;
+    const { rerender } = render(
+      <AyarlarPaneli acik onKapat={vi.fn()} kapsam="cocuk" />,
+    );
+
+    const dinleDugmesi = screen.getByRole("button", { name: "Dinle" });
+    expect(dinleDugmesi.getAttribute("aria-pressed")).toBe("false");
+    expect(dinleDugmesi.className).toContain("w-[168px]");
+    expect(dinleDugmesi.className).toContain("justify-center");
+    const baslangicSinifi = dinleDugmesi.className;
+
+    mockOkunanMetin = SES_ORNEK_METIN;
+    rerender(<AyarlarPaneli acik onKapat={vi.fn()} kapsam="cocuk" />);
+
+    const dinleniyorDugmesi = screen.getByRole("button", {
+      name: "Dinleniyor…",
+    });
+    expect(dinleniyorDugmesi.getAttribute("aria-pressed")).toBe("true");
+    expect(dinleniyorDugmesi.className).toBe(baslangicSinifi);
   });
 
   it("avatar seçimi ve ad girişi localStorage'a yazılır; /cocuk başlığı adı gösterir, boşken eski başlık", () => {
@@ -147,6 +234,14 @@ describe("ProfilDugmesi ve AyarlarPaneli", () => {
       screen.getByRole("button", { name: "Profil ve ayarlar" }),
     );
     const dialog = screen.getByRole("dialog");
+
+    // /cocuk sayfasında Plan durumu ve Gizlilik yok
+    expect(within(dialog).queryByText("Plan durumu")).toBeNull();
+    expect(
+      within(dialog).queryByRole("button", {
+        name: "Bu cihazdaki verileri sil",
+      }),
+    ).toBeNull();
 
     const avatarSecenek = within(dialog).getByRole("radio", {
       name: "Sevinçli kaplumbağa",
@@ -184,7 +279,7 @@ describe("ProfilDugmesi ve AyarlarPaneli", () => {
     window.localStorage.setItem("adimadim.ses", "erkek");
     window.localStorage.setItem("baska.uygulama", "kalmali");
 
-    render(<ProfilDugmesi />);
+    render(<ProfilDugmesi kapsam="veli" />);
     fireEvent.click(
       screen.getByRole("button", { name: "Profil ve ayarlar" }),
     );
@@ -262,6 +357,9 @@ describe("VeliPaneli sadeleşme ve günlük sınır regresyonu", () => {
     expect(
       within(dialog).getByRole("heading", { name: "Örnek ödevle dene" }),
     ).toBeTruthy();
+    expect(
+      within(dialog).getByRole("heading", { name: "Gizlilik" }),
+    ).toBeTruthy();
   });
 
   it("günlük sınır dolunca yükleme alanındaki uyarı hâlâ görünür", () => {
@@ -276,9 +374,41 @@ describe("VeliPaneli sadeleşme ve günlük sınır regresyonu", () => {
 
     render(<VeliPaneli />);
 
-    expect(screen.getByText(/Bugün kalan: 0 ödev/i)).toBeTruthy();
+    expect(screen.getByText(/Bugün kalan: 0 ödev hakkı/i)).toBeTruthy();
     expect(
       screen.getByText(/Bugünlük 3 ödev hakkın doldu/i),
     ).toBeTruthy();
+  });
+});
+
+describe("TopBar logo bağlantısı", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("logo maskot ve yazısı '/' ana sayfa bağlantısıdır ve children hâlâ render edilir", () => {
+    render(
+      <TopBar>
+        <button type="button">Test düğmesi</button>
+      </TopBar>,
+    );
+
+    const logoBaglantisi = screen.getByRole("link", {
+      name: "AdımAdım ana sayfa",
+    });
+    expect(logoBaglantisi.getAttribute("href")).toBe("/");
+    expect(within(logoBaglantisi).getByText("AdımAdım")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Test düğmesi" }),
+    ).toBeTruthy();
+  });
+
+  it("children verilmeden de logo bağlantısı düzgün render edilir", () => {
+    render(<TopBar />);
+
+    const logoBaglantisi = screen.getByRole("link", {
+      name: "AdımAdım ana sayfa",
+    });
+    expect(logoBaglantisi.getAttribute("href")).toBe("/");
   });
 });
