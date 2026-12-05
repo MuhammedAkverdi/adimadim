@@ -121,7 +121,7 @@ describe("/cocuk/turkce", () => {
     expect(screen.getByTestId("cumle-1").dataset.vurgulu).toBe("true");
     expect(screen.getByTestId("cumle-1").className).toContain("bg-sari-acik");
     expect(screen.getByTestId("cumle-2").dataset.vurgulu).toBe("false");
-    expect(screen.getByRole("button", { name: "İpucu al" })).toHaveProperty("disabled", true);
+    expect(screen.queryByRole("button", { name: "İpucu al" })).toBeNull();
     expect(aktifOturum()?.olaylar.filter((o) => o.tip === "ipucu_acildi")).toHaveLength(3);
   });
 
