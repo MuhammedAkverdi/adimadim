@@ -1,11 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Button, Card, Chip, OdakToggle, StepTrack, TopBar } from "@/components/ui";
-import { olayEkle, oturumBaslat, oturumuBitir } from "@/lib/session/oturum";
+import { useCallback, useEffect, useState } from "react";
+import { useGeriSayim } from "@/components/child/useGeriSayim";
+import { Button, Card, Chip, Mascot, OdakToggle, StepTrack, TopBar } from "@/components/ui";
+import { MOLA_GRUP_BOYUTU } from "@/lib/check";
+import { olayEkle, olayEkleSimdi, oturumBaslat, oturumuBitir } from "@/lib/session/oturum";
 import type { Odev } from "@/lib/types";
 import { OkumaPaneli } from "./OkumaPaneli";
+import { sesiDurdur } from "./sesliOku";
 import { SoruKarti } from "./SoruKarti";
+
+const MOLA_SURESI_SN = 60;
+
+function sureBicimle(saniye: number): string {
+  const guvenli = Math.max(0, Math.floor(saniye));
+  const dakika = Math.floor(guvenli / 60);
+  const kalan = guvenli % 60;
+  return `${dakika}:${String(kalan).padStart(2, "0")}`;
+}
 
 export interface TurkceAkisiProps {
   /** `odevDogrula`'dan geçmiş Türkçe ödevi. */
@@ -14,7 +26,11 @@ export interface TurkceAkisiProps {
   onBitir?: () => void;
 }
 
-type Asama = { ad: "okuma" } | { ad: "soru"; sira: number } | { ad: "bitti" };
+type Asama =
+  | { ad: "okuma" }
+  | { ad: "soru"; sira: number }
+  | { ad: "mola"; sonrakiSira: number; molaSayisi: number }
+  | { ad: "bitti" };
 
 export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
   const [asama, setAsama] = useState<Asama>(
@@ -29,14 +45,45 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
     }
   }, [odev]);
 
-  function soruyaGec(sira: number) {
-    olayEkle({ tip: "kart_basladi", soru_id: odev.sorular[sira].id, zaman: Date.now() });
-    setAsama({ ad: "soru", sira });
-  }
+  const soruyaGec = useCallback(
+    (sira: number) => {
+      olayEkle({ tip: "kart_basladi", soru_id: odev.sorular[sira].id, zaman: Date.now() });
+      setAsama({ ad: "soru", sira });
+    },
+    [odev.sorular],
+  );
+
+  const molaSonrakiSira = asama.ad === "mola" ? asama.sonrakiSira : null;
+  const molaAnahtar = asama.ad === "mola" ? `turkce-mola-${asama.molaSayisi}` : "turkce-mola-0";
+
+  const molaBitir = useCallback(() => {
+    if (molaSonrakiSira === null) return;
+    sesiDurdur();
+    olayEkleSimdi({ tip: "mola_bitti" });
+    soruyaGec(molaSonrakiSira);
+  }, [molaSonrakiSira, soruyaGec]);
+
+  const molaSayaci = useGeriSayim({
+    toplamSn: MOLA_SURESI_SN,
+    aktif: asama.ad === "mola",
+    anahtar: molaAnahtar,
+    onSureBitti: molaBitir,
+  });
 
   function sonraki(sira: number) {
-    if (sira + 1 < odev.sorular.length) {
-      soruyaGec(sira + 1);
+    sesiDurdur();
+    const sonrakiSira = sira + 1;
+    if (sonrakiSira < odev.sorular.length) {
+      if (sonrakiSira % MOLA_GRUP_BOYUTU === 0) {
+        olayEkleSimdi({ tip: "mola_basladi" });
+        setAsama({
+          ad: "mola",
+          sonrakiSira,
+          molaSayisi: Math.floor(sonrakiSira / MOLA_GRUP_BOYUTU),
+        });
+      } else {
+        soruyaGec(sonrakiSira);
+      }
     } else {
       oturumuBitir(Date.now());
       setAsama({ ad: "bitti" });
@@ -44,24 +91,103 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
     }
   }
 
+  if (asama.ad === "mola") {
+    const oran = Math.max(0, Math.min(1, molaSayaci.kalanSn / MOLA_SURESI_SN));
+    const yaricap = 44;
+    const cevre = 2 * Math.PI * yaricap;
+    const cizgiBosluk = cevre * (1 - oran);
+
+    return (
+      <div className="relative min-h-screen overflow-x-clip bg-mavi-acik">
+        <TopBar>
+          <StepTrack
+            toplam={odev.sorular.length}
+            simdiki={Math.min(asama.sonrakiSira + 1, odev.sorular.length)}
+          />
+          <OdakToggle />
+        </TopBar>
+        <main className="mx-auto flex w-full max-w-[1040px] flex-col items-center justify-center gap-8 px-4 py-8 sm:px-6 md:flex-row md:py-16">
+          <Mascot hal="sevincli" boyut={220} />
+
+          <div className="flex max-w-[520px] flex-col items-center text-center md:items-start md:text-left">
+            <h1 className="font-baslik text-[36px] font-extrabold leading-tight text-metin-ana sm:text-[56px]">
+              Mola zamanı!
+            </h1>
+            <p className="mt-3 font-okuma text-[20px] leading-[1.5] text-metin-ana sm:text-[26px]">
+              Derin bir nefes al, yavaşça ver. Ayağa kalk, kollarını yukarı uzat ve bir yudum su
+              iç.
+            </p>
+
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-5 md:justify-start">
+              <div
+                role="timer"
+                aria-label={`Mola kalan süre ${sureBicimle(molaSayaci.kalanSn)}`}
+                className="relative flex h-[108px] w-[108px] shrink-0 items-center justify-center"
+              >
+                <svg
+                  viewBox="0 0 104 104"
+                  className="h-full w-full -rotate-90"
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="52"
+                    cy="52"
+                    r={yaricap}
+                    fill="none"
+                    stroke="var(--bg-kart)"
+                    strokeWidth="10"
+                  />
+                  <circle
+                    cx="52"
+                    cy="52"
+                    r={yaricap}
+                    fill="none"
+                    stroke="var(--mavi)"
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    strokeDasharray={cevre}
+                    strokeDashoffset={cizgiBosluk}
+                  />
+                </svg>
+                <span className="absolute font-baslik text-[26px] font-extrabold text-metin-ana tabular-nums">
+                  {sureBicimle(molaSayaci.kalanSn)}
+                </span>
+              </div>
+
+              <p className="font-arayuz text-[18px] font-bold text-metin-ikincil">
+                Mola bitince kaldığın yerden devam ederiz.
+              </p>
+            </div>
+
+            <div className="mt-8">
+              <Button varyant="ikincil" ikon="/ikon/ok.svg" onClick={molaBitir}>
+                Hazırım, devam
+              </Button>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   return (
-    <>
+    <div className="min-h-screen overflow-x-clip">
       <TopBar>
         {asama.ad === "soru" ? (
           <StepTrack toplam={odev.sorular.length} simdiki={asama.sira + 1} />
         ) : null}
         <OdakToggle />
       </TopBar>
-      <main className="mx-auto flex w-full max-w-[1300px] flex-col items-center gap-8 px-6 py-8">
+      <main className="mx-auto flex w-full max-w-[1300px] flex-col items-center gap-8 px-4 py-6 sm:px-6 sm:py-8">
         {asama.ad === "okuma" && odev.metin ? (
           <>
-            <Card className="w-full max-w-[1080px]">
+            <Card className="w-full max-w-[1080px] min-w-0">
               <div className="mb-5">
                 <Chip renk="lila">Türkçe · Okuduğunu anlama</Chip>
               </div>
               <OkumaPaneli metin={odev.metin} />
             </Card>
-            <Button ikon="/ikon/ok.svg" onClick={() => soruyaGec(0)}>
+            <Button ikon="/ikon/ok.svg" onClick={() => soruyaGec(0)} className="max-w-full">
               Okudum, sorulara geç
             </Button>
           </>
@@ -77,6 +203,6 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
           <p className="text-[26px] font-bold">Çalışman bitti…</p>
         )}
       </main>
-    </>
+    </div>
   );
 }

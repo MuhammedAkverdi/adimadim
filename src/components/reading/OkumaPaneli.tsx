@@ -1,50 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import type { OkumaMetni } from "@/lib/types";
-
-function aboneYok(): () => void {
-  return () => {};
-}
-
-function sesVarMi(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    Boolean(window.speechSynthesis) &&
-    typeof window.speechSynthesis.speak === "function" &&
-    typeof window.SpeechSynthesisUtterance === "function"
-  );
-}
-
-function seslendir(metin: string): void {
-  try {
-    if (!sesVarMi()) return;
-    if (typeof window.speechSynthesis.cancel === "function") {
-      window.speechSynthesis.cancel();
-    }
-    const soz = new window.SpeechSynthesisUtterance(metin);
-    soz.lang = "tr-TR";
-    soz.rate = 0.9;
-    window.speechSynthesis.speak(soz);
-  } catch {
-    // Tarayıcı ses sentezi desteklemiyorsa veya hata verirse sessizce geç
-  }
-}
-
-function sesiDurdur(): void {
-  try {
-    if (
-      typeof window !== "undefined" &&
-      Boolean(window.speechSynthesis) &&
-      typeof window.speechSynthesis.cancel === "function"
-    ) {
-      window.speechSynthesis.cancel();
-    }
-  } catch {
-    // Sessizce geç
-  }
-}
+import { sesiDurdur, seslendir, useSesliOkumaVar } from "./sesliOku";
 
 export interface OkumaPaneliProps {
   metin: OkumaMetni;
@@ -53,7 +12,7 @@ export interface OkumaPaneliProps {
 }
 
 export function OkumaPaneli({ metin, vurgulu = [] }: OkumaPaneliProps) {
-  const sesli = useSyncExternalStore(aboneYok, sesVarMi, () => false);
+  const sesli = useSesliOkumaVar();
 
   useEffect(() => {
     return () => {
@@ -64,7 +23,7 @@ export function OkumaPaneli({ metin, vurgulu = [] }: OkumaPaneliProps) {
   return (
     <section aria-label="Okuma metni">
       {metin.baslik ? (
-        <h2 className="mb-5 font-baslik text-[40px] font-extrabold leading-tight">
+        <h2 className="mb-5 break-words font-baslik text-[28px] font-extrabold leading-tight sm:text-[40px]">
           {metin.baslik}
         </h2>
       ) : null}
@@ -84,7 +43,9 @@ export function OkumaPaneli({ metin, vurgulu = [] }: OkumaPaneliProps) {
               <span className="w-8 shrink-0 font-arayuz text-[18px] font-extrabold leading-[48px] text-metin-ikincil">
                 {cumle.no}.
               </span>
-              <p className="flex-1 font-okuma text-[28px] leading-[1.5]">{cumle.metin}</p>
+              <p className="min-w-0 flex-1 break-words font-okuma text-[22px] leading-[1.5] sm:text-[28px]">
+                {cumle.metin}
+              </p>
               {sesli ? (
                 <button
                   type="button"
