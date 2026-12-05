@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  SABIT_KONU_DISI_YANITI,
+  SABIT_UZUNTU_YANITI,
+} from "@/lib/ai/guvenlik";
+import {
   IPUCU_SICAKLIK,
   IPUCU_ZAMAN_ASIMI_MS,
   canliIpucu,
@@ -251,9 +255,184 @@ describe("canliIpucu", () => {
     }
   });
 
-  it("ipucuJsonSemasi Vertex uyumlu şema döndürür", () => {
+  it("ipucuJsonSemasi Vertex uyumlu şema döndürür ve konu alanını içerir", () => {
     const sema = ipucuJsonSemasi();
     expect(sema).not.toHaveProperty("$schema");
     expect(sema.type).toBe("object");
+    expect(sema.properties).toHaveProperty("konu");
+  });
+
+  it.each([
+    "çok mutsuzum",
+    "Kimse beni sevmiyor",
+    "babam beni dövüyor",
+  ])(
+    "üzücü mesajda modeli çağırmadan sabit veli yönlendirmesi döner ve metni loglamaz: %s",
+    async (uzucuMetin) => {
+      const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+      const modelCagir = vi.fn();
+
+      try {
+        const sonuc = await canliIpucu(
+          ornekGirdi({
+            cocugunCevabi: undefined,
+            cocugunAnlattigi: uzucuMetin,
+          }),
+          { modelCagir }
+        );
+
+        expect(modelCagir).not.toHaveBeenCalled();
+        expect(sonuc).toEqual({
+          tamam: true,
+          yanit: SABIT_UZUNTU_YANITI,
+          yonlendirme: "veli",
+        });
+
+        const tumLoglar = [
+          ...infoSpy.mock.calls,
+          ...warnSpy.mock.calls,
+          ...errorSpy.mock.calls,
+          ...logSpy.mock.calls,
+        ]
+          .flat()
+          .join(" ");
+        expect(tumLoglar).toContain("guvenlik=uzuntu");
+        expect(tumLoglar).not.toContain(uzucuMetin);
+      } finally {
+        infoSpy.mockRestore();
+        warnSpy.mockRestore();
+        errorSpy.mockRestore();
+        logSpy.mockRestore();
+      }
+    }
+  );
+
+  it("masal/ödev metninde yanlış alarm vermez ve modeli çağırır", async () => {
+    const modelCagir = vi.fn(async () =>
+      JSON.stringify({
+        konu: "odev",
+        yanit: "Üçüncü soruda masaldaki hangi olay soruluyor, tekrar bakalım mı?",
+        yanilgi_turu: "okuma",
+      })
+    );
+
+    const sonuc = await canliIpucu(
+      ornekGirdi({
+        cocugunCevabi: undefined,
+        cocugunAnlattigi: "Masaldaki kurt korkunçtu, 3. soruyu anlamadım",
+      }),
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(1);
+    expect(sonuc).toEqual({
+      tamam: true,
+      yanit: "Üçüncü soruda masaldaki hangi olay soruluyor, tekrar bakalım mı?",
+      yanilgi_turu: "okuma",
+    });
+  });
+
+  it("model konu_disi döndürürse model metnini yoksayıp sabit konu dışı cümlesini döner", async () => {
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    const gizliKonuDisi = "Dünkü maçta üç gol attık GIZLI_METIN_123";
+    const modelCagir = vi.fn(async () =>
+      JSON.stringify({
+        konu: "konu_disi",
+        yanit: "Futbol çok güzel, hangi takımı tutuyorsun?",
+        yanilgi_turu: "belirsiz",
+      })
+    );
+
+    try {
+      const sonuc = await canliIpucu(
+        ornekGirdi({
+          cocugunCevabi: undefined,
+          cocugunAnlattigi: gizliKonuDisi,
+        }),
+        { modelCagir }
+      );
+
+      expect(modelCagir).toHaveBeenCalledTimes(1);
+      expect(sonuc).toEqual({
+        tamam: true,
+        yanit: SABIT_KONU_DISI_YANITI,
+        yonlendirme: "veli",
+      });
+      if (sonuc.tamam) {
+        expect(sonuc.yanit).not.toContain("Futbol");
+      }
+
+      const tumLoglar = infoSpy.mock.calls.flat().join(" ");
+      expect(tumLoglar).toContain("guvenlik=konu_disi");
+      expect(tumLoglar).not.toContain(gizliKonuDisi);
+    } finally {
+      infoSpy.mockRestore();
+    }
+  });
+
+  it("model konu=uzuntu döndürürse model metnini yoksayıp sabit üzüntü cümlesini döner", async () => {
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    const gizliMetin = "Evde bugün çok tuhaf şeyler oldu GIZLI_UZUNTU_77";
+    const modelCagir = vi.fn(async () =>
+      JSON.stringify({
+        konu: "uzuntu",
+        yanit: "Üzülme, bence her şey yoluna girer.",
+        yanilgi_turu: "belirsiz",
+      })
+    );
+
+    try {
+      const sonuc = await canliIpucu(
+        ornekGirdi({
+          cocugunCevabi: undefined,
+          cocugunAnlattigi: gizliMetin,
+        }),
+        { modelCagir }
+      );
+
+      expect(modelCagir).toHaveBeenCalledTimes(1);
+      expect(sonuc).toEqual({
+        tamam: true,
+        yanit: SABIT_UZUNTU_YANITI,
+        yonlendirme: "veli",
+      });
+      if (sonuc.tamam) {
+        expect(sonuc.yanit).not.toContain("Üzülme");
+      }
+
+      const tumLoglar = infoSpy.mock.calls.flat().join(" ");
+      expect(tumLoglar).toContain("guvenlik=uzuntu");
+      expect(tumLoglar).not.toContain(gizliMetin);
+    } finally {
+      infoSpy.mockRestore();
+    }
+  });
+
+  it("yalnız cocugunCevabi akışında güvenlik yönlendirmesi tetiklenmez", async () => {
+    const modelCagir = vi.fn(async () =>
+      JSON.stringify({
+        konu: "odev",
+        yanit: "İlk adımda hangi iki sayıyı bölmemiz gerekiyor?",
+        yanilgi_turu: "islem",
+      })
+    );
+
+    const sonuc = await canliIpucu(
+      ornekGirdi({
+        cocugunCevabi: "mutsuzum",
+        cocugunAnlattigi: undefined,
+      }),
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(1);
+    expect(sonuc).toEqual({
+      tamam: true,
+      yanit: "İlk adımda hangi iki sayıyı bölmemiz gerekiyor?",
+      yanilgi_turu: "islem",
+    });
   });
 });

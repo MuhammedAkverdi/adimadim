@@ -1,3 +1,4 @@
+import { SABIT_UZUNTU_YANITI, mesajSiniflandir } from "@/lib/ai/guvenlik";
 import {
   DEMO_IPUCU_YANITI,
   IPUCU_HATA_MESAJLARI,
@@ -5,6 +6,7 @@ import {
   canliIpucu,
   canliIpucuGirdisiSemasi,
   geminiMetinIstemciOlustur,
+  guvenlikOlayiniLogla,
   ipucuYanitiHttpDurumu,
   type CanliIpucuSonucu,
 } from "@/lib/ai/ipucu";
@@ -51,6 +53,19 @@ export async function POST(request: Request): Promise<Response> {
   const dogrulama = canliIpucuGirdisiSemasi.safeParse(ayristirilmis);
   if (!dogrulama.success) {
     return gecersizIstekYaniti();
+  }
+
+  const cocugunAnlattigi = dogrulama.data.cocugunAnlattigi?.trim() ?? "";
+  if (
+    cocugunAnlattigi.length > 0 &&
+    mesajSiniflandir(cocugunAnlattigi) === "uzuntu"
+  ) {
+    guvenlikOlayiniLogla("uzuntu");
+    return jsonYanit({
+      tamam: true,
+      yanit: SABIT_UZUNTU_YANITI,
+      yonlendirme: "veli",
+    });
   }
 
   if (process.env.DEMO_MODE === "true") {

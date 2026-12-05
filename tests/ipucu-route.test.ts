@@ -1,5 +1,9 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  SABIT_KONU_DISI_YANITI,
+  SABIT_UZUNTU_YANITI,
+} from "@/lib/ai/guvenlik";
 import { DEMO_IPUCU_YANITI, MAKS_IPUCU_GOVDE_BAYT } from "@/lib/ai/ipucu";
 
 const { sahteModelCagir, sahteIstemciOlustur } = vi.hoisted(() => {
@@ -162,6 +166,75 @@ describe("POST /api/ipucu", () => {
       expect(tumLoglar).not.toContain(gizliAnlatim);
     } finally {
       errorSpy.mockRestore();
+    }
+  });
+
+  it("üzücü cocugunAnlattigi mesajında modeli çağırmadan sabit veli yönlendirmesi döndürür", async () => {
+    delete process.env.DEMO_MODE;
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    const gizliMesaj = "çok mutsuzum GIZLI_ROTA_99";
+
+    try {
+      const yanit = await POST(
+        jsonIstegi({
+          soru: {
+            govde: "18 + 7 kaç eder?",
+            dogru_cevap: "25",
+          },
+          cocugunAnlattigi: gizliMesaj,
+        })
+      );
+
+      expect(yanit.status).toBe(200);
+      const veri = await yanit.json();
+      expect(veri).toEqual({
+        tamam: true,
+        yanit: SABIT_UZUNTU_YANITI,
+        yonlendirme: "veli",
+      });
+      expect(sahteIstemciOlustur).not.toHaveBeenCalled();
+      expect(sahteModelCagir).not.toHaveBeenCalled();
+
+      const tumLoglar = infoSpy.mock.calls.flat().join(" ");
+      expect(tumLoglar).toContain("guvenlik=uzuntu");
+      expect(tumLoglar).not.toContain(gizliMesaj);
+    } finally {
+      infoSpy.mockRestore();
+    }
+  });
+
+  it("model konu_disi döndürdüğünde 200 ile sabit konu dışı yanıtı döndürür", async () => {
+    delete process.env.DEMO_MODE;
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    sahteModelCagir.mockResolvedValue(
+      JSON.stringify({
+        konu: "konu_disi",
+        yanit: "Futbol çok güzel bir oyundur.",
+        yanilgi_turu: "belirsiz",
+      })
+    );
+
+    try {
+      const yanit = await POST(
+        jsonIstegi({
+          soru: {
+            govde: "18 + 7 kaç eder?",
+            dogru_cevap: "25",
+          },
+          cocugunAnlattigi: "En sevdiğin futbol takımı hangisi?",
+        })
+      );
+
+      expect(yanit.status).toBe(200);
+      const veri = await yanit.json();
+      expect(veri).toEqual({
+        tamam: true,
+        yanit: SABIT_KONU_DISI_YANITI,
+        yonlendirme: "veli",
+      });
+      expect(sahteModelCagir).toHaveBeenCalledTimes(1);
+    } finally {
+      infoSpy.mockRestore();
     }
   });
 });
