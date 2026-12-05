@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AdımAdım 🐢 — DEHB dostu, cevabı vermeyen ödev arkadaşı
 
-## Getting Started
+**YTU × Meta Yapay Zekâ Hackathonu 2026** · 2–4. sınıf · Matematik ve Türkçe
 
-First, run the development server:
+Veli ödev sayfasının fotoğrafını çeker. Yapay zekâ sayfayı **tek seferde tek kart** olacak şekilde böler. Çocuk soruyu **kâğıt-kalemle kendisi** çözer; takıldığında cevabı değil, **3 kademeli Sokratik ipucu** alır. Akşam sonunda veliye 3 satırlık sakin bir özet düşer.
+
+> AdımAdım bir eğitim destek aracıdır; teşhis koymaz, tedavi etmez.
+
+## Neden?
+
+- Türkiye'de 2–4. sınıf öğrencileriyle yapılan ulusal çalışmada DEHB yaygınlığı **%12,4** — her 8 çocuktan yaklaşık biri (Ercan vd., 2022, *J Atten Disord*).
+- DEHB'li çocukların **%89**'unda en az bir yürütücü işlev alanında, **%62**'sinde çalışma belleğinde güçlük ölçülmüş (Kofler vd., 2019).
+- Uzun bir ödev sayfası çalışma belleğini aşar. Mevcut araçlar (fotoğraftan çözüm uygulamaları, genel sohbet botları) ise **cevabı verir**.
+- AdımAdım sayfayı küçük kartlara böler ve cevabı vermez; çocuğun kendi bulmasına eşlik eder.
+
+Tüm kaynaklar ve doğrulama notları: [`docs/arastirma.md`](docs/arastirma.md).
+
+## Nasıl çalışır?
+
+1. **Veli** (`/veli`) ödev fotoğrafını yükler → fotoğraf tarayıcıda küçültülür → `/api/parse`.
+2. **Gemini 3.8 Flash (Vertex AI)** sayfayı okur, her soruyu mikro adımlara ve 3 ipucuna böler; çıktı **katı JSON şemasıyla** gelir.
+3. Sunucu çıktıyı **zod ile doğrular**. Hiçbir ipucu doğru cevabı (rakamla ya da Türkçe yazıyla) içeremez — bunu **kod** denetler. Geçersizse bir kez yeniden denenir; yalnız tek tek sorular sorunluysa o sorular çıkarılır ve veliye söylenir; aksi hâlde net bir hata gösterilir. **İçerik asla onarılmaz ya da uydurulmaz.**
+4. **Çocuk** (`/cocuk`) tek kartla çalışır: eriyen dondurma sayacı, sesli okuma, ipucu balonu, her 3 kartta bir hareket molası. Doğru cevapta kısa bir yıldız kutlaması; yanlışta sakin "Bir daha bakalım". 3 yanlıştan sonra bile cevap gösterilmez: "Velinle birlikte bakın."
+5. **Türkçe okuma-anlama**: önce metin (Andika yazı tipi, cümle cümle dinleme), sonra sorular; 3. ipucunda doğru **kanıt cümlesi** vurgulanır.
+6. **Veli özeti** (`/ozet`): "Bugün 6 sorudan 5'ini kendi başına çözdü · En çok ipucu istediği soru · Toplam süre ve mola".
+
+## Ürün kuralları (kodla ve testlerle korunur)
+
+| Kural | Nerede |
+|---|---|
+| AI cevabı asla vermez; ipuçları doğru değeri içeremez | `src/lib/schema.ts`, `src/lib/metin.ts` (`cevabiIceriyorMu`) |
+| Model çıktısı doğrulanır; geçersiz → 1 tekrar → soru düzeyinde fail-closed → açık hata | `src/lib/ai/parse.ts` |
+| Fotoğraf sunucuda saklanmaz, loglanmaz; oturum verisi yalnız cihazda (localStorage) | `src/app/api/parse/route.ts`, `src/lib/session/*` |
+| Sakin tasarım: çözerken hareket yok; Odak (DEHB) modu ve `prefers-reduced-motion` desteği | `src/components/ui/*`, `docs/design/README.md` |
+| Teşhis/tedavi iddiası yok | tüm arayüz metinleri |
+
+## Gelir modeli
+
+**Ücretsiz** (haftada 3 oturum) · **Aile** 149 TL/ay · **Aile yıllık** 1.290 TL. Demo sürümde ödeme simüle edilir (`/fiyatlar`); kart bilgisi alınmaz.
+
+## Teknoloji
+
+Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · `motion` · zod 4 · `@google/genai` (Vertex AI, ADC) · Vitest + Testing Library · Tasarım: Figma (tasarım sözleşmesi `docs/design/`).
+
+## Çalıştırma
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local      # GOOGLE_CLOUD_PROJECT değerini girin
+gcloud auth application-default login
+npm run dev                     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Gerçek mod (varsayılan): `DEMO_MODE=false`, model `GEMINI_MODEL=gemini-3.8-flash`, konum `GOOGLE_CLOUD_LOCATION=global`.
+- İnternetsiz yedek: çocuk ekranlarında `?demo=1` ya da `DEMO_MODE=true` — önceden hazırlanmış, elle doğrulanmış iki örnek ödev (`fixtures/`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Komutlar: `npx vitest run` · `npm run typecheck` · `npm run lint` · `npm run build`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Ölçümler (gerçek ödev fotoğraflarıyla)
 
-## Learn More
+- Altı gerçek çalışma sayfasının dördü tek istekte kartlara bölündü (18–37 sn tipik). Şekil/tablo tabanlı bir test sayfası güvenli biçimde reddedildi (uydurma yok).
+- 174 otomatik test: veri sözleşmesi, sızıntı kuralları, cevap kontrolü, akışlar, plan/kota, oturum, gizlilik.
 
-To learn more about Next.js, take a look at the following resources:
+## Proje yapısı
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+src/app/            sayfalar: / · /fiyatlar · /veli · /ozet · /cocuk · /cocuk/{matematik,turkce,bitti} · /api/parse
+src/lib/            schema (sözleşme) · metin (Türkçe normalleştirme, sızıntı) · ai · check · session · plan
+src/components/     ui (tasarım kiti) · child · reading · parent
+fixtures/           demo ödevleri (özgün içerik)
+docs/               PLAN · veri-sozlesmesi · arastirma · design
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Ekip
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+YTU × Meta Hackathon 2026 ekibi. Geliştirme, bir lider yapay zekâ ajanının koordinasyonunda birden çok kodlama ajanıyla yürütüldü; her iş birim testleri, gerçek API ölçümü ve tarayıcı kontrolüyle kabul edildi.
