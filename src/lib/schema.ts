@@ -85,6 +85,24 @@ export const mikroAdimSemasi = z
   .superRefine((adim, ctx) => {
     if (adim.dogru_ara_deger === undefined) return;
 
+    // Yönerge bu adımın doğru ara değerini içeremez
+    try {
+      if (cevabiIceriyorMu(adim.yonerge, adim.dogru_ara_deger)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["yonerge"],
+          message: "Yönerge bu adımın doğru ara değerini içeremez.",
+        });
+      }
+    } catch {
+      ctx.addIssue({
+        code: "custom",
+        path: ["dogru_ara_deger"],
+        message: "Doğru ara değer sızıntı kontrolü için geçerli değil.",
+      });
+      return;
+    }
+
     // İpucu 1 ve 2 o adımın doğru ara değerini içeremez
     for (let ipucuIdx = 0; ipucuIdx < 2; ipucuIdx++) {
       const ipucu = adim.sokratik_ipuclari[ipucuIdx];
@@ -229,7 +247,7 @@ export const soruSemasi = z
       });
     }
 
-    // 6. Sızıntı yasağı: hiçbir ipucu (1–3) sorunun nihai cevabını içeremez
+    // 6. Sızıntı yasağı: hiçbir yönerge veya ipucu (1–3) sorunun nihai cevabını içeremez
     const yasakliDegerler: string[] = [];
     if (soru.dogru_cevap !== undefined) {
       yasakliDegerler.push(soru.dogru_cevap);
@@ -250,6 +268,26 @@ export const soruSemasi = z
 
     if (yasakliDegerler.length > 0) {
       soru.mikro_adimlar.forEach((adim, adimIdx) => {
+        for (const yasakliDeger of yasakliDegerler) {
+          try {
+            if (cevabiIceriyorMu(adim.yonerge, yasakliDeger)) {
+              ctx.addIssue({
+                code: "custom",
+                path: ["mikro_adimlar", adimIdx, "yonerge"],
+                message: "Yönerge sorunun doğru cevabını içeremez.",
+              });
+              break;
+            }
+          } catch {
+            ctx.addIssue({
+              code: "custom",
+              path: ["dogru_cevap"],
+              message: "Cevap değeri sızıntı kontrolü için geçerli değil.",
+            });
+            return;
+          }
+        }
+
         adim.sokratik_ipuclari.forEach((ipucu, ipucuIdx) => {
           for (const yasakliDeger of yasakliDegerler) {
             try {

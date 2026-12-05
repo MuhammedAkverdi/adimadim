@@ -5,7 +5,9 @@ import {
 } from "@/lib/schema";
 import type { Odev, ParseHataKodu, ParseYaniti } from "@/lib/types";
 import {
+  CagriSiniriAsildiHatasi,
   VARSAYILAN_ZAMAN_ASIMI_MS,
+  YedekModelHatasi,
   hataDurumKodunuAl,
   hataMetniniAl,
   type ModelCagirici,
@@ -325,6 +327,13 @@ export async function parseOdev(
         zamanAsimiMs,
       });
     } catch (hata) {
+      if (hata instanceof CagriSiniriAsildiHatasi) {
+        return hataYaniti("gecersiz_cikti");
+      }
+      if (hata instanceof YedekModelHatasi) {
+        modelHatasiniLogla("gecersiz_cikti", hata, girdi.gorsel);
+        return hataYaniti("gecersiz_cikti", MODEL_ISTEK_HATASI_MESAJI);
+      }
       return modelHatasiniEsle(hata, girdi.gorsel);
     }
 
