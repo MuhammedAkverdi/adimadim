@@ -86,6 +86,9 @@ export function FiyatlarIcerik({
             <h1 className="font-baslik text-[42px] font-extrabold leading-tight text-metin-ana sm:text-[54px]">
               Ailen için sade ve şeffaf planlar
             </h1>
+            <p className="font-arayuz text-[18px] font-extrabold text-yesil-koyu">
+              Okullar için de var.
+            </p>
             <p className="text-[19px] leading-relaxed text-metin-ikincil">
               Haftada 3 oturumla ücretsiz başla; her akşam sakin ödev rutini
               için istediğin zaman Aile planına geç.
@@ -150,7 +153,7 @@ export function FiyatlarIcerik({
 
         <section
           aria-label="Abonelik planları"
-          className="grid grid-cols-1 gap-7 lg:grid-cols-3"
+          className="grid grid-cols-1 gap-7 md:grid-cols-2 xl:grid-cols-4"
         >
           {PLAN_BILGILERI.map((plan) => {
             const aktif = mevcutPlan === plan.tur;
@@ -209,6 +212,52 @@ export function FiyatlarIcerik({
               </Card>
             );
           })}
+
+          <Card className="flex flex-col justify-between gap-6 border-lila">
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-baslik text-[30px] font-extrabold text-metin-ana">
+                  Okul / Öğretmen
+                </h2>
+                <Chip renk="lila">Önizleme</Chip>
+              </div>
+
+              <p className="font-baslik text-[34px] font-extrabold leading-tight text-yesil-koyu">
+                990 TL / dönem
+              </p>
+              <p className="text-[16px] text-metin-ikincil">
+                Sınıf başına 990 TL/dönem (30 öğrenciye kadar)
+              </p>
+
+              <ul className="space-y-2.5 pt-2">
+                {[
+                  "Öğretmen ödev sayfasını bir kez yükler, sınıfa bağlantı paylaşır",
+                  "Anonim sınıf zorlanma haritası",
+                  "Veliye ücretsiz Aile denemesi",
+                ].map((ozellik) => (
+                  <li
+                    key={ozellik}
+                    className="flex items-start gap-2.5 text-[16px] font-semibold text-metin-ana"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="mt-1 inline-block h-3 w-3 shrink-0 rounded-full bg-lila"
+                    />
+                    <span>{ozellik}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="pt-2">
+              <Link
+                href="/ogretmen"
+                className="inline-flex min-h-[76px] w-full items-center justify-center rounded-[30px] border-[3px] border-cizgi bg-kart px-6 text-center font-baslik text-[22px] font-extrabold leading-tight text-yesil-koyu shadow-[0_6px_0_var(--cizgi)] transition-transform duration-100 ease-out active:translate-y-1 active:shadow-[0_2px_0_var(--cizgi)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+              >
+                Öğretmen önizlemesini aç
+              </Link>
+            </div>
+          </Card>
         </section>
 
         <p className="text-center text-[15px] font-semibold text-metin-ikincil">
