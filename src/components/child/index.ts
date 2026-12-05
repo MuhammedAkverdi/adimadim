@@ -26,6 +26,7 @@ export {
   type MatematikAkisiProps,
 } from "./MatematikAkisi";
 export { ODEV_FOTO_STORAGE_KEY, OdevSayfasi } from "./OdevSayfasi";
+export { YardimPaneli, type YardimPaneliProps } from "./YardimPaneli";
 export {
   useGeriSayim,
   type UseGeriSayimSecenekleri,

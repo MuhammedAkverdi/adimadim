@@ -49,16 +49,20 @@ export default function CocukKarsilamaSayfasi() {
     : "Merhaba! Bugün ne çalışıyoruz?";
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-zemin">
+    <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-zemin">
       {!odakModu ? <DekorLekeler /> : null}
-      <TopBar>
+      <TopBar className="shrink-0">
         <ProfilDugmesi kapsam="cocuk" />
       </TopBar>
 
-      <main className="relative mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-center justify-center gap-10 px-6 py-10 md:flex-row md:gap-20">
+      <main className="relative mx-auto flex min-h-0 w-full max-w-[1200px] flex-1 flex-col items-center justify-center gap-6 px-6 py-4 md:flex-row md:gap-14 lg:gap-20">
         <div className="flex flex-col items-center gap-3">
           {!odakModu ? (
-            <Mascot hal="mutlu" boyut={360} className="max-w-full h-auto" />
+            <Mascot
+              hal="mutlu"
+              boyut={300}
+              className="h-auto max-h-[42dvh] w-[clamp(180px,24vw,320px)] max-w-full object-contain"
+            />
           ) : null}
           <p
             data-testid="karsilama-yz-bilgi"
@@ -68,16 +72,16 @@ export default function CocukKarsilamaSayfasi() {
           </p>
         </div>
 
-        <div className="flex max-w-[620px] flex-col items-center gap-7 text-center md:items-start md:text-left">
-          <h1 className="font-baslik text-[40px] font-extrabold leading-tight text-metin-ana sm:text-[52px] md:text-[72px]">
+        <div className="flex max-w-[620px] flex-col items-center gap-5 text-center md:items-start md:text-left">
+          <h1 className="font-baslik text-[clamp(32px,4.5vw,64px)] font-extrabold leading-tight text-metin-ana">
             {karsilamaBasligi}
           </h1>
 
           {durum === "bekliyor" ? (
-            <p className="text-[24px] font-bold text-metin-ikincil">Hazırlanıyor…</p>
+            <p className="text-[22px] font-bold text-metin-ikincil">Hazırlanıyor…</p>
           ) : durum === "yok" ? (
             <>
-              <p className="text-[28px] font-bold text-metin-ikincil">
+              <p className="text-[clamp(20px,2.2vw,28px)] font-bold text-metin-ikincil">
                 Velinden ödev fotoğrafı çekmesini iste.
               </p>
               <BaglantiButonu
@@ -90,7 +94,7 @@ export default function CocukKarsilamaSayfasi() {
             </>
           ) : (
             <>
-              <p className="text-[28px] font-bold text-metin-ikincil">
+              <p className="text-[clamp(20px,2.2vw,28px)] font-bold text-metin-ikincil">
                 Adım adım, birlikte gideceğiz.
               </p>
               <StickyNote>

@@ -72,6 +72,7 @@ describe("Defterimi oku (DefterKamera + MatematikAkisi)", () => {
 
     render(<MatematikAkisi odev={DEMO_ODEV} />);
 
+    fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
     const defterBtn = screen.getByRole("button", { name: "Defterimi oku" });
     expect(defterBtn).toBeTruthy();
 
@@ -116,6 +117,7 @@ describe("Defterimi oku (DefterKamera + MatematikAkisi)", () => {
     });
 
     render(<MatematikAkisi odev={DEMO_ODEV} />);
+    fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
     defterFotoYukle();
 
     await waitFor(() => {
@@ -136,6 +138,7 @@ describe("Defterimi oku (DefterKamera + MatematikAkisi)", () => {
     });
 
     render(<MatematikAkisi odev={DEMO_ODEV} />);
+    fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
     defterFotoYukle();
 
     await waitFor(() => {
