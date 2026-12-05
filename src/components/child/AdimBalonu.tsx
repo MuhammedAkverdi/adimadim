@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Mascot } from "@/components/ui";
+import { useOdak } from "@/components/ui/useOdak";
 import { tercihliOnYukle, useOkunanMetin } from "@/lib/ses/useSes";
 
 export interface AdimBalonuProps {
@@ -25,6 +26,7 @@ export function AdimBalonu({
   const temizAltMesaj = altMesaj?.trim() ?? "";
   const okunacakMetin = [temizMesaj, temizAltMesaj].filter(Boolean).join(" ");
   const okunan = useOkunanMetin();
+  const odakModu = useOdak();
   const dinleniyor = okunacakMetin.length > 0 && okunan === okunacakMetin;
 
   useEffect(() => {
@@ -49,9 +51,11 @@ export function AdimBalonu({
         .filter(Boolean)
         .join(" ")}
     >
-      <div className="shrink-0">
-        <Mascot hal="dusunen" boyut={104} />
-      </div>
+      {!odakModu ? (
+        <div className="shrink-0">
+          <Mascot hal="dusunen" boyut={104} />
+        </div>
+      ) : null}
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -62,9 +66,13 @@ export function AdimBalonu({
           {!yukleniyor && okunacakMetin && onSesliOku ? (
             <button
               type="button"
+              data-sesli-oku-btn="true"
               aria-pressed={dinleniyor}
               onClick={() => onSesliOku(okunacakMetin)}
-              className="min-h-[44px] cursor-pointer rounded-[14px] border-2 border-cizgi bg-zemin px-3 py-1 font-arayuz text-[14px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+              className={[
+                "cursor-pointer rounded-[14px] border-2 border-cizgi bg-zemin px-3 py-1 font-arayuz text-[14px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60",
+                odakModu ? "min-h-[56px] min-w-[56px]" : "min-h-[44px]",
+              ].join(" ")}
             >
               {dinleniyor ? "Dinleniyor…" : "Dinle"}
             </button>

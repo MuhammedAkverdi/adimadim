@@ -240,7 +240,11 @@ describe("MatematikAkisi bileşeni", () => {
     );
 
     expect(screen.queryByRole("button", { name: "Yaptım" })).toBeNull();
-    expect(screen.getByText("Cevabını defterine yaz.")).toBeTruthy();
+    expect(
+      screen.getByText("Cevabını defterine yaz, sonra buraya da yaz."),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("Cevabın")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Kontrol et" })).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Defterimi kontrol et" }),
     ).toBeTruthy();

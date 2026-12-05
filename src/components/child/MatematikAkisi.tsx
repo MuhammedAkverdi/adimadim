@@ -5,12 +5,12 @@ import Image from "next/image";
 import {
   type FormEvent,
   type ReactNode,
+  type SyntheticEvent,
   useCallback,
   useEffect,
   useReducer,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import {
   AnswerBox,
@@ -25,6 +25,7 @@ import {
   Timer,
   TopBar,
 } from "@/components/ui";
+import { useOdak } from "@/components/ui/useOdak";
 import {
   akisBaslat,
   akisReducer,
@@ -65,6 +66,9 @@ import { useGeriSayim } from "./useGeriSayim";
 
 export const KART_SURESI_SN = 120;
 export const MOLA_SURESI_SN = 60;
+export const ODAK_MOLA_SURESI_SN = 45;
+export const ODAK_MOLA_BEKLEME_SN = 15;
+export const ODAK_MOLA_GRUP_BOYUTU = 2;
 
 export interface MatematikAkisiProps {
   odev: Odev;
@@ -82,37 +86,6 @@ function fixtureOdevMi(odev: Odev): boolean {
     odev.sorular.length > 0 &&
     odev.sorular.every((soru) => soru.id.startsWith("mat-bolme-"))
   );
-}
-
-function odakSnapshot(): boolean {
-  if (typeof document === "undefined") return false;
-  return document.documentElement.dataset.mod === "odak";
-}
-
-function odakServerSnapshot(): boolean {
-  return false;
-}
-
-function odakAboneOl(onStoreChange: () => void): () => void {
-  if (
-    typeof document === "undefined" ||
-    typeof MutationObserver === "undefined"
-  ) {
-    return () => {};
-  }
-
-  const gozlemci = new MutationObserver(() => {
-    onStoreChange();
-  });
-
-  gozlemci.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-mod"],
-  });
-
-  return () => {
-    gozlemci.disconnect();
-  };
 }
 
 function sureBicimle(saniye: number): string {
@@ -205,9 +178,13 @@ export function MatematikAkisi({
   );
   const [defterHata, setDefterHata] = useState<string | null>(null);
   const [defterTesvik, setDefterTesvik] = useState<string | null>(null);
+  const [odakMolaAcik, setOdakMolaAcik] = useState(false);
+  const [odakMolaSayisi, setOdakMolaSayisi] = useState(0);
+  const [cevapOdaklandi, setCevapOdaklandi] = useState(false);
 
   const canliAbortRef = useRef<AbortController | null>(null);
   const yardimBolumuRef = useRef<HTMLElement | null>(null);
+  const sonOtomatikOkunanKartRef = useRef<string | null>(null);
 
   const onOlayRef = useRef(onOlay);
   useEffect(() => {
@@ -220,11 +197,7 @@ export function MatematikAkisi({
 
   const sesliOkumaVar = useSesHazir();
   const okunan = useOkunanMetin();
-  const odakModu = useSyncExternalStore(
-    odakAboneOl,
-    odakSnapshot,
-    odakServerSnapshot,
-  );
+  const odakModu = useOdak();
   const azaltilmisHareket = useReducedMotion();
   const sadeGecis = Boolean(azaltilmisHareket || odakModu);
 
@@ -265,6 +238,26 @@ export function MatematikAkisi({
     }
   }, [durum.asama, aktifSoru, aktifIpucuMetni]);
 
+  // Odak modunda yeni kart açılınca soru metni bir kez otomatik okunur
+  useEffect(() => {
+    if (!odakModu) {
+      sonOtomatikOkunanKartRef.current = null;
+      return;
+    }
+    if (
+      durum.asama === "kart" &&
+      !odakMolaAcik &&
+      aktifSoru?.govde &&
+      sesliOkumaVar
+    ) {
+      const kartAnahtari = `${durum.soruIndeks}:${aktifSoru.id}`;
+      if (sonOtomatikOkunanKartRef.current !== kartAnahtari) {
+        sonOtomatikOkunanKartRef.current = kartAnahtari;
+        void tercihliSesliOku(aktifSoru.govde);
+      }
+    }
+  }, [odakModu, durum.asama, durum.soruIndeks, odakMolaAcik, aktifSoru, sesliOkumaVar]);
+
   // Yardım bölümü açılınca yatay kaydırma yapmadan odakla ve dikeyde görünür kıl
   useEffect(() => {
     if (durum.asama !== "kart" || !yardimAcik) return;
@@ -302,9 +295,12 @@ export function MatematikAkisi({
     }
   }, []);
 
+  const molaGorunur = durum.asama === "mola" || odakMolaAcik;
+  const molaSuresiSn = odakModu ? ODAK_MOLA_SURESI_SN : MOLA_SURESI_SN;
+
   const kartSayaci = useGeriSayim({
     toplamSn: KART_SURESI_SN,
-    aktif: durum.asama === "kart" || durum.asama === "ipucu",
+    aktif: !odakModu && (durum.asama === "kart" || durum.asama === "ipucu"),
     anahtar: `kart-${durum.soruIndeks}-${kartSayacAnahtari}`,
   });
 
@@ -312,15 +308,35 @@ export function MatematikAkisi({
     durdur();
     olayBildir({ tip: "mola_bitti", zaman: Date.now() });
     setGirdi("");
+    setCevapOdaklandi(false);
     canliDurumuSifirla(true);
     setKartSayacAnahtari((n) => n + 1);
+    if (odakMolaAcik) {
+      setOdakMolaAcik(false);
+      const mevcutGrupBoyutu = durum.grupBoyutlari[durum.grupIndeks] ?? 3;
+      const reducerMolaYaparMi =
+        durum.grupIciIndeks >= mevcutGrupBoyutu - 1 &&
+        durum.grupIndeks < durum.grupBoyutlari.length - 1;
+      dispatch({ tip: "SONRAKI_KART" });
+      if (reducerMolaYaparMi) {
+        dispatch({ tip: "MOLA_BITIR" });
+      }
+      return;
+    }
     dispatch({ tip: "MOLA_BITIR" });
-  }, [olayBildir, canliDurumuSifirla]);
+  }, [
+    olayBildir,
+    canliDurumuSifirla,
+    odakMolaAcik,
+    durum.grupBoyutlari,
+    durum.grupIndeks,
+    durum.grupIciIndeks,
+  ]);
 
   const molaSayaci = useGeriSayim({
-    toplamSn: MOLA_SURESI_SN,
-    aktif: durum.asama === "mola",
-    anahtar: `mola-${molaSayacAnahtari}`,
+    toplamSn: molaSuresiSn,
+    aktif: molaGorunur,
+    anahtar: `mola-${molaSayacAnahtari}-${molaSuresiSn}`,
     onSureBitti: handleMolaBitir,
   });
 
@@ -657,14 +673,38 @@ export function MatematikAkisi({
   function handleSonrakiKart() {
     durdur();
     canliDurumuSifirla(true);
+    setCevapOdaklandi(false);
     const sonSoruMu = durum.soruIndeks >= durum.toplamSoru - 1;
     const mevcutGrupBoyutu = durum.grupBoyutlari[durum.grupIndeks] ?? 3;
     const grupBittiMi = durum.grupIciIndeks >= mevcutGrupBoyutu - 1;
     const sonrakiGrupVarMi = durum.grupIndeks < durum.grupBoyutlari.length - 1;
+    const reducerMolaYaparMi = grupBittiMi && sonrakiGrupVarMi;
 
     if (sonSoruMu) {
       olayBildir({ tip: "oturum_bitti", zaman: Date.now() });
-    } else if (grupBittiMi && sonrakiGrupVarMi) {
+      setGirdi("");
+      dispatch({ tip: "SONRAKI_KART" });
+      return;
+    }
+
+    if (odakModu) {
+      const sonrakiIndeks = durum.soruIndeks + 1;
+      setGirdi("");
+      if (sonrakiIndeks % ODAK_MOLA_GRUP_BOYUTU === 0) {
+        setOdakMolaAcik(true);
+        setOdakMolaSayisi((n) => n + 1);
+        setMolaSayacAnahtari((n) => n + 1);
+        olayBildir({ tip: "mola_basladi", zaman: Date.now() });
+      } else {
+        dispatch({ tip: "SONRAKI_KART" });
+        if (reducerMolaYaparMi) {
+          dispatch({ tip: "MOLA_BITIR" });
+        }
+      }
+      return;
+    }
+
+    if (reducerMolaYaparMi) {
       setMolaSayacAnahtari((n) => n + 1);
       olayBildir({ tip: "mola_basladi", zaman: Date.now() });
     }
@@ -673,35 +713,78 @@ export function MatematikAkisi({
     dispatch({ tip: "SONRAKI_KART" });
   }
 
-  const gecisBaslangic = sadeGecis ? { opacity: 0 } : { opacity: 0, y: 12 };
+  function odakEtkilesimdeSesiDurdur(event: SyntheticEvent) {
+    if (!odakModu) return;
+    const hedef = event.target as HTMLElement | null;
+    if (hedef?.closest?.("[data-sesli-oku-btn]")) return;
+    durdur();
+  }
+
+  const gecisBaslangic = odakModu
+    ? false
+    : sadeGecis
+      ? { opacity: 0 }
+      : { opacity: 0, y: 12 };
   const gecisHedef = sadeGecis ? { opacity: 1 } : { opacity: 1, y: 0 };
+  const gecisSure = odakModu ? 0 : 0.35;
+  const kalanKart = Math.max(1, odev.sorular.length - durum.soruIndeks);
+  const simdiMetni =
+    durum.yanlisSayisi > 0
+      ? "Şimdi: bir daha bak, istersen yardım iste."
+      : cevapOdaklandi
+        ? "Şimdi: defterinde çöz, cevabı yaz."
+        : "Şimdi: soruyu oku.";
 
   // MOLA EKRANI
-  if (durum.asama === "mola") {
-    const oran = Math.max(0, Math.min(1, molaSayaci.kalanSn / MOLA_SURESI_SN));
+  if (molaGorunur) {
+    const oran = Math.max(0, Math.min(1, molaSayaci.kalanSn / molaSuresiSn));
     const yaricap = 44;
     const cevre = 2 * Math.PI * yaricap;
     const cizgiBosluk = cevre * (1 - oran);
+    const molaSonrakiIndeks =
+      !odakMolaAcik && durum.molaDonus === "ayni"
+        ? durum.soruIndeks
+        : Math.min(durum.soruIndeks + 1, odev.sorular.length - 1);
+    const molaKalanKart = Math.max(1, odev.sorular.length - molaSonrakiIndeks);
+    const gecenSn = Math.max(0, molaSuresiSn - molaSayaci.kalanSn);
+    const beklemeKalanSn = Math.max(0, ODAK_MOLA_BEKLEME_SN - gecenSn);
+    const hazirimEtkin = !odakModu || beklemeKalanSn === 0;
 
     return (
-      <div className="relative min-h-screen overflow-x-clip bg-mavi-acik">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-clip"
-        >
-          <div className="absolute -top-24 -right-24 h-72 w-72 max-w-full rounded-full bg-kart/70" />
-          <div className="absolute -bottom-28 -left-24 h-80 w-80 max-w-full rounded-full bg-kart/70" />
-        </div>
+      <div
+        className={[
+          "relative min-h-screen overflow-x-clip",
+          odakModu ? "bg-zemin" : "bg-mavi-acik",
+        ].join(" ")}
+      >
+        {!odakModu ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-clip"
+          >
+            <div className="absolute -top-24 -right-24 h-72 w-72 max-w-full rounded-full bg-kart/70" />
+            <div className="absolute -bottom-28 -left-24 h-80 w-80 max-w-full rounded-full bg-kart/70" />
+          </div>
+        ) : null}
 
         <TopBar>
-          <StepTrack
-            toplam={odev.sorular.length}
-            simdiki={
-              durum.molaDonus === "ayni"
-                ? durum.soruIndeks + 1
-                : Math.min(durum.soruIndeks + 2, odev.sorular.length)
-            }
-          />
+          {odakModu ? (
+            <span
+              data-testid="kalan-kart"
+              className="font-arayuz text-[20px] font-extrabold text-metin-ana"
+            >
+              {`${molaKalanKart} kart kaldı`}
+            </span>
+          ) : (
+            <StepTrack
+              toplam={odev.sorular.length}
+              simdiki={
+                durum.molaDonus === "ayni"
+                  ? durum.soruIndeks + 1
+                  : Math.min(durum.soruIndeks + 2, odev.sorular.length)
+              }
+            />
+          )}
           <OdakToggle />
         </TopBar>
 
@@ -710,18 +793,25 @@ export function MatematikAkisi({
             key={`mola-${molaSayacAnahtari}`}
             initial={gecisBaslangic}
             animate={gecisHedef}
-            transition={{ duration: 0.35, ease: "easeOut" }}
+            transition={{ duration: gecisSure, ease: "easeOut" }}
             className="flex w-full flex-col items-center gap-10 md:flex-row md:items-center md:justify-center"
           >
-            <Mascot hal="sevincli" boyut={220} />
+            {!odakModu ? <Mascot hal="sevincli" boyut={220} /> : null}
 
             <div className="flex max-w-[520px] flex-col items-center text-center md:items-start md:text-left">
               <h1 className="font-baslik text-[48px] font-extrabold leading-tight text-metin-ana sm:text-[60px]">
                 Mola zamanı!
               </h1>
-              <p className="mt-3 font-okuma text-[22px] leading-[1.5] text-metin-ana sm:text-[26px]">
-                Derin bir nefes al, yavaşça ver. Ayağa kalk, kollarını yukarı
-                uzat ve bir yudum su iç.
+              <p
+                className={
+                  odakModu
+                    ? "mt-4 max-w-[30ch] font-okuma text-[26px] leading-[1.7] text-metin-ana sm:text-[32px]"
+                    : "mt-3 font-okuma text-[22px] leading-[1.5] text-metin-ana sm:text-[26px]"
+                }
+              >
+                {odakModu
+                  ? "Ayağa kalk, kollarını yukarı uzat."
+                  : "Derin bir nefes al, yavaşça ver. Ayağa kalk, kollarını yukarı uzat ve bir yudum su iç."}
               </p>
 
               <div className="mt-7 flex items-center gap-5">
@@ -761,7 +851,9 @@ export function MatematikAkisi({
                 </div>
 
                 <p className="font-arayuz text-[18px] font-bold text-metin-ikincil">
-                  Mola bitince kaldığın yerden devam ederiz.
+                  {odakModu && !hazirimEtkin
+                    ? `${beklemeKalanSn} sn sonra Hazırım açılır.`
+                    : "Mola bitince kaldığın yerden devam ederiz."}
                 </p>
               </div>
 
@@ -769,9 +861,10 @@ export function MatematikAkisi({
                 <Button
                   varyant="ikincil"
                   ikon="/ikon/ok.svg"
+                  disabled={!hazirimEtkin}
                   onClick={handleMolaBitir}
                 >
-                  Hazırım, devam
+                  {odakModu ? "Hazırım" : "Hazırım, devam"}
                 </Button>
               </div>
             </div>
@@ -783,21 +876,31 @@ export function MatematikAkisi({
 
   // BİTTİ / KUTLAMA EKRANI
   if (durum.asama === "bitti") {
+    const toplamMola = durum.toplamMolaSayisi + odakMolaSayisi;
+
     return (
       <div className="relative min-h-screen overflow-x-clip bg-zemin">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-clip"
-        >
-          <div className="absolute -top-24 -right-20 h-72 w-72 max-w-full rounded-full bg-yesil-acik/80" />
-          <div className="absolute -bottom-28 -left-24 h-80 w-80 max-w-full rounded-full bg-sari-acik/80" />
-        </div>
+        {!odakModu ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-clip"
+          >
+            <div className="absolute -top-24 -right-20 h-72 w-72 max-w-full rounded-full bg-yesil-acik/80" />
+            <div className="absolute -bottom-28 -left-24 h-80 w-80 max-w-full rounded-full bg-sari-acik/80" />
+          </div>
+        ) : null}
 
         <TopBar>
-          <StepTrack
-            toplam={odev.sorular.length}
-            simdiki={odev.sorular.length}
-          />
+          {odakModu ? (
+            <span className="font-arayuz text-[20px] font-extrabold text-metin-ana">
+              0 kart kaldı
+            </span>
+          ) : (
+            <StepTrack
+              toplam={odev.sorular.length}
+              simdiki={odev.sorular.length}
+            />
+          )}
           <OdakToggle />
         </TopBar>
 
@@ -806,26 +909,39 @@ export function MatematikAkisi({
             key="bitti-kutlama"
             initial={gecisBaslangic}
             animate={gecisHedef}
-            transition={{ duration: 0.35, ease: "easeOut" }}
+            transition={{ duration: gecisSure, ease: "easeOut" }}
             className="flex flex-col items-center"
           >
-            <div className="relative flex flex-col items-center">
-              <StarBurst aktif={true} />
-              <Mascot hal="sevincli" boyut={210} />
-            </div>
+            {odakModu ? (
+              <span
+                aria-hidden="true"
+                className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-yesil font-baslik text-[44px] font-extrabold text-metin-ters"
+              >
+                ✓
+              </span>
+            ) : (
+              <div className="relative flex flex-col items-center">
+                <StarBurst aktif={true} />
+                <Mascot hal="sevincli" boyut={210} />
+              </div>
+            )}
 
             <h1 className="mt-6 font-baslik text-[48px] font-extrabold leading-tight text-metin-ana sm:text-[64px]">
               Harika iş çıkardın!
             </h1>
             <p className="mt-3 font-arayuz text-[22px] font-bold text-metin-ikincil sm:text-[26px]">
-              Görevleri kendi başına bitirdin. Cevapları sen buldun!
+              {odakModu
+                ? "Görevleri kendi başına bitirdin."
+                : "Görevleri kendi başına bitirdin. Cevapları sen buldun!"}
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Chip renk="yesil">{`${durum.tamamlananSoruSayisi} görev`}</Chip>
-              <Chip renk="lila">{`${durum.toplamMolaSayisi} mola`}</Chip>
-              <Chip renk="sari">{`${durum.toplamIpucuSayisi} ipucu`}</Chip>
-            </div>
+            {!odakModu ? (
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                <Chip renk="yesil">{`${durum.tamamlananSoruSayisi} görev`}</Chip>
+                <Chip renk="lila">{`${toplamMola} mola`}</Chip>
+                <Chip renk="sari">{`${durum.toplamIpucuSayisi} ipucu`}</Chip>
+              </div>
+            ) : null}
 
             {onBitir ? (
               <div className="mt-10">
@@ -852,21 +968,34 @@ export function MatematikAkisi({
     if (ipucuMetni) {
       return (
         <div className="relative min-h-screen overflow-x-clip bg-zemin">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-clip"
-          >
-            <div className="absolute -top-24 -right-24 h-72 w-72 max-w-full rounded-full bg-mavi-acik/80" />
-            <div className="absolute -bottom-28 -left-24 h-80 w-80 max-w-full rounded-full bg-sari-acik/80" />
-          </div>
+          {!odakModu ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-clip"
+            >
+              <div className="absolute -top-24 -right-24 h-72 w-72 max-w-full rounded-full bg-mavi-acik/80" />
+              <div className="absolute -bottom-28 -left-24 h-80 w-80 max-w-full rounded-full bg-sari-acik/80" />
+            </div>
+          ) : null}
 
           <TopBar>
-            <StepTrack
-              toplam={odev.sorular.length}
-              simdiki={durum.soruIndeks + 1}
-            />
+            {odakModu ? (
+              <span
+                data-testid="kalan-kart"
+                className="font-arayuz text-[20px] font-extrabold text-metin-ana"
+              >
+                {`${kalanKart} kart kaldı`}
+              </span>
+            ) : (
+              <StepTrack
+                toplam={odev.sorular.length}
+                simdiki={durum.soruIndeks + 1}
+              />
+            )}
             <OdakToggle />
-            <Timer kalanSn={kartSayaci.kalanSn} toplamSn={KART_SURESI_SN} />
+            {!odakModu ? (
+              <Timer kalanSn={kartSayaci.kalanSn} toplamSn={KART_SURESI_SN} />
+            ) : null}
           </TopBar>
 
           <main className="relative z-10 mx-auto flex max-w-[1040px] flex-col gap-8 px-6 py-6 sm:py-10">
@@ -878,19 +1007,27 @@ export function MatematikAkisi({
               key={`ipucu-${durum.soruIndeks}-${durum.mikroAdimIndeks}-${gosterilenSeviye}`}
               initial={gecisBaslangic}
               animate={gecisHedef}
-              transition={{ duration: 0.3, ease: "easeOut" }}
+              transition={{ duration: odakModu ? 0 : 0.3, ease: "easeOut" }}
               className="flex flex-col items-center gap-8 md:flex-row md:items-end"
             >
-              <div className="shrink-0">
-                <Mascot hal="dusunen" boyut={200} />
-              </div>
+              {!odakModu ? (
+                <div className="shrink-0">
+                  <Mascot hal="dusunen" boyut={200} />
+                </div>
+              ) : null}
 
               <IpucuBalonu
                 seviye={gosterilenSeviye}
                 toplam={ipucuSayisi}
                 className="w-full flex-1"
               >
-                <p className="font-okuma text-[24px] leading-[1.48] text-metin-ana sm:text-[30px]">
+                <p
+                  className={
+                    odakModu
+                      ? "max-w-[30ch] font-okuma text-[28px] leading-[1.7] text-metin-ana sm:text-[34px]"
+                      : "font-okuma text-[24px] leading-[1.48] text-metin-ana sm:text-[30px]"
+                  }
+                >
                   {ipucuMetni}
                 </p>
                 <p className="mt-4 font-arayuz text-[18px] font-bold text-metin-ikincil">
@@ -920,6 +1057,7 @@ export function MatematikAkisi({
                     <Button
                       varyant="ikincil"
                       ikon="/ikon/hoparlor.svg"
+                      data-sesli-oku-btn="true"
                       aria-pressed={okunan === ipucuMetni.trim()}
                       onClick={() => sesliOkuVeyaDurdur(ipucuMetni)}
                     >
@@ -944,22 +1082,39 @@ export function MatematikAkisi({
     durum.mikroAdimIndeks < aktifSoru.mikro_adimlar.length - 1;
 
   return (
-    <div className="relative min-h-screen overflow-x-clip bg-zemin">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-clip"
-      >
-        <div className="absolute -top-24 -right-24 h-72 w-72 max-w-full rounded-full bg-mavi-acik/80" />
-        <div className="absolute -bottom-28 -left-24 h-80 w-80 max-w-full rounded-full bg-yesil-acik/80" />
-      </div>
+    <div
+      onPointerDownCapture={odakEtkilesimdeSesiDurdur}
+      onKeyDownCapture={odakEtkilesimdeSesiDurdur}
+      className="relative min-h-screen overflow-x-clip bg-zemin"
+    >
+      {!odakModu ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-clip"
+        >
+          <div className="absolute -top-24 -right-24 h-72 w-72 max-w-full rounded-full bg-mavi-acik/80" />
+          <div className="absolute -bottom-28 -left-24 h-80 w-80 max-w-full rounded-full bg-yesil-acik/80" />
+        </div>
+      ) : null}
 
       <TopBar>
-        <StepTrack
-          toplam={odev.sorular.length}
-          simdiki={durum.soruIndeks + 1}
-        />
+        {odakModu ? (
+          <span
+            data-testid="kalan-kart"
+            className="font-arayuz text-[20px] font-extrabold text-metin-ana"
+          >
+            {`${kalanKart} kart kaldı`}
+          </span>
+        ) : (
+          <StepTrack
+            toplam={odev.sorular.length}
+            simdiki={durum.soruIndeks + 1}
+          />
+        )}
         <OdakToggle />
-        <Timer kalanSn={kartSayaci.kalanSn} toplamSn={KART_SURESI_SN} />
+        {!odakModu ? (
+          <Timer kalanSn={kartSayaci.kalanSn} toplamSn={KART_SURESI_SN} />
+        ) : null}
       </TopBar>
 
       <main className="relative z-10 mx-auto flex max-w-[1040px] flex-col items-center px-4 py-4 sm:px-6 sm:py-8">
@@ -967,16 +1122,33 @@ export function MatematikAkisi({
           key={`kart-${durum.soruIndeks}-${durum.asama}`}
           initial={gecisBaslangic}
           animate={gecisHedef}
-          transition={{ duration: 0.35, ease: "easeOut" }}
+          transition={{ duration: gecisSure, ease: "easeOut" }}
           className="w-full min-w-0"
         >
           <Card className="w-full min-w-0">
-            <div className="flex flex-wrap items-center gap-3">
-              <Chip renk="mavi">{`Soru ${aktifSoru.no} · Matematik`}</Chip>
-              <OdevSayfasi gizle={demoModu ?? fixtureOdevMi(odev)} />
-            </div>
+            {odakModu ? (
+              durum.asama === "kart" ? (
+                <p
+                  data-testid="simdi-satiri"
+                  className="font-arayuz text-[20px] font-extrabold text-yesil-koyu"
+                >
+                  {simdiMetni}
+                </p>
+              ) : null
+            ) : (
+              <div className="flex flex-wrap items-center gap-3">
+                <Chip renk="mavi">{`Soru ${aktifSoru.no} · Matematik`}</Chip>
+                <OdevSayfasi gizle={demoModu ?? fixtureOdevMi(odev)} />
+              </div>
+            )}
 
-            <h1 className="mt-6 break-words font-baslik text-[32px] font-extrabold leading-tight text-metin-ana sm:text-[46px]">
+            <h1
+              className={
+                odakModu
+                  ? "mt-5 max-w-[30ch] break-words font-baslik text-[38px] font-extrabold leading-[1.7] text-metin-ana sm:text-[55px]"
+                  : "mt-6 break-words font-baslik text-[32px] font-extrabold leading-tight text-metin-ana sm:text-[46px]"
+              }
+            >
               {aktifSoru.govde}
             </h1>
 
@@ -985,18 +1157,34 @@ export function MatematikAkisi({
                 role="status"
                 className="mt-8 flex flex-col items-center gap-6 rounded-[28px] bg-yesil-acik/60 px-6 py-8 text-center"
               >
-                <div className="relative flex flex-col items-center">
-                  <StarBurst aktif={true} />
-                  <Mascot hal="sevincli" boyut={150} />
-                </div>
-                <p className="font-baslik text-[40px] font-extrabold text-yesil-koyu">
-                  Harika!
-                </p>
-                {defterTesvik ? (
-                  <p className="font-okuma text-[20px] font-bold text-metin-ana sm:text-[22px]">
-                    {defterTesvik}
-                  </p>
-                ) : null}
+                {odakModu ? (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-yesil font-baslik text-[36px] font-extrabold text-metin-ters"
+                    >
+                      ✓
+                    </span>
+                    <p className="font-baslik text-[32px] font-extrabold text-yesil-koyu">
+                      Harika!
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="relative flex flex-col items-center">
+                      <StarBurst aktif={true} />
+                      <Mascot hal="sevincli" boyut={150} />
+                    </div>
+                    <p className="font-baslik text-[40px] font-extrabold text-yesil-koyu">
+                      Harika!
+                    </p>
+                    {defterTesvik ? (
+                      <p className="font-okuma text-[20px] font-bold text-metin-ana sm:text-[22px]">
+                        {defterTesvik}
+                      </p>
+                    ) : null}
+                  </>
+                )}
                 <Button
                   varyant="ana"
                   ikon="/ikon/ok.svg"
@@ -1009,11 +1197,14 @@ export function MatematikAkisi({
               <div className="mt-8">
                 {aktifSoru.kontrol === "kendin_isaretle" ? (
                   <div className="flex flex-col gap-4">
-                    <p className="font-arayuz text-[22px] font-extrabold text-metin-ana sm:text-[24px]">
-                      {DEFTER_YONERGE_METNI}
-                    </p>
+                    {!odakModu ? (
+                      <p className="font-arayuz text-[22px] font-extrabold text-metin-ana sm:text-[24px]">
+                        {DEFTER_YONERGE_METNI}
+                      </p>
+                    ) : null}
                     <form
                       onSubmit={handleKendinCevapKontrol}
+                      onFocus={() => setCevapOdaklandi(true)}
                       className="flex flex-wrap items-center gap-4"
                     >
                       <AnswerBox
@@ -1050,6 +1241,7 @@ export function MatematikAkisi({
                   aktifSoru.secenekler ? (
                   <form
                     onSubmit={handleCevapKontrol}
+                    onFocus={() => setCevapOdaklandi(true)}
                     className="flex flex-col gap-5"
                   >
                     <div
@@ -1065,7 +1257,10 @@ export function MatematikAkisi({
                             type="button"
                             disabled={kilitli}
                             aria-pressed={secili}
-                            onClick={() => setGirdi(secenek.harf)}
+                            onClick={() => {
+                              setCevapOdaklandi(true);
+                              setGirdi(secenek.harf);
+                            }}
                             className={[
                               "flex min-h-[68px] cursor-pointer items-center gap-4 rounded-[24px] border-[3px] px-5 py-3 text-left font-arayuz text-[22px] font-extrabold text-metin-ana transition-colors duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50",
                               secili
@@ -1098,16 +1293,19 @@ export function MatematikAkisi({
                 ) : (
                   <form
                     onSubmit={handleCevapKontrol}
+                    onFocus={() => setCevapOdaklandi(true)}
                     className="flex flex-wrap items-center gap-4"
                   >
-                    <label
-                      htmlFor="cevap-kutusu"
-                      className="font-arayuz text-[22px] font-extrabold text-metin-ana"
-                    >
-                      {aktifSoru.cevap_turu === "sayi"
-                        ? "Defterindeki sayı:"
-                        : "Defterindeki cevap:"}
-                    </label>
+                    {!odakModu ? (
+                      <label
+                        htmlFor="cevap-kutusu"
+                        className="font-arayuz text-[22px] font-extrabold text-metin-ana"
+                      >
+                        {aktifSoru.cevap_turu === "sayi"
+                          ? "Defterindeki sayı:"
+                          : "Defterindeki cevap:"}
+                      </label>
+                    ) : null}
                     <AnswerBox
                       id="cevap-kutusu"
                       value={girdi}
@@ -1201,7 +1399,7 @@ export function MatematikAkisi({
                   </>
                 ) : null}
 
-                {kartSayaci.sureBitti ? (
+                {!odakModu && kartSayaci.sureBitti ? (
                   <div
                     role="status"
                     className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-[22px] border-2 border-mavi bg-mavi-acik px-5 py-4"
@@ -1220,7 +1418,68 @@ export function MatematikAkisi({
                   </div>
                 ) : null}
 
-                {aktifSoru.kontrol === "kendin_isaretle" ? (
+                {odakModu ? (
+                  <div className="mt-6 flex flex-nowrap items-center gap-3 border-t-2 border-cizgi/70 pt-5">
+                    <button
+                      type="button"
+                      aria-label="Yardım iste"
+                      title="Yardım iste"
+                      aria-expanded={yardimAcik}
+                      aria-controls="yardim-bolumu"
+                      disabled={kilitli}
+                      onClick={() => setYardimAcik((acik) => !acik)}
+                      className="inline-flex min-h-[56px] min-w-[56px] shrink-0 cursor-pointer items-center justify-center rounded-[18px] border-2 border-cizgi bg-kart px-3.5 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Image
+                        src="/ikon/ampul.svg"
+                        alt=""
+                        width={24}
+                        height={24}
+                        unoptimized
+                        aria-hidden="true"
+                        className="h-6 w-6 shrink-0 object-contain"
+                      />
+                    </button>
+
+                    {sesliOkumaVar ? (
+                      <button
+                        type="button"
+                        data-sesli-oku-btn="true"
+                        aria-label={
+                          okunan === aktifSoru.govde.trim()
+                            ? "Dinleniyor…"
+                            : "Sesli Oku"
+                        }
+                        title="Sesli Oku"
+                        aria-pressed={okunan === aktifSoru.govde.trim()}
+                        onClick={() => sesliOkuVeyaDurdur(aktifSoru.govde)}
+                        className="inline-flex min-h-[56px] min-w-[56px] shrink-0 cursor-pointer items-center justify-center rounded-[18px] border-2 border-cizgi bg-zemin px-3.5 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                      >
+                        <Image
+                          src="/ikon/hoparlor.svg"
+                          alt=""
+                          width={24}
+                          height={24}
+                          unoptimized
+                          aria-hidden="true"
+                          className="h-6 w-6 shrink-0 object-contain"
+                        />
+                      </button>
+                    ) : null}
+
+                    {aktifSoru.kontrol === "kendin_isaretle" ? (
+                      <DefterKamera
+                        onDosyaSec={handleKendinDefterDosyaSec}
+                        onHata={handleKendinDefterHata}
+                        yukleniyor={kendinDefterYukleniyor}
+                        disabled={kilitli}
+                        etiket={DEFTER_BUTON_METNI}
+                        boyut="kompakt"
+                        varyant="ikincil"
+                      />
+                    ) : null}
+                  </div>
+                ) : aktifSoru.kontrol === "kendin_isaretle" ? (
                   <div className="mt-6 flex flex-wrap items-center gap-3 border-t-2 border-cizgi/70 pt-5">
                     <button
                       type="button"
@@ -1245,6 +1504,7 @@ export function MatematikAkisi({
                     {sesliOkumaVar ? (
                       <button
                         type="button"
+                        data-sesli-oku-btn="true"
                         aria-pressed={okunan === aktifSoru.govde.trim()}
                         onClick={() => sesliOkuVeyaDurdur(aktifSoru.govde)}
                         className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center gap-2 rounded-[18px] border-2 border-cizgi bg-zemin px-4 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
@@ -1282,6 +1542,7 @@ export function MatematikAkisi({
                       {sesliOkumaVar ? (
                         <button
                           type="button"
+                          data-sesli-oku-btn="true"
                           aria-pressed={okunan === aktifSoru.govde.trim()}
                           onClick={() => sesliOkuVeyaDurdur(aktifSoru.govde)}
                           className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center gap-2 rounded-[18px] border-2 border-cizgi bg-zemin px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
@@ -1424,7 +1685,10 @@ export function MatematikAkisi({
                 <button
                   type="button"
                   onClick={() => setYardimAcik(false)}
-                  className="min-h-[44px] cursor-pointer rounded-[16px] border-2 border-cizgi bg-zemin px-5 py-2 font-arayuz text-[16px] font-extrabold text-metin-ikincil hover:bg-sari-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                  className={[
+                    "cursor-pointer rounded-[16px] border-2 border-cizgi bg-zemin px-5 py-2 font-arayuz text-[16px] font-extrabold text-metin-ikincil hover:bg-sari-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60",
+                    odakModu ? "min-h-[56px]" : "min-h-[44px]",
+                  ].join(" ")}
                 >
                   Kapat
                 </button>

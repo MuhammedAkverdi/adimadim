@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { type ChangeEvent, useRef } from "react";
 import { Button, type ButtonVaryant } from "@/components/ui";
+import { useOdak } from "@/components/ui/useOdak";
 import { DEFTER_KAMERA_YOK_MESAJ } from "./defterKontrol";
 
 export interface DefterKameraProps {
@@ -25,6 +26,7 @@ export function DefterKamera({
   varyant = "ikincil",
 }: DefterKameraProps) {
   const dosyaGirdiRef = useRef<HTMLInputElement | null>(null);
+  const odakModu = useOdak();
 
   function handleDegisiklik(event: ChangeEvent<HTMLInputElement>) {
     const dosya = event.target.files?.[0];
@@ -66,8 +68,8 @@ export function DefterKamera({
           onClick={handleTikla}
           className={
             varyant === "ana"
-              ? "inline-flex min-h-[44px] max-w-full cursor-pointer items-center justify-center gap-2 rounded-[18px] bg-yesil px-4 py-2 font-arayuz text-[15px] font-extrabold text-metin-ters shadow-[0_4px_0_var(--yesil-koyu)] active:enabled:translate-y-0.5 active:enabled:shadow-[0_2px_0_var(--yesil-koyu)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50"
-              : "inline-flex min-h-[44px] max-w-full cursor-pointer items-center justify-center gap-2 rounded-[18px] border-2 border-cizgi bg-kart px-3.5 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50"
+              ? `inline-flex ${odakModu ? "min-h-[56px]" : "min-h-[44px]"} max-w-full cursor-pointer items-center justify-center gap-2 rounded-[18px] bg-yesil px-4 py-2 font-arayuz text-[15px] font-extrabold text-metin-ters shadow-[0_4px_0_var(--yesil-koyu)] active:enabled:translate-y-0.5 active:enabled:shadow-[0_2px_0_var(--yesil-koyu)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50`
+              : `inline-flex ${odakModu ? "min-h-[56px]" : "min-h-[44px]"} max-w-full cursor-pointer items-center justify-center gap-2 rounded-[18px] border-2 border-cizgi bg-kart px-3.5 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50`
           }
         >
           <span

@@ -596,10 +596,24 @@ export function VeliPaneli() {
                   </div>
                   <OdakToggle />
                 </div>
-                <p className="text-[15px] leading-relaxed text-metin-ikincil">
-                  Odak modu açıldığında renkler yumuşar, dikkat dağıtıcı hareketler
-                  kapanır ve çocuk her adıma tek tek odaklanır.
-                </p>
+                <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-metin-ikincil">
+                  <li>
+                    Sade ekran: süsler, hareketler ve süre sayacı kapanır; kartın
+                    üstünde tek adımlık &quot;Şimdi&quot; yönergesi görünür.
+                  </li>
+                  <li>
+                    Büyük ve ferah yazı: sorular daha büyük ve kısa satırlarla
+                    açılır, her yeni kart otomatik sesli okunur.
+                  </li>
+                  <li>
+                    Satır satır okuma: okuma metinleri tek cümle halinde,
+                    ileri-geri düğmeleriyle takip edilir.
+                  </li>
+                  <li>
+                    Sık ve kısa mola: her 2 kartta bir 45 saniyelik hareket
+                    molası verilir.
+                  </li>
+                </ul>
               </div>
 
               <div className="space-y-3 border-t-2 border-cizgi/70 pt-4">

@@ -113,7 +113,9 @@ describe("Sağlamlık: bozuk/kapalı localStorage ve tanımsız speechSynthesis"
     render(<CocukKarsilamaSayfasi />);
     expect(screen.getByText("Merhaba! Bugün ne çalışıyoruz?")).toBeTruthy();
     expect(screen.getByText("Örnek ödevle dene")).toBeTruthy();
-    fireEvent.click(screen.getByRole("switch", { name: "Odak modu" }));
+    const odakDugmesi = screen.getByRole("switch", { name: "Odak modu" });
+    fireEvent.click(odakDugmesi);
+    fireEvent.click(odakDugmesi);
     cleanup();
 
     // /cocuk/matematik (ödev yok)

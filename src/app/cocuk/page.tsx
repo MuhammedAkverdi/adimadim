@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { BaglantiButonu } from "@/components/child/BaglantiButonu";
 import { DekorLekeler } from "@/components/parent/DekorLekeler";
 import { Mascot, OdakToggle, StickyNote, TopBar } from "@/components/ui";
+import { useOdak } from "@/components/ui/useOdak";
 import { cocukRotasi } from "@/lib/ders";
 import { odevDogrula } from "@/lib/schema";
 import type { SesTercihi } from "@/lib/ses/ayar";
@@ -47,10 +48,11 @@ function odevDurumu(): Durum {
 export default function CocukKarsilamaSayfasi() {
   const durum = useSyncExternalStore<Durum>(depoAboneOl, odevDurumu, () => "bekliyor");
   const [sesTercihi, sesTercihiDegistir] = useSesTercihi();
+  const odakModu = useOdak();
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-hidden">
-      <DekorLekeler />
+    <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-zemin">
+      {!odakModu ? <DekorLekeler /> : null}
       <TopBar>
         <div
           role="radiogroup"
@@ -82,7 +84,9 @@ export default function CocukKarsilamaSayfasi() {
       </TopBar>
 
       <main className="relative mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-center justify-center gap-10 px-6 py-10 md:flex-row md:gap-20">
-        <Mascot hal="mutlu" boyut={360} className="max-w-full h-auto" />
+        {!odakModu ? (
+          <Mascot hal="mutlu" boyut={360} className="max-w-full h-auto" />
+        ) : null}
 
         <div className="flex max-w-[620px] flex-col items-center gap-7 text-center md:items-start md:text-left">
           <h1 className="font-baslik text-[40px] font-extrabold leading-tight text-metin-ana sm:text-[52px] md:text-[72px]">

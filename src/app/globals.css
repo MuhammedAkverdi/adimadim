@@ -80,3 +80,15 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+html[data-mod="odak"],
+html[data-mod="odak"] *,
+html[data-mod="odak"] *::before,
+html[data-mod="odak"] *::after {
+  animation: none !important;
+  animation-duration: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition: none !important;
+  transition-duration: 0ms !important;
+  scroll-behavior: auto !important;
+}
