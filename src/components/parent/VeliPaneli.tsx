@@ -303,7 +303,7 @@ export function VeliPaneli() {
     } catch {
       // Ağ hatasında da açılış sayfasına dönülür.
     } finally {
-      router.push("/");
+      window.location.replace("/");
       setCikiliyor(false);
     }
   }

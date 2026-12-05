@@ -43,6 +43,7 @@ export default function AnaSayfa() {
 
             <Link
               href="/veli"
+              prefetch={false}
               className="flex min-h-[128px] flex-col items-center justify-center gap-3 rounded-[26px] border-[3px] border-cizgi bg-kart px-6 py-5 font-baslik text-[28px] font-extrabold leading-none text-yesil-koyu shadow-[0_6px_0_var(--cizgi)] transition-transform duration-100 ease-out active:translate-y-1 active:shadow-[0_2px_0_var(--cizgi)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
             >
               <GirisIkonu tur="veli" className="h-10 w-10 shrink-0" />
