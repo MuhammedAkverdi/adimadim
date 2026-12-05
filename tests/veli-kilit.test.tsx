@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VELI_CEREZ_ADI, VELI_CEREZ_DEGERI } from "@/lib/veliGiris";
 
-const { cookiesMock, redirectMock } = vi.hoisted(() => ({
+const { cookiesMock, headersMock, redirectMock } = vi.hoisted(() => ({
   cookiesMock: vi.fn(),
+  headersMock: vi.fn(async () => new Headers()),
   redirectMock: vi.fn((hedef: string) => {
     throw new Error(`NEXT_REDIRECT:${hedef}`);
   }),
@@ -12,6 +13,7 @@ const { cookiesMock, redirectMock } = vi.hoisted(() => ({
 
 vi.mock("next/headers", () => ({
   cookies: cookiesMock,
+  headers: headersMock,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -48,6 +50,8 @@ import { FiyatlarIcerik } from "@/components/parent/FiyatlarIcerik";
 afterEach(() => {
   cleanup();
   cookiesMock.mockReset();
+  headersMock.mockReset();
+  headersMock.mockResolvedValue(new Headers());
   redirectMock.mockClear();
 });
 

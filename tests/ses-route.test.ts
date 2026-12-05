@@ -97,10 +97,10 @@ describe("POST /api/ses", () => {
     expect(sahteModelCagir).not.toHaveBeenCalled();
   });
 
-  it("401 karakterlik metinde 400 döndürür ve modeli çağırmaz", async () => {
+  it("1201 karakterlik metinde 400 döndürür ve modeli çağırmaz", async () => {
     delete process.env.DEMO_MODE;
 
-    const yanit = await POST(jsonIstegi({ metin: "a".repeat(401) }));
+    const yanit = await POST(jsonIstegi({ metin: "a".repeat(1201) }));
 
     expect(yanit.status).toBe(400);
     const govde = await yanit.json();
