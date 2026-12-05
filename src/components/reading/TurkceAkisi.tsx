@@ -11,7 +11,7 @@ import { olayEkle, olayEkleSimdi, oturumBaslat, oturumuBitir } from "@/lib/sessi
 import type { Odev } from "@/lib/types";
 import { OkumaPaneli } from "./OkumaPaneli";
 import { sesiDurdur } from "./sesliOku";
-import { SoruKarti } from "./SoruKarti";
+import { type CozulenCevap, SoruKarti } from "./SoruKarti";
 
 const MOLA_SURESI_SN = 60;
 const ODAK_MOLA_SURESI_SN = 45;
@@ -45,6 +45,9 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
   const [cozulenSoruIndeksleri, setCozulenSoruIndeksleri] = useState<number[]>(
     [],
   );
+  const [cozulenCevaplar, setCozulenCevaplar] = useState<
+    Record<number, CozulenCevap>
+  >({});
   const odakModu = useOdak();
   const molaSuresiSn = odakModu ? ODAK_MOLA_SURESI_SN : MOLA_SURESI_SN;
 
@@ -116,6 +119,16 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
     if (asama.ad !== "soru" || asama.sira === indeks) return;
     sesiDurdur();
     soruyaGec(indeks);
+  }
+
+  function soruCozuldu(sira: number, kayit: CozulenCevap) {
+    setCozulenSoruIndeksleri((onceki) =>
+      onceki.includes(sira) ? onceki : [...onceki, sira],
+    );
+    setCozulenCevaplar((onceki) => ({
+      ...onceki,
+      [sira]: kayit,
+    }));
   }
 
   function sonraki(sira: number, sonuc: { cozuldu: boolean } = { cozuldu: true }) {
@@ -328,6 +341,9 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
                 ders={odev.ders}
                 metin={odev.metin}
                 sonSoruMu={asama.sira === odev.sorular.length - 1}
+                cozulduMu={cozulenSoruIndeksleri.includes(asama.sira)}
+                cozulenCevap={cozulenCevaplar[asama.sira]}
+                onCozuldu={(kayit) => soruCozuldu(asama.sira, kayit)}
                 onSonraki={(sonuc) => sonraki(asama.sira, sonuc)}
               />
             </div>

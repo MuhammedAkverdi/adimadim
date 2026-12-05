@@ -205,6 +205,9 @@ export function MatematikAkisi({
   const [defterHata, setDefterHata] = useState<string | null>(null);
   const [defterTesvik, setDefterTesvik] = useState<string | null>(null);
   const [dogruYazilis, setDogruYazilis] = useState<string | null>(null);
+  const [cozulenCevaplar, setCozulenCevaplar] = useState<
+    Record<number, { cevap: string; dogruYazilis?: string }>
+  >({});
   const [odakMolaAcik, setOdakMolaAcik] = useState(false);
   const [odakMolaSayisi, setOdakMolaSayisi] = useState(0);
   const [cevapOdaklandi, setCevapOdaklandi] = useState(false);
@@ -405,6 +408,14 @@ export function MatematikAkisi({
     dispatch({ tip: "CEVAP_SONUCU", sonuc, cevapTuru: aktifSoru.cevap_turu });
 
     if (sonuc === "dogru") {
+      const temizCevap = girdi.trim();
+      setCozulenCevaplar((onceki) => ({
+        ...onceki,
+        [durum.soruIndeks]: {
+          cevap: temizCevap,
+          ...(yazilis ? { dogruYazilis: yazilis } : {}),
+        },
+      }));
       canliDurumuSifirla(true);
       setDogruYazilis(yazilis ?? null);
       return;
@@ -550,10 +561,21 @@ export function MatematikAkisi({
     void tercihliSesliOku(DEFTER_OKU_HATA_MESAJ);
   }
 
-  function kendinKararUygula(karar: DefterKontrolKarari) {
+  function kendinKararUygula(
+    karar: DefterKontrolKarari,
+    kabulCevap?: string,
+    kabulDogruYazilis?: string | null,
+  ) {
     if (!aktifSoru) return;
 
     if (karar.tip === "tamam") {
+      setCozulenCevaplar((onceki) => ({
+        ...onceki,
+        [durum.soruIndeks]: {
+          cevap: (kabulCevap ?? "").trim(),
+          ...(kabulDogruYazilis ? { dogruYazilis: kabulDogruYazilis } : {}),
+        },
+      }));
       canliDurumuSifirla(true);
       setDefterTesvik(karar.tesvik || null);
       olayBildir({
@@ -635,7 +657,7 @@ export function MatematikAkisi({
         { ...aktifSoru, kontrol: "otomatik" },
         temiz,
       );
-      kendinKararUygula({ tip: "tamam", tesvik: "" });
+      kendinKararUygula({ tip: "tamam", tesvik: "" }, temiz, detay.dogruYazilis);
       setDogruYazilis(detay.dogruYazilis ?? null);
       return;
     }
@@ -655,7 +677,7 @@ export function MatematikAkisi({
 
     if (controller.signal.aborted) return;
     setKendinDefterYukleniyor(false);
-    kendinKararUygula(karar);
+    kendinKararUygula(karar, temiz);
   }
 
   async function handleKendinDefterDosyaSec(dosya: File) {
@@ -680,7 +702,7 @@ export function MatematikAkisi({
 
     if (controller.signal.aborted) return;
     setKendinDefterYukleniyor(false);
-    kendinKararUygula(karar);
+    kendinKararUygula(karar, girdi.trim());
   }
 
   function handleKendinDefterHata(mesaj: string) {
@@ -694,6 +716,10 @@ export function MatematikAkisi({
 
   function handleKendinIsaretle() {
     if (!aktifSoru || durum.asama !== "kart") return;
+    setCozulenCevaplar((onceki) => ({
+      ...onceki,
+      [durum.soruIndeks]: { cevap: girdi.trim() },
+    }));
     canliDurumuSifirla(true);
     olayBildir({
       tip: "kendin_isaretledi",
@@ -1202,6 +1228,10 @@ export function MatematikAkisi({
     durum.mikroAdimIndeks < aktifSoru.mikro_adimlar.length - 1;
   const ortaUzunSoru = aktifSoru.govde.length >= ORTA_UZUN_SORU_ESIGI;
   const uzunSoru = aktifSoru.govde.length >= UZUN_SORU_ESIGI;
+  const cozulenKayit = cozulenCevaplar[durum.soruIndeks];
+  const cevapBilinmiyor = cozulenKayit === undefined;
+  const dogruBaslik = cevapBilinmiyor ? "Bu soruyu çözdün." : "Harika!";
+  const gosterilenDogruYazilis = cozulenKayit?.dogruYazilis ?? dogruYazilis;
 
   return (
     <div
@@ -1308,55 +1338,110 @@ export function MatematikAkisi({
             </div>
 
             {durum.asama === "dogru" ? (
-              <div
-                role="status"
-                className="mt-4 flex shrink-0 flex-col items-center gap-3 rounded-[24px] bg-yesil-acik/60 px-4 py-4 text-center sm:mt-6 sm:gap-5 sm:rounded-[28px] sm:px-6 sm:py-6 [@media(max-height:800px)]:mt-3 [@media(max-height:800px)]:gap-2.5 [@media(max-height:800px)]:py-3.5"
-              >
-                {odakModu ? (
-                  <>
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-yesil font-baslik text-[28px] font-extrabold text-metin-ters sm:h-16 sm:w-16 sm:text-[36px] [@media(max-height:800px)]:h-12 [@media(max-height:800px)]:w-12 [@media(max-height:800px)]:text-[28px]"
-                    >
-                      ✓
-                    </span>
-                    <p className="font-baslik text-[26px] font-extrabold text-yesil-koyu sm:text-[32px] [@media(max-height:800px)]:text-[26px]">
-                      Harika!
-                    </p>
-                  </>
+              <div className="mt-3 shrink-0 sm:mt-4 [@media(max-height:760px)]:mt-2.5">
+                {aktifSoru.cevap_turu === "secenek" &&
+                aktifSoru.secenekler &&
+                aktifSoru.kontrol !== "kendin_isaretle" ? (
+                  <div
+                    role="group"
+                    aria-label="Seçenekler"
+                    className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 [@media(max-height:800px)]:gap-2"
+                  >
+                    {aktifSoru.secenekler.map((secenek) => {
+                      const secili = cozulenKayit?.cevap === secenek.harf;
+                      return (
+                        <button
+                          key={secenek.harf}
+                          type="button"
+                          disabled
+                          aria-pressed={secili}
+                          className={[
+                            "flex min-h-[52px] cursor-pointer items-center gap-3 rounded-[20px] border-[3px] px-3.5 py-2 text-left font-arayuz text-[18px] font-extrabold text-metin-ana transition-colors duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[64px] sm:gap-4 sm:rounded-[24px] sm:px-5 sm:py-2.5 sm:text-[22px] [@media(max-height:800px)]:min-h-[48px] [@media(max-height:800px)]:py-2",
+                            secili
+                              ? "border-yesil bg-yesil-acik"
+                              : "border-cizgi bg-kart hover:bg-zemin",
+                          ].join(" ")}
+                        >
+                          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lila font-baslik text-[18px] font-extrabold text-metin-ters sm:h-11 sm:w-11 sm:text-[22px] [@media(max-height:800px)]:h-8 [@media(max-height:800px)]:w-8 [@media(max-height:800px)]:text-[18px]">
+                            {secenek.harf}
+                          </span>
+                          <span className="font-okuma text-[18px] sm:text-[22px] [@media(max-height:800px)]:text-[18px]">
+                            {secenek.metin}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 ) : (
-                  <>
-                    <div className="relative flex flex-col items-center">
-                      <StarBurst aktif={true} />
-                      <Mascot
-                        hal="sevincli"
-                        boyut={150}
-                        className="h-[92px] w-[92px] object-contain sm:h-[140px] sm:w-[140px] [@media(max-height:800px)]:h-[88px] [@media(max-height:800px)]:w-[88px]"
-                      />
-                    </div>
-                    <p className="font-baslik text-[28px] font-extrabold text-yesil-koyu sm:text-[38px] [@media(max-height:800px)]:text-[28px]">
-                      Harika!
-                    </p>
-                    {defterTesvik ? (
-                      <p className="font-okuma text-[18px] font-bold text-metin-ana sm:text-[21px] [@media(max-height:800px)]:text-[18px]">
-                        {defterTesvik}
-                      </p>
-                    ) : null}
-                  </>
+                  <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+                    <AnswerBox
+                      id="cevap-kutusu"
+                      value={cozulenKayit?.cevap ?? ""}
+                      onChange={() => {}}
+                      aria-label="Cevabın"
+                      disabled
+                      inputMode={
+                        aktifSoru.cevap_turu === "sayi" ? "numeric" : "text"
+                      }
+                      className={
+                        aktifSoru.cevap_turu === "metin"
+                          ? "!h-[76px] w-full max-w-[240px] !text-[24px] sm:max-w-[260px] [@media(max-height:700px)]:!h-[60px] [@media(max-height:700px)]:!text-[20px]"
+                          : "!h-[76px] w-full max-w-[180px] !text-[32px] sm:max-w-[260px] [@media(max-height:700px)]:!h-[60px] [@media(max-height:700px)]:!text-[26px]"
+                      }
+                    />
+                  </div>
                 )}
-                {dogruYazilis ? (
-                  <p className="font-okuma text-[18px] font-bold text-metin-ana sm:text-[21px] [@media(max-height:800px)]:text-[18px]">
-                    {`Doğru yazılışı: ${dogruYazilis}`}
-                  </p>
-                ) : null}
-                <Button
-                  varyant="ana"
-                  ikon="/ikon/ok.svg"
-                  onClick={handleSonrakiKart}
-                  className="min-h-[56px] text-[20px] sm:min-h-[72px] sm:text-[26px] [@media(max-height:800px)]:min-h-[58px] [@media(max-height:800px)]:text-[22px]"
+
+                <div
+                  role="status"
+                  className="mt-4 flex shrink-0 flex-col items-center gap-3 rounded-[24px] bg-yesil-acik/60 px-4 py-4 text-center sm:mt-6 sm:gap-5 sm:rounded-[28px] sm:px-6 sm:py-6 [@media(max-height:800px)]:mt-3 [@media(max-height:800px)]:gap-2.5 [@media(max-height:800px)]:py-3.5"
                 >
-                  {sonSoruMu ? "Bitir" : "Sonraki soru"}
-                </Button>
+                  {odakModu ? (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-yesil font-baslik text-[28px] font-extrabold text-metin-ters sm:h-16 sm:w-16 sm:text-[36px] [@media(max-height:800px)]:h-12 [@media(max-height:800px)]:w-12 [@media(max-height:800px)]:text-[28px]"
+                      >
+                        ✓
+                      </span>
+                      <p className="font-baslik text-[26px] font-extrabold text-yesil-koyu sm:text-[32px] [@media(max-height:800px)]:text-[26px]">
+                        {dogruBaslik}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="relative flex flex-col items-center">
+                        <StarBurst aktif={true} />
+                        <Mascot
+                          hal="sevincli"
+                          boyut={150}
+                          className="h-[92px] w-[92px] object-contain sm:h-[140px] sm:w-[140px] [@media(max-height:800px)]:h-[88px] [@media(max-height:800px)]:w-[88px]"
+                        />
+                      </div>
+                      <p className="font-baslik text-[28px] font-extrabold text-yesil-koyu sm:text-[38px] [@media(max-height:800px)]:text-[28px]">
+                        {dogruBaslik}
+                      </p>
+                      {defterTesvik ? (
+                        <p className="font-okuma text-[18px] font-bold text-metin-ana sm:text-[21px] [@media(max-height:800px)]:text-[18px]">
+                          {defterTesvik}
+                        </p>
+                      ) : null}
+                    </>
+                  )}
+                  {gosterilenDogruYazilis ? (
+                    <p className="font-okuma text-[18px] font-bold text-metin-ana sm:text-[21px] [@media(max-height:800px)]:text-[18px]">
+                      {`Doğru yazılışı: ${gosterilenDogruYazilis}`}
+                    </p>
+                  ) : null}
+                  <Button
+                    varyant="ana"
+                    ikon="/ikon/ok.svg"
+                    onClick={handleSonrakiKart}
+                    className="min-h-[56px] text-[20px] sm:min-h-[72px] sm:text-[26px] [@media(max-height:800px)]:min-h-[58px] [@media(max-height:800px)]:text-[22px]"
+                  >
+                    {sonSoruMu ? "Bitir" : "Sonraki soru"}
+                  </Button>
+                </div>
               </div>
             ) : (
               <div className="mt-3 shrink-0 sm:mt-4 [@media(max-height:760px)]:mt-2.5">

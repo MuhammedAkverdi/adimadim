@@ -110,12 +110,20 @@ function IpucuBalonu({
   );
 }
 
+export interface CozulenCevap {
+  cevap: string;
+  dogruYazilis?: string;
+}
+
 export interface SoruKartiProps {
   soru: Soru;
   ders?: Ders;
   metin?: OkumaMetni;
   demoModu?: boolean;
   sonSoruMu: boolean;
+  cozulduMu?: boolean;
+  cozulenCevap?: CozulenCevap;
+  onCozuldu?: (kayit: CozulenCevap) => void;
   onSonraki: (sonuc: { cozuldu: boolean }) => void;
 }
 
@@ -125,13 +133,25 @@ export function SoruKarti({
   metin,
   demoModu,
   sonSoruMu,
+  cozulduMu = false,
+  cozulenCevap,
+  onCozuldu,
   onSonraki,
 }: SoruKartiProps) {
-  const [deger, setDeger] = useState("");
-  const [secilen, setSecilen] = useState<string | null>(null);
+  const secenekliOtomatik =
+    soru.cevap_turu === "secenek" && soru.kontrol !== "kendin_isaretle";
+  const baslangicCozuldu = Boolean(cozulduMu || cozulenCevap);
+  const [deger, setDeger] = useState(
+    secenekliOtomatik ? "" : (cozulenCevap?.cevap ?? ""),
+  );
+  const [secilen, setSecilen] = useState<string | null>(
+    secenekliOtomatik ? (cozulenCevap?.cevap || null) : null,
+  );
   const [yanlis, setYanlis] = useState(0);
-  const [dogru, setDogru] = useState(false);
-  const [dogruYazilis, setDogruYazilis] = useState<string | null>(null);
+  const [dogru, setDogru] = useState(baslangicCozuldu);
+  const [dogruYazilis, setDogruYazilis] = useState<string | null>(
+    cozulenCevap?.dogruYazilis ?? null,
+  );
   const [uyari, setUyari] = useState(false);
   const [seviye, setSeviye] = useState<0 | IpucuSeviyesi>(0);
   const [mikroAdimIndeks, setMikroAdimIndeks] = useState(0);
@@ -187,11 +207,16 @@ export function SoruKarti({
       sonOtomatikOkunanIdRef.current = null;
       return;
     }
-    if (sesli && soruOkumaMetni && sonOtomatikOkunanIdRef.current !== soru.id) {
+    if (
+      !dogru &&
+      sesli &&
+      soruOkumaMetni &&
+      sonOtomatikOkunanIdRef.current !== soru.id
+    ) {
       sonOtomatikOkunanIdRef.current = soru.id;
       void tercihliSesliOku(soruOkumaMetni);
     }
-  }, [odakModu, sesli, soru.id, soruOkumaMetni]);
+  }, [odakModu, dogru, sesli, soru.id, soruOkumaMetni]);
 
   useEffect(() => {
     if (aktifIpucu) {
@@ -207,8 +232,13 @@ export function SoruKarti({
     if (sonuc === "gecersiz") return;
     olayEkleSimdi({ tip: "cevap_verildi", soru_id: soru.id, dogru: sonuc === "dogru" });
     if (sonuc === "dogru") {
+      const temizCevap = girdi.trim();
       setDogruYazilis(yazilis ?? null);
       setDogru(true);
+      onCozuldu?.({
+        cevap: temizCevap,
+        ...(yazilis ? { dogruYazilis: yazilis } : {}),
+      });
     } else {
       setDogruYazilis(null);
       setYanlis((n) => n + 1);
@@ -236,12 +266,20 @@ export function SoruKarti({
     setSeviye(0);
   }
 
-  function kendinKararUygula(karar: DefterKontrolKarari) {
+  function kendinKararUygula(
+    karar: DefterKontrolKarari,
+    kabulCevap?: string,
+    kabulDogruYazilis?: string | null,
+  ) {
     if (karar.tip === "tamam") {
       olayEkleSimdi({ tip: "kendin_isaretledi", soru_id: soru.id });
       olayEkleSimdi({ tip: "cevap_verildi", soru_id: soru.id, dogru: true });
       setDogru(true);
       setDefterTesvik(karar.tesvik || null);
+      onCozuldu?.({
+        cevap: (kabulCevap ?? "").trim(),
+        ...(kabulDogruYazilis ? { dogruYazilis: kabulDogruYazilis } : {}),
+      });
       return;
     }
 
@@ -284,7 +322,7 @@ export function SoruKarti({
       const detay = cevapKontrolDetay({ ...soru, kontrol: "otomatik" }, temiz);
       setDogruYazilis(detay.dogruYazilis ?? null);
       defterAbortRef.current?.abort();
-      kendinKararUygula({ tip: "tamam", tesvik: "" });
+      kendinKararUygula({ tip: "tamam", tesvik: "" }, temiz, detay.dogruYazilis);
       return;
     }
 
@@ -303,7 +341,7 @@ export function SoruKarti({
 
     if (controller.signal.aborted) return;
     setDefterYukleniyor(false);
-    kendinKararUygula(karar);
+    kendinKararUygula(karar, temiz);
   }
 
   async function handleDefterDosyaSec(dosya: File) {
@@ -328,7 +366,7 @@ export function SoruKarti({
 
     if (controller.signal.aborted) return;
     setDefterYukleniyor(false);
-    kendinKararUygula(karar);
+    kendinKararUygula(karar, deger.trim());
   }
 
   function handleDefterKameraHata(mesaj: string) {
@@ -343,6 +381,9 @@ export function SoruKarti({
     defterAbortRef.current?.abort();
     sesiDurdur();
     olayEkleSimdi({ tip: "kendin_isaretledi", soru_id: soru.id });
+    if (!kilitli) {
+      onCozuldu?.({ cevap: deger.trim() });
+    }
     onSonraki({ cozuldu: !kilitli });
   }
 
@@ -366,6 +407,8 @@ export function SoruKarti({
         : "Şimdi: soruyu oku.";
   const ortaUzunSoru = soru.govde.length >= ORTA_UZUN_SORU_ESIGI;
   const uzunSoru = soru.govde.length >= UZUN_SORU_ESIGI;
+  const cevapBilinmiyor =
+    dogru && Boolean(cozulduMu) && cozulenCevap === undefined;
   const durumMesajiVar =
     dogru ||
     kilitli ||
@@ -539,7 +582,11 @@ export function SoruKarti({
                   >
                     ✓
                   </span>
-                  <p>{defterTesvik || "Harika, doğru yaptın."}</p>
+                  <p>
+                    {cevapBilinmiyor
+                      ? "Bu soruyu çözdün."
+                      : defterTesvik || "Harika, doğru yaptın."}
+                  </p>
                 </div>
                 {dogruYazilis ? (
                   <p className="font-okuma text-[20px] font-bold text-metin-ana sm:text-[22px]">
@@ -551,9 +598,11 @@ export function SoruKarti({
               <div className="flex flex-col items-start gap-2">
                 <div className="flex flex-wrap items-center gap-3">
                   <p>
-                    {soru.kontrol === "kendin_isaretle"
-                      ? "Harika!"
-                      : "Harika! Doğru yaptın."}
+                    {cevapBilinmiyor
+                      ? "Bu soruyu çözdün."
+                      : soru.kontrol === "kendin_isaretle"
+                        ? "Harika!"
+                        : "Harika! Doğru yaptın."}
                   </p>
                   <StarBurst />
                 </div>
