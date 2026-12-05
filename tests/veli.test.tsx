@@ -10,7 +10,7 @@ import AnaSayfa from "@/app/page";
 import FiyatlarSayfasi from "@/app/(site)/fiyatlar/page";
 import VeliSayfasi from "@/app/(veli)/veli/page";
 import { AKTIF_ODEV_STORAGE_KEY } from "@/components/parent";
-import { oturumKullan, planOku } from "@/lib/plan";
+import { kullanimOku, oturumKullan, planOku } from "@/lib/plan";
 import matematikOrnek from "../fixtures/matematik-bolme.json";
 import turkceOrnek from "../fixtures/turkce-okuma.json";
 
@@ -30,6 +30,7 @@ vi.mock("next/navigation", () => ({
 beforeEach(() => {
   pushMock.mockReset();
   window.localStorage.clear();
+  window.history.pushState({}, "", "/");
   delete document.documentElement.dataset.mod;
 });
 
@@ -153,7 +154,7 @@ describe("/veli paneli", () => {
     expect(pushMock).toHaveBeenCalledWith("/cocuk/turkce");
   });
 
-  it("negatif: haftalık hak bitmişken Çocuğa ver paywall gösterir ve yönlendirmez", async () => {
+  it("negatif: hak 0 iken Ödevi hazırla fetch çağırmaz, paywall gösterir ve adimadim.odev.aktif yazmaz", async () => {
     oturumKullan();
     oturumKullan();
     oturumKullan();
@@ -173,17 +174,113 @@ describe("/veli paneli", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
 
-    const cocugaVer = await screen.findByRole("button", {
-      name: "Çocuğa ver",
-    });
-    fireEvent.click(cocugaVer);
-
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(AKTIF_ODEV_STORAGE_KEY)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Çocuğa ver" })).toBeNull();
     expect(pushMock).not.toHaveBeenCalled();
     expect(
       screen.getByRole("alert", { name: "Haftalık oturum hakkı doldu" }),
     ).toBeTruthy();
     const fiyatLink = screen.getByRole("link", { name: "Aile planlarını gör" });
     expect(fiyatLink.getAttribute("href")).toBe("/fiyatlar");
+  });
+
+  it("negatif: aynı ödevde Çocuğa ver iki kez basılınca kullanım yalnız 1 artar", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        durum: "tamam",
+        odev: matematikOrnek,
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container } = render(<VeliSayfasi />);
+    sahteDosyaSec(container);
+
+    fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
+
+    const cocugaVer = await screen.findByRole("button", {
+      name: "Çocuğa ver",
+    });
+
+    fireEvent.click(cocugaVer);
+    fireEvent.click(cocugaVer);
+
+    expect(kullanimOku().sayi).toBe(1);
+    expect(pushMock).toHaveBeenCalledTimes(2);
+    expect(pushMock).toHaveBeenCalledWith("/cocuk/matematik");
+  });
+
+  it("kota hatasında yoğunluk metni ve yedek demo butonu görünür, internet metni çıkmaz", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 429,
+      json: async () => ({
+        durum: "hata",
+        kod: "kota",
+        mesaj: "Sunucu yoğunluğu",
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container } = render(<VeliSayfasi />);
+    sahteDosyaSec(container);
+
+    fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          "Şu an çok yoğunuz. Biraz sonra tekrar dene ya da örnek ödevle devam et.",
+        ),
+      ).toBeTruthy();
+    });
+
+    expect(screen.queryByText(/İnternet sorunu mu var/i)).toBeNull();
+    const demoButon = screen.getByRole("button", {
+      name: "Örnek ödevle devam et",
+    });
+    fireEvent.click(demoButon);
+    expect(pushMock).toHaveBeenCalledWith("/cocuk/matematik?demo=1");
+  });
+
+  it("ag hatasında mevcut internet uyarısı ve yedek demo metni değişmeden kalır", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { container } = render(<VeliSayfasi />);
+    sahteDosyaSec(container);
+
+    fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          "Ödev gönderilirken bağlantı hatası oluştu. İnternetini kontrol edip tekrar dene.",
+        ),
+      ).toBeTruthy();
+    });
+
+    expect(
+      screen.getByRole("button", {
+        name: "İnternet sorunu mu var? Örnek ödevle devam et",
+      }),
+    ).toBeTruthy();
+  });
+
+  it("/veli?plan=guncellendi ile açıldığında Aile planı etkin (demo) bandı görünür", () => {
+    window.history.pushState({}, "", "/veli?plan=guncellendi");
+    render(<VeliSayfasi />);
+
+    expect(screen.getByText("Aile planı etkin (demo)")).toBeTruthy();
+  });
+
+  it("negatif: plan parametresi yokken Aile planı etkin (demo) bandı görünmez", () => {
+    render(<VeliSayfasi />);
+
+    expect(screen.queryByText("Aile planı etkin (demo)")).toBeNull();
   });
 
   it("demo bağlantılarını, özet bağlantısını ve gizlilik notunu içerir", () => {
@@ -267,7 +364,7 @@ describe("/veli paneli", () => {
 });
 
 describe("/veli fotoğraf seçimi", () => {
-  const UYARI = "Bu dosya bir fotoğraf değil. JPG veya PNG seçer misin?";
+  const UYARI = "Bu dosya bir fotoğraf değil. JPG, PNG veya WEBP seçer misin?";
   const asilCreate = URL.createObjectURL;
   const asilRevoke = URL.revokeObjectURL;
   let createMock: ReturnType<typeof vi.fn<(nesne: Blob) => string>>;
@@ -356,6 +453,32 @@ describe("/veli fotoğraf seçimi", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("negatif: image/gif ve image/heic reddedilir, uyarı görünür ve buton pasif kalır", () => {
+    const { container } = render(<VeliSayfasi />);
+    const { alan, buton } = ogeler(container);
+
+    birak(alan, new File(["gif"], "anim.gif", { type: "image/gif" }));
+    expect(screen.getByRole("alert").textContent).toBe(UYARI);
+    expect(buton.disabled).toBe(true);
+    expect(createMock).not.toHaveBeenCalled();
+
+    birak(alan, new File(["heic"], "foto.heic", { type: "image/heic" }));
+    expect(screen.getByRole("alert").textContent).toBe(UYARI);
+    expect(buton.disabled).toBe(true);
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it("image/webp fotoğrafı kabul edilir ve buton aktif olur", () => {
+    const { container } = render(<VeliSayfasi />);
+    const { alan, buton } = ogeler(container);
+
+    birak(alan, new File(["webp"], "odev.webp", { type: "image/webp" }));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("Seçilen fotoğraf: odev.webp")).toBeTruthy();
+    expect(buton.disabled).toBe(false);
+  });
+
   it("input'tan seçimden sonra input değeri boşaltılır", () => {
     const { container } = render(<VeliSayfasi />);
     const { input } = ogeler(container);
@@ -412,7 +535,7 @@ describe("/fiyatlar sayfası", () => {
     expect(container.querySelectorAll("input").length).toBe(0);
   });
 
-  it("Aile planı ödeme simülasyonu planı kaydeder ve /veli rotasına gider", () => {
+  it("Aile planı ödeme simülasyonu planı kaydeder ve /veli?plan=guncellendi rotasına gider", () => {
     render(<FiyatlarSayfasi />);
 
     fireEvent.click(screen.getByRole("button", { name: "Aile planını seç" }));
@@ -422,7 +545,7 @@ describe("/fiyatlar sayfası", () => {
 
     expect(planOku()).toEqual({ tur: "aile_aylik" });
     expect(screen.getByText("Demo: ödeme simüle edildi")).toBeTruthy();
-    expect(pushMock).toHaveBeenCalledWith("/veli");
+    expect(pushMock).toHaveBeenCalledWith("/veli?plan=guncellendi");
   });
 });
 
