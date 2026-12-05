@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VELI_CEREZ_ADI, VELI_CEREZ_DEGERI } from "@/lib/veliGiris";
@@ -116,14 +116,35 @@ describe("Veli ve özet bağlantıları — prefetch={false}", () => {
   });
 
   it("FiyatlarIcerik içindeki tüm /veli bağlantıları prefetch={false} kullanır", () => {
-    render(<FiyatlarIcerik />);
-    const veliBaglantilari = screen
-      .getAllByRole("link")
-      .filter((el) => el.getAttribute("href")?.startsWith("/veli"));
+    const assignMock = vi.fn();
+    const orijinalLocation = window.location;
+    Object.defineProperty(window, "location", {
+      value: { ...orijinalLocation, assign: assignMock },
+      configurable: true,
+      writable: true,
+    });
 
-    expect(veliBaglantilari.length).toBeGreaterThanOrEqual(1);
-    for (const baglanti of veliBaglantilari) {
-      expect(baglanti.getAttribute("data-prefetch")).toBe("false");
+    try {
+      render(<FiyatlarIcerik />);
+      fireEvent.click(screen.getByRole("button", { name: "Aile planını seç" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Demo: ödemeyi simüle et" }),
+      );
+
+      const veliBaglantilari = screen
+        .getAllByRole("link")
+        .filter((el) => el.getAttribute("href")?.startsWith("/veli"));
+
+      expect(veliBaglantilari.length).toBeGreaterThanOrEqual(1);
+      for (const baglanti of veliBaglantilari) {
+        expect(baglanti.getAttribute("data-prefetch")).toBe("false");
+      }
+    } finally {
+      Object.defineProperty(window, "location", {
+        value: orijinalLocation,
+        configurable: true,
+        writable: true,
+      });
     }
   });
 
