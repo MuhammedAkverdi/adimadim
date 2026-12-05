@@ -1,7 +1,7 @@
 export const PLAN_STORAGE_KEY = "adimadim.plan";
 export const PLAN_KULLANIM_STORAGE_KEY = "adimadim.plan.kullanim";
-export const UCRETSIZ_GUNLUK_LIMIT = 3;
-export const AILE_GUNLUK_LIMIT = 50;
+export const UCRETSIZ_GUNLUK_LIMIT = 1;
+export const AILE_GUNLUK_LIMIT = 15;
 
 export type PlanTuru = "ucretsiz" | "aile_aylik" | "aile_yillik";
 
@@ -30,7 +30,7 @@ export const PLAN_BILGILERI: readonly PlanBilgisi[] = [
     fiyatEtiketi: "0 TL",
     aciklama: "AdımAdım'ı evde denemek için temel plan.",
     ozellikler: [
-      "Günde 3 ödev",
+      `Günde ${UCRETSIZ_GUNLUK_LIMIT} ödev`,
       "Matematik ve Türkçe tek kart akışı",
       "3 kademeli Sokratik ipuçları",
       "Odak modu ve cihazda gizlilik",
@@ -40,10 +40,10 @@ export const PLAN_BILGILERI: readonly PlanBilgisi[] = [
     tur: "aile_aylik",
     ad: "Aile",
     fiyatEtiketi: "149 TL / ay",
-    aciklama: "Her akşam sakin ödev rutini için günde 50 ödeve kadar.",
+    aciklama: `Her akşam sakin ödev rutini için günde ${AILE_GUNLUK_LIMIT} ödeve kadar.`,
     rozet: "Önerilen",
     ozellikler: [
-      "Günde 50 ödeve kadar",
+      `Günde ${AILE_GUNLUK_LIMIT} ödeve kadar`,
       "Matematik ve Türkçe tek kart akışı",
       "Akşam veli özeti ve çalışma ipuçları",
       "Odak modu ve cihazda gizlilik",
@@ -56,7 +56,7 @@ export const PLAN_BILGILERI: readonly PlanBilgisi[] = [
     aciklama: "Tüm okul yılı boyunca kesintisiz ve avantajlı plan.",
     rozet: "%28 tasarruf",
     ozellikler: [
-      "Günde 50 ödeve kadar",
+      `Günde ${AILE_GUNLUK_LIMIT} ödeve kadar`,
       "Aylık plana göre 498 TL avantaj",
       "Akşam veli özeti ve çalışma ipuçları",
       "Odak modu ve cihazda gizlilik",

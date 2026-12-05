@@ -8,6 +8,7 @@ import {
   planAboneOl,
   planOku,
   type PlanTuru,
+  UCRETSIZ_GUNLUK_LIMIT,
 } from "@/lib/plan";
 import { DekorLekeler } from "./DekorLekeler";
 
@@ -81,8 +82,8 @@ export function FiyatlarIcerik({
               Ailen için sade ve şeffaf planlar
             </h1>
             <p className="text-[19px] leading-relaxed text-metin-ikincil">
-              Günde 3 ödevle ücretsiz başla; her akşam sakin ödev rutini için
-              istediğin zaman Aile planına geç.
+              Günde {UCRETSIZ_GUNLUK_LIMIT} ödevle ücretsiz başla; her akşam
+              sakin ödev rutini için istediğin zaman Aile planına geç.
             </p>
           </div>
           <Mascot hal="mutlu" boyut={148} className="shrink-0" />

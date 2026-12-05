@@ -18,7 +18,7 @@ import { VeliPaneli } from "@/components/parent/VeliPaneli";
 import { defterKontrol, type DefterSoru } from "@/lib/ai/defter";
 import type { ModelCagirici } from "@/lib/ai/gemini";
 import { akisBaslat } from "@/lib/check/akis";
-import { planYaz } from "@/lib/plan";
+import { planYaz, UCRETSIZ_GUNLUK_LIMIT } from "@/lib/plan";
 import { odevDogrula } from "@/lib/schema";
 import { olayEkle, oturumBaslat } from "@/lib/session/oturum";
 import { VELI_CEREZ_ADI } from "@/lib/veliGiris";
@@ -278,7 +278,10 @@ describe("T59-5: Ödev hazır kartı görünürken günlük limit alert'i göste
     planYaz("ucretsiz");
     window.localStorage.setItem(
       GUNLUK_YUKLEME_STORAGE_KEY,
-      JSON.stringify({ tarih: yerelTarihAnahtari(), sayi: 2 }),
+      JSON.stringify({
+        tarih: yerelTarihAnahtari(),
+        sayi: UCRETSIZ_GUNLUK_LIMIT - 1,
+      }),
     );
 
     const odev = ornekOdev();
@@ -313,7 +316,10 @@ describe("T59-5: Ödev hazır kartı görünürken günlük limit alert'i göste
     planYaz("ucretsiz");
     window.localStorage.setItem(
       GUNLUK_YUKLEME_STORAGE_KEY,
-      JSON.stringify({ tarih: yerelTarihAnahtari(), sayi: 3 }),
+      JSON.stringify({
+        tarih: yerelTarihAnahtari(),
+        sayi: UCRETSIZ_GUNLUK_LIMIT,
+      }),
     );
 
     render(<VeliPaneli />);

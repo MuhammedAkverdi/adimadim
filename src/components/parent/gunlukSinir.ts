@@ -31,9 +31,9 @@ export function gunlukYuklemeLimiti(tur: PlanTuru = planOku().tur): number {
 
 export function gunlukSinirMesaji(tur: PlanTuru): string {
   if (tur === "ucretsiz") {
-    return "Bugünlük 3 ödev hakkın doldu. Yarın yeniden yükleyebilir ya da Aile planına geçebilirsin.";
+    return `Bugünlük ${UCRETSIZ_GUNLUK_LIMIT} ödev hakkın doldu. Yarın yeniden yükleyebilir ya da Aile planına geçebilirsin.`;
   }
-  return "Bugünlük 50 ödev sınırına ulaştın. Yarın devam edelim.";
+  return `Bugünlük ${AILE_GUNLUK_LIMIT} ödev sınırına ulaştın. Yarın devam edelim.`;
 }
 
 function depoAl(): Storage | null {

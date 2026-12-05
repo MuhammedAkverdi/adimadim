@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Card, Chip, Mascot } from "@/components/ui";
+import { AILE_GUNLUK_LIMIT, UCRETSIZ_GUNLUK_LIMIT } from "@/lib/plan";
 
 export interface PaywallKartiProps {
   onKapat?: () => void;
@@ -20,11 +21,11 @@ export function PaywallKarti({ onKapat }: PaywallKartiProps) {
           <div className="space-y-2">
             <Chip renk="sari">Günlük limit doldu</Chip>
             <h3 className="font-baslik text-[26px] font-extrabold leading-tight text-metin-ana">
-              Bugünlük 3 ödev hakkın tamamlandı
+              Bugünkü {UCRETSIZ_GUNLUK_LIMIT} ödev hakkın tamamlandı
             </h3>
             <p className="text-[16px] leading-relaxed text-metin-ikincil">
-              Yarın yeniden yükleyebilir ya da Aile planına geçerek günde 50
-              ödeve kadar devam edebilirsin.
+              Yarın yeniden yükleyebilir ya da Aile planına geçerek günde{" "}
+              {AILE_GUNLUK_LIMIT} ödeve kadar devam edebilirsin.
             </p>
           </div>
         </div>
