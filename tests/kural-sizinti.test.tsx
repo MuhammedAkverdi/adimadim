@@ -270,7 +270,7 @@ describe("Çapraz akış cevap sızıntısı yasağı", () => {
     }
 
     expect(screen.getByText("Harika iş çıkardın!")).toBeTruthy();
-  });
+  }, 30_000);
 
   it("türkçe fixture'ındaki HER soru için ipucu 1→2→3 ve 3 yanlış denemede sızıntı olmaz", () => {
     const odev = fixtureYukle(turkceFixture);

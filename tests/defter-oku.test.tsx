@@ -38,6 +38,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function yardimPaneliniAc() {
+  fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
+}
+
 function defterFotoYukle() {
   const dosyaGirdisi = screen.getByTestId("defter-dosya-girdisi");
   const dosya = new File([new Uint8Array([1, 2, 3])], "defter.jpg", {
@@ -47,18 +51,19 @@ function defterFotoYukle() {
 }
 
 describe("T41: Matematikte her zaman Defterimi oku (yazılı + sesli geri bildirim)", () => {
-  it("otomatik matematik sorusunda ilk anda görünür ve Sesli Oku'nun hemen sağındadır", () => {
+  it("otomatik matematik sorusunda Yardım panelinde görünür (kapalıyken kartta yok)", () => {
     render(<MatematikAkisi odev={DEMO_ODEV} />);
 
-    const sesliOkuBtn = screen.getByRole("button", { name: "Sesli Oku" });
+    expect(
+      screen.queryByRole("button", { name: "Defterimi oku" }),
+    ).toBeNull();
+
+    yardimPaneliniAc();
+    const dialog = screen.getByRole("dialog", { name: "Yardım" });
     const defterOkuBtn = screen.getByRole("button", { name: "Defterimi oku" });
 
     expect(defterOkuBtn).toBeTruthy();
-    expect(
-      sesliOkuBtn.compareDocumentPosition(defterOkuBtn) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(sesliOkuBtn.parentElement).toBe(defterOkuBtn.parentElement);
+    expect(dialog.contains(defterOkuBtn)).toBe(true);
   });
 
   it.each<Ders>(["turkce", "fen", "sosyal"])(
@@ -103,6 +108,7 @@ describe("T41: Matematikte her zaman Defterimi oku (yazılı + sesli geri bildir
 
     render(<MatematikAkisi odev={DEMO_ODEV} />);
 
+    yardimPaneliniAc();
     defterFotoYukle();
 
     const beklenenMetin =
@@ -173,6 +179,7 @@ describe("T41: Matematikte her zaman Defterimi oku (yazılı + sesli geri bildir
     render(<MatematikAkisi odev={DEMO_ODEV} />);
 
     const ilkSoruGovde = DEMO_ODEV.sorular[0].govde;
+    yardimPaneliniAc();
     defterFotoYukle();
 
     const beklenenMetin =
@@ -211,6 +218,7 @@ describe("T41: Matematikte her zaman Defterimi oku (yazılı + sesli geri bildir
     });
 
     render(<MatematikAkisi odev={DEMO_ODEV} />);
+    yardimPaneliniAc();
     defterFotoYukle();
 
     expect(screen.getByText("Adım defterini okuyor…")).toBeTruthy();
@@ -260,6 +268,7 @@ describe("T41: Matematikte her zaman Defterimi oku (yazılı + sesli geri bildir
     );
 
     render(<MatematikAkisi odev={DEMO_ODEV} />);
+    yardimPaneliniAc();
     defterFotoYukle();
 
     const beklenen =
@@ -322,13 +331,10 @@ describe("T41: Matematikte her zaman Defterimi oku (yazılı + sesli geri bildir
 
     render(<MatematikAkisi odev={DEMO_ODEV} />);
 
-    const sesliOkuBtn = screen.getByRole("button", { name: "Sesli Oku" });
+    yardimPaneliniAc();
+    const dialog = screen.getByRole("dialog", { name: "Yardım" });
     const defterOkuBtn = screen.getByRole("button", { name: "Defterimi oku" });
-    expect(defterOkuBtn.textContent?.trim()).toBe("");
-    expect(
-      sesliOkuBtn.compareDocumentPosition(defterOkuBtn) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(dialog.contains(defterOkuBtn)).toBe(true);
 
     defterFotoYukle();
 

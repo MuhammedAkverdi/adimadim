@@ -3,6 +3,7 @@ export type StepStoneDurum = "bitti" | "simdi" | "sirada" | "atlandi";
 export interface StepStoneProps {
   durum: StepStoneDurum;
   adimNo: number;
+  kompakt?: boolean;
   onSec?: () => void;
   className?: string;
 }
@@ -20,9 +21,17 @@ const DURUM_STIL: Record<StepStoneDurum, string> = {
   atlandi: "border-2 border-sari bg-sari-acik text-metin-ana",
 };
 
+const DURUM_STIL_KOMPAKT: Record<StepStoneDurum, string> = {
+  bitti: "bg-yesil text-metin-ters",
+  simdi: "bg-sari text-metin-ters shadow-[0_0_0_4px_#FFE7A3]",
+  sirada: "bg-cizgi text-metin-ikincil",
+  atlandi: "border-2 border-sari bg-sari-acik text-metin-ana",
+};
+
 export function StepStone({
   durum,
   adimNo,
+  kompakt = false,
   onSec,
   className = "",
 }: StepStoneProps) {
@@ -31,9 +40,15 @@ export function StepStone({
     durum === "atlandi"
       ? `Adım ${guvenliNo}: atlandı, sonra dönebilirsin`
       : `Adım ${guvenliNo}, ${DURUM_ETIKET[durum]}`;
+  const boyutSinif = kompakt
+    ? "h-8 w-10 rounded-[16px]"
+    : "h-12 w-16 rounded-[24px]";
+  const durumSinif = kompakt ? DURUM_STIL_KOMPAKT[durum] : DURUM_STIL[durum];
+  const ikonBoyut = kompakt ? 16 : 24;
   const ortakSinif = [
-    "inline-flex h-12 w-16 shrink-0 items-center justify-center rounded-[24px]",
-    DURUM_STIL[durum],
+    "inline-flex shrink-0 items-center justify-center",
+    boyutSinif,
+    durumSinif,
     className,
   ]
     .filter(Boolean)
@@ -44,6 +59,7 @@ export function StepStone({
       <span
         role="listitem"
         aria-label={etiket}
+        data-kompakt={kompakt ? "true" : "false"}
         className="inline-flex shrink-0"
       >
         <button
@@ -57,7 +73,10 @@ export function StepStone({
         >
           <span
             aria-hidden="true"
-            className="font-baslik text-[22px] font-extrabold leading-none"
+            className={[
+              "font-baslik font-extrabold leading-none",
+              kompakt ? "text-[16px]" : "text-[22px]",
+            ].join(" ")}
           >
             ?
           </span>
@@ -71,12 +90,13 @@ export function StepStone({
       role="listitem"
       aria-label={etiket}
       aria-current={durum === "simdi" ? "step" : undefined}
+      data-kompakt={kompakt ? "true" : "false"}
       className={ortakSinif}
     >
       {durum === "bitti" ? (
         <svg
-          width="24"
-          height="24"
+          width={ikonBoyut}
+          height={ikonBoyut}
           viewBox="0 0 32 32"
           fill="none"
           aria-hidden="true"
@@ -92,8 +112,8 @@ export function StepStone({
       ) : null}
       {durum === "simdi" ? (
         <svg
-          width="24"
-          height="24"
+          width={ikonBoyut}
+          height={ikonBoyut}
           viewBox="0 0 32 32"
           fill="none"
           aria-hidden="true"
@@ -107,7 +127,10 @@ export function StepStone({
       {durum === "atlandi" ? (
         <span
           aria-hidden="true"
-          className="font-baslik text-[22px] font-extrabold leading-none"
+          className={[
+            "font-baslik font-extrabold leading-none",
+            kompakt ? "text-[16px]" : "text-[22px]",
+          ].join(" ")}
         >
           ?
         </span>

@@ -46,6 +46,7 @@ import { AdimBalonu } from "./AdimBalonu";
 import { canliIpucuIste, defterKontrolIste } from "./canliAi";
 import { DefterKamera } from "./DefterKamera";
 import { KartGezinme } from "./KartGezinme";
+import { YardimPaneli } from "./YardimPaneli";
 import {
   BOS_CEVAP_MESAJ,
   CEVAP_BEKLEME_MESAJ,
@@ -188,7 +189,7 @@ export function MatematikAkisi({
   const [cevapOdaklandi, setCevapOdaklandi] = useState(false);
 
   const canliAbortRef = useRef<AbortController | null>(null);
-  const yardimBolumuRef = useRef<HTMLElement | null>(null);
+  const yardimBtnRef = useRef<HTMLButtonElement | null>(null);
   const sonOtomatikOkunanKartRef = useRef<string | null>(null);
 
   const onOlayRef = useRef(onOlay);
@@ -263,15 +264,6 @@ export function MatematikAkisi({
       }
     }
   }, [odakModu, durum.asama, durum.soruIndeks, odakMolaAcik, aktifSoru.id, soruOkumaMetni, sesliOkumaVar]);
-
-  // Yardım bölümü açılınca yatay kaydırma yapmadan odakla ve dikeyde görünür kıl
-  useEffect(() => {
-    if (durum.asama !== "kart" || !yardimAcik) return;
-    const bolum = yardimBolumuRef.current;
-    if (!bolum) return;
-    bolum.focus({ preventScroll: true });
-    bolum.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-  }, [durum.asama, yardimAcik]);
 
   // Sayfadan çıkılırken sesli okumayı ve devam eden canlı AI isteklerini durdur
   useEffect(() => {
@@ -796,7 +788,7 @@ export function MatematikAkisi({
     return (
       <div
         className={[
-          "relative min-h-screen overflow-x-clip",
+          "relative flex h-[100dvh] flex-col overflow-hidden",
           odakModu ? "bg-zemin" : "bg-mavi-acik",
         ].join(" ")}
       >
@@ -810,11 +802,15 @@ export function MatematikAkisi({
           </div>
         ) : null}
 
-        <TopBar>
+        <TopBar className="shrink-0">
+          <OdakToggle />
+        </TopBar>
+
+        <div className="relative z-10 mx-auto flex w-full max-w-[1040px] shrink-0 justify-center px-4 pt-1 sm:px-6">
           {odakModu ? (
             <span
               data-testid="kalan-kart"
-              className="font-arayuz text-[20px] font-extrabold text-metin-ana"
+              className="font-arayuz text-[18px] font-extrabold text-metin-ana"
             >
               {`${kalanKart} kart kaldı`}
             </span>
@@ -829,10 +825,9 @@ export function MatematikAkisi({
               cozulenler={durum.cozulenSoruIndeksleri}
             />
           )}
-          <OdakToggle />
-        </TopBar>
+        </div>
 
-        <main className="relative z-10 mx-auto flex max-w-[1040px] flex-col items-center justify-center gap-10 px-6 py-10 md:flex-row md:py-16">
+        <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col items-center justify-center gap-8 overflow-y-auto px-6 py-6 md:flex-row">
           <motion.div
             key={`mola-${molaSayacAnahtari}`}
             initial={gecisBaslangic}
@@ -923,7 +918,7 @@ export function MatematikAkisi({
     const toplamMola = durum.toplamMolaSayisi + odakMolaSayisi;
 
     return (
-      <div className="relative min-h-screen overflow-x-clip bg-zemin">
+      <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-zemin">
         {!odakModu ? (
           <div
             aria-hidden="true"
@@ -934,9 +929,13 @@ export function MatematikAkisi({
           </div>
         ) : null}
 
-        <TopBar>
+        <TopBar className="shrink-0">
+          <OdakToggle />
+        </TopBar>
+
+        <div className="relative z-10 mx-auto flex w-full max-w-[1040px] shrink-0 justify-center px-4 pt-1 sm:px-6">
           {odakModu ? (
-            <span className="font-arayuz text-[20px] font-extrabold text-metin-ana">
+            <span className="font-arayuz text-[18px] font-extrabold text-metin-ana">
               0 kart kaldı
             </span>
           ) : (
@@ -946,10 +945,9 @@ export function MatematikAkisi({
               cozulenler={durum.cozulenSoruIndeksleri}
             />
           )}
-          <OdakToggle />
-        </TopBar>
+        </div>
 
-        <main className="relative z-10 mx-auto flex max-w-[820px] flex-col items-center px-6 py-10 text-center sm:py-16">
+        <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[820px] flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-6 text-center">
           <motion.div
             key="bitti-kutlama"
             initial={gecisBaslangic}
@@ -1012,7 +1010,7 @@ export function MatematikAkisi({
 
     if (ipucuMetni) {
       return (
-        <div className="relative min-h-screen overflow-x-clip bg-zemin">
+        <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-zemin">
           {!odakModu ? (
             <div
               aria-hidden="true"
@@ -1023,46 +1021,52 @@ export function MatematikAkisi({
             </div>
           ) : null}
 
-          <TopBar>
-            {odakModu ? (
-              <span
-                data-testid="kalan-kart"
-                className="font-arayuz text-[20px] font-extrabold text-metin-ana"
-              >
-                {`${kalanKart} kart kaldı`}
-              </span>
-            ) : (
-              <StepTrack
-                toplam={odev.sorular.length}
-                simdiki={durum.soruIndeks + 1}
-                cozulenler={durum.cozulenSoruIndeksleri}
-                onAdimSec={handleKartaGit}
-              />
-            )}
+          <TopBar className="shrink-0">
             <OdakToggle />
             {!odakModu ? (
               <Timer kalanSn={kartSayaci.kalanSn} toplamSn={KART_SURESI_SN} />
             ) : null}
           </TopBar>
 
-          <main className="relative z-10 mx-auto flex max-w-[1040px] flex-col gap-6 px-4 py-4 sm:px-6 sm:py-8">
+          <div className="relative z-10 mx-auto flex w-full max-w-[1040px] shrink-0 flex-col items-center gap-2.5 px-4 pt-2 pb-1 sm:px-6">
             <KartGezinme
               geriMumkun={durum.soruIndeks > 0}
               ileriMumkun={durum.soruIndeks < durum.toplamSoru - 1}
               onGeri={() => handleKartaGit(durum.soruIndeks - 1)}
               onIleri={() => handleKartaGit(durum.soruIndeks + 1)}
+              className="shrink-0"
             />
-            <div className="rounded-[28px] border-2 border-cizgi bg-kart/90 px-7 py-5 font-arayuz text-[22px] font-bold text-metin-ikincil">
-              {aktifSoru.govde}
+            <div className="flex w-full shrink-0 justify-center">
+              {odakModu ? (
+                <span
+                  data-testid="kalan-kart"
+                  className="font-arayuz text-[18px] font-extrabold text-metin-ana"
+                >
+                  {`${kalanKart} kart kaldı`}
+                </span>
+              ) : (
+                <StepTrack
+                  toplam={odev.sorular.length}
+                  simdiki={durum.soruIndeks + 1}
+                  cozulenler={durum.cozulenSoruIndeksleri}
+                  onAdimSec={handleKartaGit}
+                />
+              )}
             </div>
+          </div>
 
-            <motion.div
-              key={`ipucu-${durum.soruIndeks}-${durum.mikroAdimIndeks}-${gosterilenSeviye}`}
-              initial={gecisBaslangic}
-              animate={gecisHedef}
-              transition={{ duration: odakModu ? 0 : 0.3, ease: "easeOut" }}
-              className="flex flex-col items-center gap-8 md:flex-row md:items-end"
-            >
+          <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col gap-4 overflow-y-auto px-4 pt-2 pb-4 sm:px-6">
+              <div className="rounded-[28px] border-2 border-cizgi bg-kart/90 px-7 py-5 font-arayuz text-[22px] font-bold text-metin-ikincil">
+                {aktifSoru.govde}
+              </div>
+
+              <motion.div
+                key={`ipucu-${durum.soruIndeks}-${durum.mikroAdimIndeks}-${gosterilenSeviye}`}
+                initial={gecisBaslangic}
+                animate={gecisHedef}
+                transition={{ duration: odakModu ? 0 : 0.3, ease: "easeOut" }}
+                className="flex flex-col items-center gap-8 md:flex-row md:items-end"
+              >
               {!odakModu ? (
                 <div className="shrink-0">
                   <Mascot hal="dusunen" boyut={200} />
@@ -1138,7 +1142,7 @@ export function MatematikAkisi({
     <div
       onPointerDownCapture={odakEtkilesimdeSesiDurdur}
       onKeyDownCapture={odakEtkilesimdeSesiDurdur}
-      className="relative min-h-screen overflow-x-clip bg-zemin"
+      className="relative flex h-[100dvh] flex-col overflow-hidden bg-zemin"
     >
       {!odakModu ? (
         <div
@@ -1150,43 +1154,52 @@ export function MatematikAkisi({
         </div>
       ) : null}
 
-      <TopBar>
-        {odakModu ? (
-          <span
-            data-testid="kalan-kart"
-            className="font-arayuz text-[20px] font-extrabold text-metin-ana"
-          >
-            {`${kalanKart} kart kaldı`}
-          </span>
-        ) : (
-          <StepTrack
-            toplam={odev.sorular.length}
-            simdiki={durum.soruIndeks + 1}
-            cozulenler={durum.cozulenSoruIndeksleri}
-            onAdimSec={handleKartaGit}
-          />
-        )}
+      <TopBar className="shrink-0">
         <OdakToggle />
         {!odakModu ? (
           <Timer kalanSn={kartSayaci.kalanSn} toplamSn={KART_SURESI_SN} />
         ) : null}
       </TopBar>
 
-      <main className="relative z-10 mx-auto flex max-w-[1040px] flex-col items-center gap-4 px-4 py-4 sm:px-6 sm:py-8">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1040px] shrink-0 flex-col items-center gap-2.5 px-4 pt-2 pb-1 sm:px-6">
         <KartGezinme
           geriMumkun={durum.soruIndeks > 0}
           ileriMumkun={durum.soruIndeks < durum.toplamSoru - 1}
           onGeri={() => handleKartaGit(durum.soruIndeks - 1)}
           onIleri={() => handleKartaGit(durum.soruIndeks + 1)}
+          className="shrink-0"
         />
+        <div className="flex w-full shrink-0 justify-center">
+          {odakModu ? (
+            <span
+              data-testid="kalan-kart"
+              className="font-arayuz text-[18px] font-extrabold text-metin-ana"
+            >
+              {`${kalanKart} kart kaldı`}
+            </span>
+          ) : (
+            <StepTrack
+              toplam={odev.sorular.length}
+              simdiki={durum.soruIndeks + 1}
+              cozulenler={durum.cozulenSoruIndeksleri}
+              onAdimSec={handleKartaGit}
+            />
+          )}
+        </div>
+      </div>
+
+      <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col items-center px-4 pt-2 pb-4 sm:px-6">
         <motion.div
           key={`kart-${durum.soruIndeks}-${durum.asama}`}
           initial={gecisBaslangic}
           animate={gecisHedef}
           transition={{ duration: gecisSure, ease: "easeOut" }}
-          className="w-full min-w-0"
+          className="flex min-h-0 w-full flex-1 flex-col pb-3"
         >
-          <Card className="w-full min-w-0">
+          <Card
+            data-testid="soru-karti"
+            className="max-h-full w-full min-w-0 overflow-y-auto !px-6 !py-6 sm:!px-12 sm:!py-8"
+          >
             {odakModu ? (
               durum.asama === "kart" ? (
                 <p
@@ -1471,15 +1484,6 @@ export function MatematikAkisi({
                   </>
                 ) : null}
 
-                {matematikOtomatikDefterOku && !kilitli ? (
-                  <AdimBalonu
-                    mesaj={defterOkuMesaj}
-                    yukleniyor={defterOkuYukleniyor}
-                    yukleniyorMetni={DEFTER_OKU_BEKLEME_MESAJ}
-                    onSesliOku={sesliOkumaVar ? sesliOkuVeyaDurdur : null}
-                  />
-                ) : null}
-
                 {!odakModu && kartSayaci.sureBitti ? (
                   <div
                     role="status"
@@ -1502,9 +1506,11 @@ export function MatematikAkisi({
                 {odakModu ? (
                   <div className="mt-6 flex flex-nowrap items-center gap-3 border-t-2 border-cizgi/70 pt-5">
                     <button
+                      ref={yardimBtnRef}
                       type="button"
                       aria-label="Yardım iste"
                       title="Yardım iste"
+                      aria-haspopup="dialog"
                       aria-expanded={yardimAcik}
                       aria-controls="yardim-bolumu"
                       disabled={kilitli}
@@ -1558,22 +1564,14 @@ export function MatematikAkisi({
                         boyut="kompakt"
                         varyant="ikincil"
                       />
-                    ) : matematikOtomatikDefterOku ? (
-                      <DefterKamera
-                        onDosyaSec={handleDefterDosyaSec}
-                        onHata={handleDefterOkuHata}
-                        yukleniyor={defterOkuYukleniyor}
-                        disabled={kilitli}
-                        etiket={DEFTER_OKU_BUTON_METNI}
-                        boyut="ikon"
-                        varyant="ikincil"
-                      />
                     ) : null}
                   </div>
                 ) : aktifSoru.kontrol === "kendin_isaretle" ? (
                   <div className="mt-6 flex flex-wrap items-center gap-3 border-t-2 border-cizgi/70 pt-5">
                     <button
+                      ref={yardimBtnRef}
                       type="button"
+                      aria-haspopup="dialog"
                       aria-expanded={yardimAcik}
                       aria-controls="yardim-bolumu"
                       disabled={kilitli}
@@ -1654,143 +1652,145 @@ export function MatematikAkisi({
                           </span>
                         </button>
                       ) : null}
-
-                      {matematikOtomatikDefterOku ? (
-                        <DefterKamera
-                          onDosyaSec={handleDefterDosyaSec}
-                          onHata={handleDefterOkuHata}
-                          yukleniyor={defterOkuYukleniyor}
-                          disabled={kilitli}
-                          etiket={DEFTER_OKU_BUTON_METNI}
-                          boyut="kompakt"
-                          varyant="ikincil"
-                        />
-                      ) : null}
                     </div>
 
-                    <Button
-                      varyant="ikincil"
-                      ikon="/maskot/kaplumbaga-mutlu.svg"
+                    <button
+                      ref={yardimBtnRef}
+                      type="button"
+                      aria-haspopup="dialog"
                       aria-expanded={yardimAcik}
                       aria-controls="yardim-bolumu"
                       disabled={kilitli}
                       onClick={() => setYardimAcik((acik) => !acik)}
-                      className="max-w-full"
+                      className="inline-flex min-h-[56px] max-w-full cursor-pointer items-center justify-center gap-3 rounded-[24px] border-[3px] border-cizgi bg-kart pl-3.5 pr-6 font-baslik text-[22px] font-extrabold leading-none text-yesil-koyu shadow-[0_5px_0_var(--cizgi)] select-none active:enabled:translate-y-0.5 active:enabled:shadow-[0_2px_0_var(--cizgi)] hover:bg-yesil-acik/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      Yardım iste
-                    </Button>
+                      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-yesil-acik">
+                        <Image
+                          src="/maskot/kaplumbaga-mutlu.svg"
+                          alt=""
+                          width={24}
+                          height={24}
+                          unoptimized
+                          aria-hidden="true"
+                          className="h-6 w-6 object-contain"
+                        />
+                      </span>
+                      <span>Yardım iste</span>
+                    </button>
                   </div>
                 )}
               </div>
             )}
           </Card>
         </motion.div>
-
-        {durum.asama === "kart" && yardimAcik ? (
-          <section
-            ref={yardimBolumuRef}
-            id="yardim-bolumu"
-            data-testid="yardim-bolumu"
-            aria-label="Yardım bölümü"
-            tabIndex={-1}
-            className="mt-5 w-full min-w-0 rounded-[32px] border-[3px] border-cizgi bg-kart p-5 shadow-[0_8px_0_var(--cizgi)] focus:outline-none sm:p-7"
-          >
-            <div className="flex flex-col gap-5">
-              <div>
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-baslik text-[20px] font-extrabold text-metin-ana">
-                    Küçük adım
-                  </p>
-                  {cokluMikroAdim ? (
-                    <span className="font-arayuz text-[15px] font-bold text-metin-ikincil">
-                      {`Küçük adım ${durum.mikroAdimIndeks + 1} / ${aktifSoru.mikro_adimlar.length}`}
-                    </span>
-                  ) : null}
-                </div>
-
-                <StickyNote>
-                  <p className="font-okuma text-[20px] leading-[1.45] sm:text-[22px]">
-                    {aktifMikroAdim.yonerge}
-                  </p>
-                </StickyNote>
-
-                {sonrakiMikroAdimVar ? (
-                  <div className="mt-3">
-                    <button
-                      type="button"
-                      onClick={handleMikroAdimIlerle}
-                      className="min-h-[44px] max-w-full cursor-pointer rounded-[16px] border-2 border-cizgi bg-zemin px-4 py-2 text-left font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
-                    >
-                      Bu adımı yaptım, sıradaki küçük adım
-                    </button>
-                  </div>
-                ) : null}
-              </div>
-
-              {ipucuSayisi > 0 && durum.ipucuSeviyesi < ipucuSayisi ? (
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button
-                    varyant="ipucu"
-                    ikon="/ikon/ampul.svg"
-                    disabled={kilitli}
-                    onClick={handleIpucuIste}
-                    className="max-w-full"
-                  >
-                    İpucu al
-                  </Button>
-                </div>
-              ) : null}
-
-              <AdimBalonu
-                mesaj={balonMesaj}
-                altMesaj={balonAltMesaj}
-                yukleniyor={balonYukleniyor}
-                onSesliOku={sesliOkumaVar ? sesliOkuVeyaDurdur : null}
-                className="mt-0"
-              />
-
-              {canliAiDestekli && !kilitli ? (
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-wrap items-center gap-3">
-                    {!adimaAnlatAcik ? (
-                      <AdimaAnlat
-                        acik={false}
-                        onAcikDegis={setAdimaAnlatAcik}
-                        onGonder={handleAdimaAnlatGonder}
-                        yukleniyor={balonYukleniyor}
-                        disabled={kilitli}
-                      />
-                    ) : null}
-                  </div>
-
-                  {adimaAnlatAcik ? (
-                    <AdimaAnlat
-                      acik={true}
-                      onAcikDegis={setAdimaAnlatAcik}
-                      onGonder={handleAdimaAnlatGonder}
-                      yukleniyor={balonYukleniyor}
-                      disabled={kilitli}
-                    />
-                  ) : null}
-                </div>
-              ) : null}
-
-              <div className="flex justify-end border-t-2 border-cizgi/60 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setYardimAcik(false)}
-                  className={[
-                    "cursor-pointer rounded-[16px] border-2 border-cizgi bg-zemin px-5 py-2 font-arayuz text-[16px] font-extrabold text-metin-ikincil hover:bg-sari-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60",
-                    odakModu ? "min-h-[56px]" : "min-h-[44px]",
-                  ].join(" ")}
-                >
-                  Kapat
-                </button>
-              </div>
-            </div>
-          </section>
-        ) : null}
       </main>
+
+      <YardimPaneli
+        acik={durum.asama === "kart" && yardimAcik}
+        onKapat={() => setYardimAcik(false)}
+        tetikleyiciRef={yardimBtnRef}
+        id="yardim-bolumu"
+      >
+        <div>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="font-baslik text-[20px] font-extrabold text-metin-ana">
+              Küçük adım
+            </p>
+            {cokluMikroAdim ? (
+              <span className="font-arayuz text-[15px] font-bold text-metin-ikincil">
+                {`Küçük adım ${durum.mikroAdimIndeks + 1} / ${aktifSoru.mikro_adimlar.length}`}
+              </span>
+            ) : null}
+          </div>
+
+          <StickyNote>
+            <p className="font-okuma text-[20px] leading-[1.45] sm:text-[22px]">
+              {aktifMikroAdim.yonerge}
+            </p>
+          </StickyNote>
+
+          {sonrakiMikroAdimVar ? (
+            <div className="mt-3">
+              <button
+                type="button"
+                onClick={handleMikroAdimIlerle}
+                className="min-h-[44px] max-w-full cursor-pointer rounded-[16px] border-2 border-cizgi bg-zemin px-4 py-2 text-left font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+              >
+                Bu adımı yaptım, sıradaki küçük adım
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        {ipucuSayisi > 0 && durum.ipucuSeviyesi < ipucuSayisi ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              varyant="ipucu"
+              ikon="/ikon/ampul.svg"
+              disabled={kilitli}
+              onClick={handleIpucuIste}
+              className="max-w-full"
+            >
+              İpucu al
+            </Button>
+          </div>
+        ) : null}
+
+        <AdimBalonu
+          mesaj={balonMesaj}
+          altMesaj={balonAltMesaj}
+          yukleniyor={balonYukleniyor}
+          onSesliOku={sesliOkumaVar ? sesliOkuVeyaDurdur : null}
+          className="mt-0"
+        />
+
+        {canliAiDestekli && !kilitli ? (
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-3">
+              {!adimaAnlatAcik ? (
+                <AdimaAnlat
+                  acik={false}
+                  onAcikDegis={setAdimaAnlatAcik}
+                  onGonder={handleAdimaAnlatGonder}
+                  yukleniyor={balonYukleniyor}
+                  disabled={kilitli}
+                />
+              ) : null}
+            </div>
+
+            {adimaAnlatAcik ? (
+              <AdimaAnlat
+                acik={true}
+                onAcikDegis={setAdimaAnlatAcik}
+                onGonder={handleAdimaAnlatGonder}
+                yukleniyor={balonYukleniyor}
+                disabled={kilitli}
+              />
+            ) : null}
+          </div>
+        ) : null}
+
+        {matematikOtomatikDefterOku && !kilitli ? (
+          <div className="flex flex-col gap-3 border-t-2 border-cizgi/60 pt-4">
+            <DefterKamera
+              onDosyaSec={handleDefterDosyaSec}
+              onHata={handleDefterOkuHata}
+              yukleniyor={defterOkuYukleniyor}
+              disabled={kilitli}
+              etiket={DEFTER_OKU_BUTON_METNI}
+              boyut="kompakt"
+              varyant="ikincil"
+            />
+            <AdimBalonu
+              mesaj={defterOkuMesaj}
+              yukleniyor={defterOkuYukleniyor}
+              yukleniyorMetni={DEFTER_OKU_BEKLEME_MESAJ}
+              onSesliOku={sesliOkumaVar ? sesliOkuVeyaDurdur : null}
+              className="mt-0"
+            />
+          </div>
+        ) : null}
+      </YardimPaneli>
     </div>
   );
 }

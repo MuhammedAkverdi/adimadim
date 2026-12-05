@@ -12,6 +12,7 @@ import {
 } from "react";
 import { AdimBalonu } from "@/components/child/AdimBalonu";
 import { DefterKamera } from "@/components/child/DefterKamera";
+import { YardimPaneli } from "@/components/child/YardimPaneli";
 import {
   SoruGorseli,
   soruOkumaMetniOlustur,
@@ -145,6 +146,7 @@ export function SoruKarti({
   const [cevapOdaklandi, setCevapOdaklandi] = useState(false);
   const defterAbortRef = useRef<AbortController | null>(null);
   const sonOtomatikOkunanIdRef = useRef<string | null>(null);
+  const yardimBtnRef = useRef<HTMLButtonElement | null>(null);
   const sesli = useSesliOkumaVar();
   const okunan = useOkunanMetin();
   const odakModu = useOdak();
@@ -365,9 +367,12 @@ export function SoruKarti({
     <div
       onPointerDownCapture={odakEtkilesimdeSesiDurdur}
       onKeyDownCapture={odakEtkilesimdeSesiDurdur}
-      className="mx-auto flex w-full max-w-[820px] min-w-0 flex-col gap-6"
+      className="mx-auto flex min-h-0 w-full max-w-[820px] min-w-0 flex-1 flex-col gap-4 overflow-y-auto pb-2"
     >
-      <Card data-testid="soru-karti" className="w-full min-w-0 !px-5 !py-6 sm:!px-12 sm:!py-10">
+      <Card
+        data-testid="soru-karti"
+        className="w-full min-w-0 shrink-0 !px-5 !py-6 sm:!px-10 sm:!py-8"
+      >
         {odakModu ? (
           !bitti ? (
             <p
@@ -556,9 +561,11 @@ export function SoruKarti({
         {odakModu ? (
           <div className="mt-6 flex flex-nowrap items-center gap-3 border-t-2 border-cizgi/70 pt-5">
             <button
+              ref={yardimBtnRef}
               type="button"
               aria-label="Yardım iste"
               title="Yardım iste"
+              aria-haspopup="dialog"
               aria-expanded={yardimAcik}
               aria-controls={yardimPanelId}
               disabled={bitti && !yardimAcik}
@@ -624,7 +631,9 @@ export function SoruKarti({
         ) : (
           <div className="mt-6 flex flex-wrap items-center gap-3 border-t-2 border-cizgi/70 pt-5">
             <button
+              ref={yardimBtnRef}
               type="button"
+              aria-haspopup="dialog"
               aria-expanded={yardimAcik}
               aria-controls={yardimPanelId}
               disabled={bitti && !yardimAcik}
@@ -690,134 +699,124 @@ export function SoruKarti({
             ) : null}
           </div>
         )}
+        {bitti ? (
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            {soru.kontrol === "kendin_isaretle" && kilitli ? (
+              <Button
+                varyant="ikincil"
+                ikon="/ikon/ok.svg"
+                onClick={kendimYaptim}
+                className="max-w-full"
+              >
+                {DEFTER_VELI_BUTON_METNI}
+              </Button>
+            ) : (
+              <Button ikon="/ikon/ok.svg" onClick={sonrakiSoru} className="max-w-full">
+                {sonSoruMu ? "Bitir" : "Sonraki soru"}
+              </Button>
+            )}
+          </div>
+        ) : null}
+
       </Card>
 
-      {bitti ? (
-        <div className="flex flex-wrap items-center gap-4">
-          {soru.kontrol === "kendin_isaretle" && kilitli ? (
-            <Button
-              varyant="ikincil"
-              ikon="/ikon/ok.svg"
-              onClick={kendimYaptim}
-              className="max-w-full"
-            >
-              {DEFTER_VELI_BUTON_METNI}
-            </Button>
-          ) : (
-            <Button ikon="/ikon/ok.svg" onClick={sonrakiSoru} className="max-w-full">
-              {sonSoruMu ? "Bitir" : "Sonraki soru"}
-            </Button>
-          )}
-        </div>
-      ) : null}
-
-      {yardimAcik ? (
-        <section id={yardimPanelId} aria-label="Yardım bölümü" data-testid="yardim-bolumu">
-          <Card className="w-full min-w-0 !px-5 !py-6 sm:!px-10 sm:!py-8">
-            <div className="flex flex-col gap-5">
-              <div>
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-arayuz text-[16px] font-extrabold text-metin-ikincil">
-                    {cokluMikroAdim
-                      ? `Küçük adım ${mikroAdimIndeks + 1} / ${soru.mikro_adimlar.length}`
-                      : "Küçük adım"}
-                  </span>
-                </div>
-
-                <StickyNote>
-                  <p className="break-words font-okuma text-[20px] leading-[1.45] sm:text-[22px]">
-                    {aktifMikroAdim.yonerge}
-                  </p>
-                </StickyNote>
-
-                {!bitti && sonrakiMikroAdimVar ? (
-                  <div className="mt-3">
-                    <button
-                      type="button"
-                      onClick={mikroAdimIlerle}
-                      className="min-h-[44px] max-w-full cursor-pointer rounded-[16px] border-2 border-cizgi bg-zemin px-4 py-2.5 text-left font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
-                    >
-                      Bu adımı yaptım, sıradaki küçük adım
-                    </button>
-                  </div>
-                ) : null}
-              </div>
-
-              {ipucuSayisi > 0 ? (
-                <div className="flex flex-col items-start gap-4 border-t-2 border-cizgi/70 pt-5">
-                  {seviye < ipucuSayisi ? (
-                    <Button
-                      varyant="ipucu"
-                      ikon="/ikon/ampul.svg"
-                      onClick={ipucuAc}
-                      disabled={bitti}
-                      className="!min-h-[56px] max-w-full !rounded-[24px] !pl-3 !pr-6 !text-[20px] sm:!text-[22px]"
-                    >
-                      İpucu al
-                    </Button>
-                  ) : null}
-
-                  {aktifIpucu ? (
-                    <div data-testid="ipucu-alani" className="w-full min-w-0">
-                      <IpucuBalonu
-                        seviye={seviye}
-                        toplam={ipucuSayisi}
-                        className="!p-5 sm:!p-8"
-                      >
-                        <p className="break-words font-okuma text-[20px] font-extrabold leading-snug sm:text-[24px]">
-                          {aktifIpucu}
-                        </p>
-                        {sesli ? (
-                          <div className="mt-4">
-                            <button
-                              type="button"
-                              data-sesli-oku-btn="true"
-                              aria-pressed={okunan === aktifIpucu.trim()}
-                              onClick={() => seslendir(aktifIpucu)}
-                              className={odakModu ? `${KUCUK_IKINCIL_BTN} min-h-[56px]` : KUCUK_IKINCIL_BTN}
-                            >
-                              <Image
-                                src="/ikon/hoparlor.svg"
-                                alt=""
-                                width={20}
-                                height={20}
-                                unoptimized
-                                aria-hidden="true"
-                                className="h-5 w-5 shrink-0 object-contain"
-                              />
-                              <span>
-                                {okunan === aktifIpucu.trim()
-                                  ? "Dinleniyor…"
-                                  : "İpucunu sesli oku"}
-                              </span>
-                            </button>
-                          </div>
-                        ) : null}
-                      </IpucuBalonu>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-
-              <div className="flex justify-end border-t-2 border-cizgi/70 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setYardimAcik(false)}
-                  className={odakModu ? `${KUCUK_IKINCIL_BTN} min-h-[56px]` : KUCUK_IKINCIL_BTN}
-                >
-                  Kapat
-                </button>
-              </div>
-            </div>
-          </Card>
-        </section>
-      ) : null}
-
       {metin && metinAcik ? (
-        <Card className="w-full min-w-0 !px-5 !py-6">
+        <Card className="w-full min-w-0 shrink-0 !px-5 !py-6">
           <OkumaPaneli metin={metin} vurgulu={vurgulu} />
         </Card>
       ) : null}
+
+      <YardimPaneli
+        acik={yardimAcik}
+        onKapat={() => setYardimAcik(false)}
+        tetikleyiciRef={yardimBtnRef}
+        id={yardimPanelId}
+      >
+        <div>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="font-arayuz text-[16px] font-extrabold text-metin-ikincil">
+              {cokluMikroAdim
+                ? `Küçük adım ${mikroAdimIndeks + 1} / ${soru.mikro_adimlar.length}`
+                : "Küçük adım"}
+            </span>
+          </div>
+
+          <StickyNote>
+            <p className="break-words font-okuma text-[20px] leading-[1.45] sm:text-[22px]">
+              {aktifMikroAdim.yonerge}
+            </p>
+          </StickyNote>
+
+          {!bitti && sonrakiMikroAdimVar ? (
+            <div className="mt-3">
+              <button
+                type="button"
+                onClick={mikroAdimIlerle}
+                className="min-h-[44px] max-w-full cursor-pointer rounded-[16px] border-2 border-cizgi bg-zemin px-4 py-2.5 text-left font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+              >
+                Bu adımı yaptım, sıradaki küçük adım
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        {ipucuSayisi > 0 ? (
+          <div className="flex flex-col items-start gap-4 border-t-2 border-cizgi/70 pt-5">
+            {seviye < ipucuSayisi ? (
+              <Button
+                varyant="ipucu"
+                ikon="/ikon/ampul.svg"
+                onClick={ipucuAc}
+                disabled={bitti}
+                className="!min-h-[56px] max-w-full !rounded-[24px] !pl-3 !pr-6 !text-[20px] sm:!text-[22px]"
+              >
+                İpucu al
+              </Button>
+            ) : null}
+
+            {aktifIpucu ? (
+              <div data-testid="ipucu-alani" className="w-full min-w-0">
+                <IpucuBalonu
+                  seviye={seviye}
+                  toplam={ipucuSayisi}
+                  className="!p-5 sm:!p-6"
+                >
+                  <p className="break-words font-okuma text-[20px] font-extrabold leading-snug sm:text-[22px]">
+                    {aktifIpucu}
+                  </p>
+                  {sesli ? (
+                    <div className="mt-4">
+                      <button
+                        type="button"
+                        data-sesli-oku-btn="true"
+                        aria-pressed={okunan === aktifIpucu.trim()}
+                        onClick={() => seslendir(aktifIpucu)}
+                        className={odakModu ? `${KUCUK_IKINCIL_BTN} min-h-[56px]` : KUCUK_IKINCIL_BTN}
+                      >
+                        <Image
+                          src="/ikon/hoparlor.svg"
+                          alt=""
+                          width={20}
+                          height={20}
+                          unoptimized
+                          aria-hidden="true"
+                          className="h-5 w-5 shrink-0 object-contain"
+                        />
+                        <span>
+                          {okunan === aktifIpucu.trim()
+                            ? "Dinleniyor…"
+                            : "İpucunu sesli oku"}
+                        </span>
+                      </button>
+                    </div>
+                  ) : null}
+                </IpucuBalonu>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+      </YardimPaneli>
     </div>
   );
 }

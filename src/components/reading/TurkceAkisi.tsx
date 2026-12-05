@@ -159,15 +159,19 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
     return (
       <div
         className={[
-          "relative min-h-screen overflow-x-clip",
+          "relative flex h-[100dvh] flex-col overflow-hidden",
           odakModu ? "bg-zemin" : "bg-mavi-acik",
         ].join(" ")}
       >
-        <TopBar>
+        <TopBar className="shrink-0">
+          <OdakToggle />
+        </TopBar>
+
+        <div className="mx-auto flex w-full max-w-[820px] shrink-0 justify-center px-4 pt-1 sm:px-6">
           {odakModu ? (
             <span
               data-testid="kalan-kart"
-              className="font-arayuz text-[20px] font-extrabold text-metin-ana"
+              className="font-arayuz text-[18px] font-extrabold text-metin-ana"
             >
               {`${kalanKart} kart kaldı`}
             </span>
@@ -178,9 +182,9 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
               cozulenler={cozulenSoruIndeksleri}
             />
           )}
-          <OdakToggle />
-        </TopBar>
-        <main className="mx-auto flex w-full max-w-[1040px] flex-col items-center justify-center gap-8 px-4 py-8 sm:px-6 md:flex-row md:py-16">
+        </div>
+
+        <main className="mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col items-center justify-center gap-8 overflow-y-auto px-4 py-6 sm:px-6 md:flex-row">
           {!odakModu ? <Mascot hal="sevincli" boyut={220} /> : null}
 
           <div className="flex max-w-[520px] flex-col items-center text-center md:items-start md:text-left">
@@ -259,68 +263,79 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
   }
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-zemin">
-      <TopBar>
-        {asama.ad === "soru" ? (
-          odakModu ? (
-            <span
-              data-testid="kalan-kart"
-              className="font-arayuz text-[20px] font-extrabold text-metin-ana"
-            >
-              {`${Math.max(1, odev.sorular.length - cozulenSoruIndeksleri.length)} kart kaldı`}
-            </span>
-          ) : (
-            <StepTrack
-              toplam={odev.sorular.length}
-              simdiki={asama.sira + 1}
-              cozulenler={cozulenSoruIndeksleri}
-              onAdimSec={adimSec}
-            />
-          )
-        ) : null}
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-zemin">
+      <TopBar className="shrink-0">
         <OdakToggle />
       </TopBar>
-      <main className="mx-auto flex w-full max-w-[1300px] flex-col items-center gap-8 px-4 py-6 sm:px-6 sm:py-8">
-        {asama.ad === "okuma" && odev.metin ? (
-          <>
-            <Card className="w-full max-w-[1080px] min-w-0">
-              {!odakModu ? (
-                <div className="mb-5">
-                  <Chip renk="lila">{`${dersEtiketi(odev.ders)} · Okuduğunu anlama`}</Chip>
-                </div>
-              ) : null}
-              <OkumaPaneli
-                metin={odev.metin}
-                onTamamla={odakModu ? () => soruyaGec(0) : undefined}
-              />
-            </Card>
+      {asama.ad === "okuma" && odev.metin ? (
+        <main className="mx-auto flex min-h-0 w-full max-w-[1080px] flex-1 flex-col items-center gap-4 px-4 pt-2 pb-5 sm:px-6">
+          <Card className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto">
             {!odakModu ? (
-              <Button ikon="/ikon/ok.svg" onClick={() => soruyaGec(0)} className="max-w-full">
-                Okudum, sorulara geç
-              </Button>
+              <div className="mb-5">
+                <Chip renk="lila">{`${dersEtiketi(odev.ders)} · Okuduğunu anlama`}</Chip>
+              </div>
             ) : null}
-          </>
-        ) : asama.ad === "soru" ? (
-          <>
+            <OkumaPaneli
+              metin={odev.metin}
+              onTamamla={odakModu ? () => soruyaGec(0) : undefined}
+            />
+          </Card>
+          {!odakModu ? (
+            <Button
+              ikon="/ikon/ok.svg"
+              onClick={() => soruyaGec(0)}
+              className="max-w-full shrink-0"
+            >
+              Okudum, sorulara geç
+            </Button>
+          ) : null}
+        </main>
+      ) : asama.ad === "soru" ? (
+        <>
+          <div className="mx-auto flex w-full max-w-[820px] shrink-0 flex-col items-center gap-2.5 px-4 pt-2 pb-1 sm:px-6">
             <KartGezinme
               geriMumkun={asama.sira > 0 || Boolean(odev.metin)}
               ileriMumkun={asama.sira < odev.sorular.length - 1}
               onGeri={() => geriGit(asama.sira)}
               onIleri={() => ileriGit(asama.sira)}
+              className="shrink-0"
             />
-            <SoruKarti
-              key={`${asama.sira}:${odev.sorular[asama.sira].id}`}
-              soru={odev.sorular[asama.sira]}
-              ders={odev.ders}
-              metin={odev.metin}
-              sonSoruMu={asama.sira === odev.sorular.length - 1}
-              onSonraki={() => sonraki(asama.sira)}
-            />
-          </>
-        ) : (
+            <div className="flex w-full shrink-0 justify-center">
+              {odakModu ? (
+                <span
+                  data-testid="kalan-kart"
+                  className="font-arayuz text-[18px] font-extrabold text-metin-ana"
+                >
+                  {`${Math.max(1, odev.sorular.length - cozulenSoruIndeksleri.length)} kart kaldı`}
+                </span>
+              ) : (
+                <StepTrack
+                  toplam={odev.sorular.length}
+                  simdiki={asama.sira + 1}
+                  cozulenler={cozulenSoruIndeksleri}
+                  onAdimSec={adimSec}
+                />
+              )}
+            </div>
+          </div>
+          <main className="mx-auto flex min-h-0 w-full max-w-[820px] flex-1 flex-col items-center px-4 pt-2 pb-4 sm:px-6">
+            <div className="flex min-h-0 w-full flex-1 flex-col pb-3">
+              <SoruKarti
+                key={`${asama.sira}:${odev.sorular[asama.sira].id}`}
+                soru={odev.sorular[asama.sira]}
+                ders={odev.ders}
+                metin={odev.metin}
+                sonSoruMu={asama.sira === odev.sorular.length - 1}
+                onSonraki={() => sonraki(asama.sira)}
+              />
+            </div>
+          </main>
+        </>
+      ) : (
+        <main className="mx-auto flex min-h-0 w-full max-w-[820px] flex-1 flex-col items-center justify-center px-4 py-6 sm:px-6">
           <p className="text-[26px] font-bold">Çalışman bitti…</p>
-        )}
-      </main>
+        </main>
+      )}
     </div>
   );
 }

@@ -34,11 +34,9 @@ afterEach(() => {
 function kokSarmalayiciDogrula(container: HTMLElement) {
   const kok = container.firstElementChild as HTMLElement | null;
   expect(kok).not.toBeNull();
-  // Pozitif: yatay kırpma kaydırılabilir kap açmadan yapılır
-  expect(kok?.classList.contains("overflow-x-clip")).toBe(true);
-  // Negatif: sayfa sarmalayıcısında ve süs katmanında overflow-hidden yoktur
-  expect(kok?.classList.contains("overflow-hidden")).toBe(false);
-  expect(kok?.classList.contains("min-h-screen")).toBe(true);
+  // T54: ders ekranlarında sayfa kaydırması kapalıdır
+  expect(kok?.classList.contains("h-[100dvh]")).toBe(true);
+  expect(kok?.classList.contains("overflow-hidden")).toBe(true);
   // Süs öğeleri kendi overflow-clip katmanında tutulur
   const susKatmani = kok?.firstElementChild as HTMLElement | null;
   expect(susKatmani?.getAttribute("aria-hidden")).toBe("true");
@@ -91,24 +89,19 @@ describe("T26: Yardım açılınca yana kayma engelleme", () => {
     kokSarmalayiciDogrula(container);
   });
 
-  it("yardım bölümü açılınca odak preventScroll: true ile verilir ve dikeyde görünür kılınır", () => {
+  it("yardım paneli açılınca odak preventScroll: true ile verilir ve kapanınca düğmeye döner", () => {
     const focusSpy = vi.spyOn(HTMLElement.prototype, "focus");
-    const scrollIntoViewMock = vi.fn();
-    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
-      configurable: true,
-      writable: true,
-      value: scrollIntoViewMock,
-    });
 
     render(<MatematikAkisi odev={DEMO_ODEV} />);
 
-    // Negatif: bölüm kapalıyken yardım odaklaması veya scrollIntoView çağrılmaz
+    // Negatif: panel kapalıyken yardım diyaloğu yoktur
     expect(screen.queryByTestId("yardim-bolumu")).toBeNull();
-    expect(scrollIntoViewMock).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
+    const yardimBtn = screen.getByRole("button", { name: "Yardım iste" });
+    fireEvent.click(yardimBtn);
 
     const bolum = screen.getByTestId("yardim-bolumu");
+    expect(bolum.getAttribute("role")).toBe("dialog");
     expect(bolum.getAttribute("tabindex")).toBe("-1");
 
     const bolumFocusCagrilari = focusSpy.mock.calls.filter(
@@ -117,18 +110,11 @@ describe("T26: Yardım açılınca yana kayma engelleme", () => {
     expect(bolumFocusCagrilari).toHaveLength(1);
     expect(bolumFocusCagrilari[0]?.[0]).toEqual({ preventScroll: true });
 
-    expect(scrollIntoViewMock).toHaveBeenCalledTimes(1);
-    expect(scrollIntoViewMock).toHaveBeenCalledWith({
-      block: "nearest",
-      inline: "nearest",
-    });
-
-    // Negatif: Kapat'a basınca yardım bölümü kaldırılır ve ek odak/scroll çağrısı yapılmaz
+    // Negatif: Kapat'a basınca yardım paneli kaldırılır ve odak düğmeye döner
     focusSpy.mockClear();
-    scrollIntoViewMock.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "Kapat" }));
     expect(screen.queryByTestId("yardim-bolumu")).toBeNull();
-    expect(scrollIntoViewMock).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(yardimBtn);
     expect(
       focusSpy.mock.calls.filter(
         (_, indeks) => focusSpy.mock.instances[indeks] === bolum,

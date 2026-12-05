@@ -31,17 +31,26 @@ export function StepTrack({
 
   const cozulenKume =
     cozulenler !== undefined ? new Set(cozulenler) : null;
+  const kompakt = guvenliToplam > 8;
 
   return (
     <div
-      className={["inline-flex flex-wrap items-center gap-3", className]
+      data-testid="step-track"
+      data-kompakt={kompakt ? "true" : "false"}
+      className={[
+        "flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1.5",
+        className,
+      ]
         .filter(Boolean)
         .join(" ")}
     >
       <div
         role="list"
         aria-label="İlerleme adımları"
-        className="inline-flex flex-wrap items-center gap-2.5"
+        className={[
+          "flex flex-wrap items-center justify-center",
+          kompakt ? "gap-1.5" : "gap-2.5",
+        ].join(" ")}
       >
         {Array.from({ length: guvenliToplam }, (_, index) => {
           const adimNo = index + 1;
@@ -65,6 +74,7 @@ export function StepTrack({
               key={adimNo}
               adimNo={adimNo}
               durum={durum}
+              kompakt={kompakt}
               onSec={
                 durum === "atlandi" && onAdimSec
                   ? () => onAdimSec(index)
@@ -74,7 +84,12 @@ export function StepTrack({
           );
         })}
       </div>
-      <span className="font-arayuz text-[18px] font-extrabold text-metin-ikincil">
+      <span
+        className={[
+          "whitespace-nowrap font-arayuz font-extrabold text-metin-ikincil",
+          kompakt ? "text-[15px]" : "text-[17px]",
+        ].join(" ")}
+      >
         {`Adım ${guvenliSimdiki} / ${guvenliToplam}`}
       </span>
     </div>

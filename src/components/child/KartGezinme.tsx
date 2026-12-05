@@ -12,7 +12,7 @@ export interface KartGezinmeProps {
 }
 
 const DUGME_STIL =
-  "inline-flex min-h-[56px] min-w-[56px] shrink-0 items-center justify-center gap-1.5 sm:gap-2 rounded-[22px] border-[3px] border-cizgi bg-kart px-2.5 sm:px-5 font-baslik text-[15px] sm:text-[19px] font-extrabold leading-none text-yesil-koyu whitespace-nowrap select-none cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:opacity-45 disabled:cursor-not-allowed";
+  "inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1.5 sm:gap-2 rounded-[18px] border-[3px] border-cizgi bg-kart px-3 sm:px-4 font-baslik text-[15px] sm:text-[17px] font-extrabold leading-none text-yesil-koyu whitespace-nowrap select-none cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:opacity-45 disabled:cursor-not-allowed";
 
 export function KartGezinme({
   geriMumkun,
