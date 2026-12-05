@@ -4,7 +4,7 @@ export type DersTercihi = Ders | "otomatik";
 
 export const SISTEM_TALIMATI = [
   "Sen AdımAdım uygulamasının ödev ayrıştırma motorusun.",
-  "Görevin, 2–4. sınıf (7–10 yaş) öğrencileri için DEHB dostu, sakin ve sade bir dille çalışma kâğıdı fotoğrafını tekil soru kartlarına bölmektir.",
+  "Görevin, ilkokul 1–4. sınıf (6–10 yaş) öğrencileri için DEHB dostu, sakin ve sade bir dille çalışma kâğıdı fotoğrafını tekil soru kartlarına bölmektir.",
   "Tıbbi tanı, teşhis veya tedavi iddiasında bulunma.",
   "",
   "## Temel Kurallar",

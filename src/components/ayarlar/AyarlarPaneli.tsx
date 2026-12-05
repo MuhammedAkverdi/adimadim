@@ -10,6 +10,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { GirisIkonu } from "@/components/giris/GirisIkonu";
 import {
   gunlukSinirAboneOl,
   gunlukSinirOzetiAnlik,
@@ -83,6 +84,7 @@ export function AyarlarPaneli({
 
   const [adTaslak, setAdTaslak] = useState<string | null>(null);
   const [silmeOnayiAcik, setSilmeOnayiAcik] = useState(false);
+  const [cikiliyor, setCikiliyor] = useState(false);
 
   const kapat = () => {
     setAdTaslak(null);
@@ -133,6 +135,19 @@ export function AyarlarPaneli({
     cihazVerileriniSil();
     kapat();
     router.push("/");
+  }
+
+  async function handleCikis() {
+    if (cikiliyor) return;
+    setCikiliyor(true);
+    try {
+      await fetch("/api/veli-giris", { method: "DELETE" });
+    } catch {
+      // Ağ hatasında da açılış sayfasına dönülür.
+    } finally {
+      window.location.replace("/");
+      setCikiliyor(false);
+    }
   }
 
   return (
@@ -263,7 +278,7 @@ export function AyarlarPaneli({
               <div
                 role="radiogroup"
                 aria-label="Sınıfın"
-                className="grid grid-cols-3 gap-2"
+                className="grid grid-cols-2 gap-2 sm:grid-cols-4"
               >
                 {SINIF_SECENEKLERI.map((sinif) => {
                   const secili = profil.sinif === sinif;
@@ -543,6 +558,21 @@ export function AyarlarPaneli({
               Adım bir yapay zekâ yardımcısıdır.
             </p>
           </footer>
+
+          {/* 8. Çıkış yap (yalnız veli kapsamı) */}
+          {veliMi ? (
+            <div className="py-4">
+              <button
+                type="button"
+                onClick={handleCikis}
+                disabled={cikiliyor}
+                className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-[18px] border-2 border-cizgi bg-kart px-4 py-2 font-arayuz text-[16px] font-extrabold text-metin-ana hover:border-yesil focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <GirisIkonu tur="cikis" className="h-5 w-5 shrink-0" />
+                <span>Çıkış yap</span>
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

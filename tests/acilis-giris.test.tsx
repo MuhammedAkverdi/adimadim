@@ -196,7 +196,8 @@ describe("VeliPaneli — çıkış düğmesi", () => {
 
     render(<VeliPaneli />);
 
-    const cikisDugmesi = screen.getByRole("button", { name: "Çıkış" });
+    fireEvent.click(screen.getByRole("button", { name: "Profil ve ayarlar" }));
+    const cikisDugmesi = screen.getByRole("button", { name: "Çıkış yap" });
     expect(cikisDugmesi.querySelector("svg")).not.toBeNull();
 
     fireEvent.click(cikisDugmesi);

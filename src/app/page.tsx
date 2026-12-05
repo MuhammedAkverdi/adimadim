@@ -7,7 +7,7 @@ import { Mascot } from "@/components/ui";
 export const metadata: Metadata = {
   title: "AdımAdım — Sakin, Adım Adım Ödev Arkadaşı",
   description:
-    "2–4. sınıf öğrencileri için DEHB dostu, cevabı vermeden düşündüren ödev çalışma arkadaşı.",
+    "İlkokul 1–4. sınıf öğrencileri için DEHB dostu, cevabı vermeden düşündüren ödev çalışma arkadaşı.",
 };
 
 export default function AnaSayfa() {
