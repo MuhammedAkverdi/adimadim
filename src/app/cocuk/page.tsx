@@ -5,6 +5,13 @@ import { BaglantiButonu } from "@/components/child/BaglantiButonu";
 import { DekorLekeler } from "@/components/parent/DekorLekeler";
 import { Mascot, OdakToggle, StickyNote, TopBar } from "@/components/ui";
 import { odevDogrula } from "@/lib/schema";
+import type { SesTercihi } from "@/lib/ses/ayar";
+import { useSesTercihi } from "@/lib/ses/useSes";
+
+const SES_SECENEKLERI: readonly { deger: SesTercihi; etiket: string }[] = [
+  { deger: "kadin", etiket: "Kadın sesi" },
+  { deger: "erkek", etiket: "Erkek sesi" },
+];
 
 const ODEV_ANAHTARI = "adimadim.odev.aktif";
 
@@ -37,11 +44,38 @@ function odevDurumu(): Durum {
 
 export default function CocukKarsilamaSayfasi() {
   const durum = useSyncExternalStore<Durum>(depoAboneOl, odevDurumu, () => "bekliyor");
+  const [sesTercihi, sesTercihiDegistir] = useSesTercihi();
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-hidden">
       <DekorLekeler />
       <TopBar>
+        <div
+          role="radiogroup"
+          aria-label="Adım'ın sesi"
+          className="inline-flex items-center gap-1 rounded-[20px] border-2 border-cizgi bg-kart p-1"
+        >
+          {SES_SECENEKLERI.map((secenek) => {
+            const secili = sesTercihi === secenek.deger;
+            return (
+              <button
+                key={secenek.deger}
+                type="button"
+                role="radio"
+                aria-checked={secili}
+                onClick={() => sesTercihiDegistir(secenek.deger)}
+                className={[
+                  "inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-[16px] px-3 font-arayuz text-[15px] font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60",
+                  secili
+                    ? "bg-yesil text-metin-ters"
+                    : "bg-transparent text-metin-ikincil hover:text-metin-ana",
+                ].join(" ")}
+              >
+                {secenek.etiket}
+              </button>
+            );
+          })}
+        </div>
         <OdakToggle />
       </TopBar>
 

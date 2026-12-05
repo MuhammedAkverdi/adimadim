@@ -3,7 +3,12 @@
 import Image from "next/image";
 import { useEffect } from "react";
 import type { OkumaMetni } from "@/lib/types";
-import { sesiDurdur, seslendir, useSesliOkumaVar } from "./sesliOku";
+import {
+  sesiDurdur,
+  seslendir,
+  useOkunanMetin,
+  useSesliOkumaVar,
+} from "./sesliOku";
 
 export interface OkumaPaneliProps {
   metin: OkumaMetni;
@@ -13,6 +18,7 @@ export interface OkumaPaneliProps {
 
 export function OkumaPaneli({ metin, vurgulu = [] }: OkumaPaneliProps) {
   const sesli = useSesliOkumaVar();
+  const okunan = useOkunanMetin();
 
   useEffect(() => {
     return () => {
@@ -49,11 +55,24 @@ export function OkumaPaneli({ metin, vurgulu = [] }: OkumaPaneliProps) {
               {sesli ? (
                 <button
                   type="button"
+                  aria-pressed={okunan === cumle.metin.trim()}
                   onClick={() => seslendir(cumle.metin)}
-                  aria-label={`${cumle.no}. cümleyi dinle`}
-                  className="inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-yesil-acik focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                  aria-label={
+                    okunan === cumle.metin.trim()
+                      ? `${cumle.no}. cümle dinleniyor, durdur`
+                      : `${cumle.no}. cümleyi dinle`
+                  }
+                  className={
+                    okunan === cumle.metin.trim()
+                      ? "inline-flex min-h-[48px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-yesil px-3.5 font-arayuz text-[14px] font-extrabold text-metin-ters focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                      : "inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-yesil-acik focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                  }
                 >
-                  <Image src="/ikon/hoparlor.svg" alt="" width={24} height={24} unoptimized />
+                  {okunan === cumle.metin.trim() ? (
+                    "Dinleniyor…"
+                  ) : (
+                    <Image src="/ikon/hoparlor.svg" alt="" width={24} height={24} unoptimized />
+                  )}
                 </button>
               ) : null}
             </li>

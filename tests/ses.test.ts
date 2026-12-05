@@ -68,7 +68,7 @@ describe("sesUret", () => {
       expect(sonuc.wav).toBe(ornekWav);
     }
     expect(modelCagir).toHaveBeenCalledTimes(1);
-    expect(cagrilar[0].ses).toBe("Leda");
+    expect(cagrilar[0].ses).toBe("Aoede");
     expect(cagrilar[0].zamanAsimiMs).toBe(SES_ZAMAN_ASIMI_MS);
     expect(cagrilar[0].istem).toContain("Harika gidiyorsun!");
   });

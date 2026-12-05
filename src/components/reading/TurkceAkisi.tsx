@@ -45,6 +45,12 @@ export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
     }
   }, [odev]);
 
+  useEffect(() => {
+    return () => {
+      sesiDurdur();
+    };
+  }, []);
+
   const soruyaGec = useCallback(
     (sira: number) => {
       olayEkle({ tip: "kart_basladi", soru_id: odev.sorular[sira].id, zaman: Date.now() });

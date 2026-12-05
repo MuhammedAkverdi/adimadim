@@ -67,9 +67,12 @@ describe("Canlı ipucu ve Adım'a anlat (MatematikAkisi)", () => {
     });
 
     expect(screen.getByText("Adım diyor ki:")).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const ipucuCagrilari = fetchMock.mock.calls.filter(
+      ([cagriUrl]) => cagriUrl === "/api/ipucu",
+    );
+    expect(ipucuCagrilari).toHaveLength(1);
 
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = ipucuCagrilari[0];
     expect(url).toBe("/api/ipucu");
     expect(init?.method).toBe("POST");
     const gonderilen = JSON.parse(String(init?.body)) as {
@@ -156,7 +159,11 @@ describe("Canlı ipucu ve Adım'a anlat (MatematikAkisi)", () => {
         expect(screen.getByText(anlatYanit)).toBeTruthy();
       });
 
-      const [, init] = fetchMock.mock.calls[0];
+      const ipucuCagrilari = fetchMock.mock.calls.filter(
+        ([cagriUrl]) => cagriUrl === "/api/ipucu",
+      );
+      expect(ipucuCagrilari).toHaveLength(1);
+      const [, init] = ipucuCagrilari[0];
       const gonderilen = JSON.parse(String(init?.body)) as {
         cocugunAnlattigi?: string;
       };

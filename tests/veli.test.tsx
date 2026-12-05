@@ -15,6 +15,8 @@ import {
   odevFotoYaz,
 } from "@/components/parent/fotoKucult";
 import { kullanimOku, oturumKullan, planOku } from "@/lib/plan";
+import { SES_ORNEK_METIN, SES_TERCIHI_ANAHTARI } from "@/lib/ses/ayar";
+import * as sesIstemci from "@/lib/ses/istemci";
 import matematikOrnek from "../fixtures/matematik-bolme.json";
 import turkceOrnek from "../fixtures/turkce-okuma.json";
 
@@ -34,6 +36,7 @@ vi.mock("next/navigation", () => ({
 beforeEach(() => {
   pushMock.mockReset();
   window.localStorage.clear();
+  sesIstemci.sesIstemcisiniSifirla();
   window.history.pushState({}, "", "/");
   delete document.documentElement.dataset.mod;
 });
@@ -474,6 +477,30 @@ describe("/veli paneli", () => {
     });
 
     expect(window.localStorage.getItem(ODEV_FOTO_STORAGE_KEY)).toBeNull();
+  });
+
+  it("Adım'ın sesi: Erkek sesi seçilince localStorage 'erkek' olur ve Dinle sesliOku'yu Puck ile çağırır", () => {
+    const sesliOkuSpy = vi
+      .spyOn(sesIstemci, "sesliOku")
+      .mockResolvedValue(undefined);
+    const durdurSpy = vi.spyOn(sesIstemci, "durdur");
+
+    const { unmount } = render(<VeliSayfasi />);
+
+    const kadinRadio = screen.getByRole("radio", { name: "Kadın sesi" });
+    const erkekRadio = screen.getByRole("radio", { name: "Erkek sesi" });
+    expect(kadinRadio.getAttribute("aria-checked")).toBe("true");
+    expect(erkekRadio.getAttribute("aria-checked")).toBe("false");
+
+    fireEvent.click(erkekRadio);
+    expect(window.localStorage.getItem(SES_TERCIHI_ANAHTARI)).toBe("erkek");
+    expect(erkekRadio.getAttribute("aria-checked")).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Dinle" }));
+    expect(sesliOkuSpy).toHaveBeenCalledWith(SES_ORNEK_METIN, { ses: "Puck" });
+
+    unmount();
+    expect(durdurSpy).toHaveBeenCalled();
   });
 });
 
