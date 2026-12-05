@@ -854,6 +854,13 @@ describe("/veli fotoğraf seçimi", () => {
   const birak = (alan: HTMLElement, dosya: File) =>
     fireEvent.drop(alan, { dataTransfer: { files: [dosya] } });
 
+  const secilenMetniBul = (ad: string) =>
+    screen.getByText(
+      (_icerik, oge) =>
+        oge?.tagName === "SPAN" &&
+        oge.textContent === `Seçilen fotoğraf: ${ad}`,
+    );
+
   it("alana resim bırakınca ad ve önizleme görünür, buton aktif olur", () => {
     const { container } = render(<VeliSayfasi />);
     const { alan, buton } = ogeler(container);
@@ -861,7 +868,7 @@ describe("/veli fotoğraf seçimi", () => {
 
     birak(alan, resim("birakilan.png"));
 
-    expect(screen.getByText("Seçilen fotoğraf: birakilan.png")).toBeTruthy();
+    expect(secilenMetniBul("birakilan.png")).toBeTruthy();
     expect(
       screen.getByAltText("Seçilen fotoğrafın önizlemesi").getAttribute("src"),
     ).toBe("blob:onizleme-1");
@@ -897,7 +904,7 @@ describe("/veli fotoğraf seçimi", () => {
     birak(alan, resim("ilk.png"));
     birak(alan, metin());
 
-    expect(screen.getByText("Seçilen fotoğraf: ilk.png")).toBeTruthy();
+    expect(secilenMetniBul("ilk.png")).toBeTruthy();
     expect(buton.disabled).toBe(false);
     expect(screen.getByRole("alert").textContent).toBe(UYARI);
 
@@ -927,7 +934,7 @@ describe("/veli fotoğraf seçimi", () => {
     birak(alan, new File(["webp"], "odev.webp", { type: "image/webp" }));
 
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByText("Seçilen fotoğraf: odev.webp")).toBeTruthy();
+    expect(secilenMetniBul("odev.webp")).toBeTruthy();
     expect(buton.disabled).toBe(false);
   });
 
@@ -944,7 +951,7 @@ describe("/veli fotoğraf seçimi", () => {
     fireEvent.change(input, { target: { files: [resim("secilen.png")] } });
 
     expect(degerYaz).toHaveBeenCalledWith("");
-    expect(screen.getByText("Seçilen fotoğraf: secilen.png")).toBeTruthy();
+    expect(secilenMetniBul("secilen.png")).toBeTruthy();
   });
 
   it("dragOver varsayılanı engellenir ve alan vurgulanır, ayrılınca söner", () => {
@@ -1003,7 +1010,7 @@ describe("/veli fotoğraf seçimi", () => {
     ).toBeNull();
 
     birak(alan, resim("yeni.png"));
-    expect(screen.getByText("Seçilen fotoğraf: yeni.png")).toBeTruthy();
+    expect(secilenMetniBul("yeni.png")).toBeTruthy();
     expect(
       screen.getByAltText("Seçilen fotoğrafın önizlemesi").getAttribute("src"),
     ).toBe("blob:onizleme-2");

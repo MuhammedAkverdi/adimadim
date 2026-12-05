@@ -257,11 +257,13 @@ describe("VeliPaneli — dosya seçimine göre kelime bölme", () => {
     });
     fireEvent.change(dosyaInput!, { target: { files: [dosya] } });
 
-    const secilenMetin = screen.getByText(
+    const dosyaAdiSpan = screen.getByText("uzun_odev_fotografi_2026.jpg");
+    expect(dosyaAdiSpan.className).toContain("break-all");
+    expect(dosyaAdiSpan.parentElement?.textContent).toBe(
       "Seçilen fotoğraf: uzun_odev_fotografi_2026.jpg",
     );
-    expect(secilenMetin.className).toContain("break-all");
-    expect(secilenMetin.className).not.toContain("break-words");
+    expect(dosyaAdiSpan.parentElement?.className).toContain("break-words");
+    expect(dosyaAdiSpan.parentElement?.className).not.toContain("break-all");
   });
 });
 

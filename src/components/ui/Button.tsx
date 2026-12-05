@@ -57,7 +57,7 @@ export function Button({
       type={type}
       disabled={disabled}
       className={[
-        "inline-flex items-center justify-center gap-3.5 min-h-[76px] rounded-[30px] font-baslik font-extrabold text-[26px] leading-none select-none cursor-pointer transition-transform duration-100 ease-out focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:opacity-50 disabled:cursor-not-allowed",
+        "inline-flex items-center justify-center gap-3.5 min-h-[76px] py-2.5 rounded-[30px] font-baslik font-extrabold text-[26px] leading-tight select-none cursor-pointer transition-transform duration-100 ease-out focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:opacity-50 disabled:cursor-not-allowed",
         padding,
         kisaEkranStil,
         VARYANT_STIL[varyant],

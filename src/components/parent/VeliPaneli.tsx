@@ -451,15 +451,15 @@ export function VeliPaneli() {
                       />
                     </span>
                   )}
-                  <span
-                    className={[
-                      secilenDosya ? "break-all" : "break-words",
-                      "font-baslik text-[22px] font-bold text-metin-ana",
-                    ].join(" ")}
-                  >
-                    {secilenDosya
-                      ? `Seçilen fotoğraf: ${secilenDosya.name}`
-                      : "Ödev sayfasının fotoğrafını çek, seç ya da buraya bırak"}
+                  <span className="break-words font-baslik text-[22px] font-bold text-metin-ana">
+                    {secilenDosya ? (
+                      <>
+                        Seçilen fotoğraf:{" "}
+                        <span className="break-all">{secilenDosya.name}</span>
+                      </>
+                    ) : (
+                      "Ödev sayfasının fotoğrafını çek, seç ya da buraya bırak"
+                    )}
                   </span>
                   {secilenDosya ? (
                     <span className="font-arayuz text-[16px] font-extrabold text-yesil-koyu">
