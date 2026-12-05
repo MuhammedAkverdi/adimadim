@@ -1,0 +1,216 @@
+{
+  "surum": 1,
+  "ders": "matematik",
+  "sinif": 3,
+  "baslik": "Eşit Paylaşım ve Kalansız Bölme Alıştırması",
+  "sorular": [
+    {
+      "id": "mat-bolme-1",
+      "no": 1,
+      "tur": "islem",
+      "govde": "36 ÷ 4 = ?",
+      "orijinal": "1) 36 ÷ 4 işleminin sonucu kaçtır?",
+      "kontrol": "otomatik",
+      "cevap_turu": "sayi",
+      "dogru_cevap": "9",
+      "mikro_adimlar": [
+        {
+          "yonerge": "Defterine 36 ÷ 4 işlemini yaz ve dörder ritmik saymada 5. adımı bul.",
+          "dogru_ara_deger": "20",
+          "sokratik_ipuclari": [
+            "Bu işlemde 36 nesneyi kaçarlı gruplara ayırmamız isteniyor?",
+            "Dörder dörder beş kez saydığında hangi sayıya ulaşırsın?",
+            "20 sayısına ulaştıysan buradan 36'ya kadar dörder saymaya devam edelim mi?"
+          ]
+        },
+        {
+          "yonerge": "20'den 36'ya kadar dörder saymaya devam et ve toplam adım sayısını yaz.",
+          "dogru_ara_deger": "9",
+          "sokratik_ipuclari": [
+            "Dört ile hangi sayıyı çarparsak sonuç 36 olur?",
+            "Sekiz kere dört 32 eder; 36'ya ulaşmak için kaç dörtlük daha gerekir?",
+            "Sekizinci adım olan 32'ye bir dörtlük daha eklediğinde kaçıncı adımdasın?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mat-bolme-2",
+      "no": 2,
+      "tur": "islem",
+      "govde": "48 ÷ 6 = ?",
+      "orijinal": "2) 48 ÷ 6 = ?",
+      "kontrol": "otomatik",
+      "cevap_turu": "sayi",
+      "dogru_cevap": "8",
+      "mikro_adimlar": [
+        {
+          "yonerge": "Defterine 48 ÷ 6 yaz; önce 6 kere 5 kaç eder bulup not et.",
+          "dogru_ara_deger": "30",
+          "sokratik_ipuclari": [
+            "Altışar ritmik sayarken beşinci adımda hangi sayıya gelirsin?",
+            "5 tane 6'yı topladığında kaç bulursun?",
+            "Bulduğun 30 sayısından 48'e kaç kaldığını birlikte düşünelim mi?"
+          ]
+        },
+        {
+          "yonerge": "30'un üzerine altışar ekleyerek 48'e kaçıncı adımda ulaştığını yaz.",
+          "dogru_ara_deger": "8",
+          "sokratik_ipuclari": [
+            "30'dan 48'e varmak için aradaki fark kaçtır?",
+            "18 sayısının içinde kaç tane 6 vardır, beş adımın üstüne ekleyebilir misin?",
+            "Altı kere yedi 42 ettiğine göre bir sonraki altılık adımda kaçıncı sayıya gelirsin?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mat-bolme-3",
+      "no": 3,
+      "tur": "islem",
+      "govde": "63 ÷ 9 = ?",
+      "orijinal": "3) 63 ÷ 9 işlemini yapınız.",
+      "kontrol": "otomatik",
+      "cevap_turu": "sayi",
+      "dogru_cevap": "7",
+      "mikro_adimlar": [
+        {
+          "yonerge": "Defterine 63 ÷ 9 işlemini yaz ve dokuzar saymada 5. adımı hatırla.",
+          "dogru_ara_deger": "45",
+          "sokratik_ipuclari": [
+            "63 sayısını dokuzarlı gruplara ayırmak için hangi çarpım tablosuna bakarız?",
+            "Dokuz kere beş kaç eder, buradan başlamak işini kolaylaştırır mı?",
+            "45 sayısına ulaştık; şimdi 63'e kadar dokuzar ilerleyelim mi?"
+          ]
+        },
+        {
+          "yonerge": "45'ten 63'e kadar dokuzar say ve toplam grup sayısını defterine yaz.",
+          "dogru_ara_deger": "7",
+          "sokratik_ipuclari": [
+            "45'e bir tane 9 eklediğinde hangi sayıya ulaşırsın?",
+            "Altı kere dokuz 54 eder; 63'e varmak için kaç tane 9 daha eklemelisin?",
+            "Beş adımın üzerine iki adım daha eklediğinde toplam kaç grup olur?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mat-bolme-4",
+      "no": 4,
+      "tur": "coktan_secmeli",
+      "govde": "Mert 24 cevizi 4 sincap figürüne eşit paylaştırıyor. Her sincaba kaç ceviz düşer?",
+      "secenekler": [
+        { "harf": "A", "metin": "5" },
+        { "harf": "B", "metin": "6" },
+        { "harf": "C", "metin": "7" },
+        { "harf": "D", "metin": "8" }
+      ],
+      "kontrol": "otomatik",
+      "cevap_turu": "secenek",
+      "dogru_cevap": "B",
+      "mikro_adimlar": [
+        {
+          "yonerge": "Toplam ceviz sayısını ve sincap sayısını defterine yazıp işlemi kur.",
+          "sokratik_ipuclari": [
+            "Cevizleri eşit paylaştırmak için toplama mı yoksa bölme mi yaparız?",
+            "Paylaştırılacak toplam 24 cevizi kaç eşit gruba ayırmalıyız?",
+            "Defterine 24 ÷ 4 işlemini yazıp dörder saymaya başlayabilir misin?"
+          ]
+        },
+        {
+          "yonerge": "24 ÷ 4 işleminin sonucunu bul ve doğru seçeneği işaretle.",
+          "dogru_ara_deger": "20",
+          "sokratik_ipuclari": [
+            "Dörder dörder sayarken beşinci adımda hangi sayıya gelirsin?",
+            "Beş kere dört kaç eder; 24 için bunun üstüne kaç dörtlük gerekir?",
+            "20 sayısının üzerine son bir dörtlük eklediğinde toplam kaç adım saymış oldun?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mat-bolme-5",
+      "no": 5,
+      "tur": "coktan_secmeli",
+      "govde": "Bir çiçekçi 45 lale soğanını her saksıda 5 soğan olacak şekilde dikiyor. Kaç saksı gerekir?",
+      "secenekler": [
+        { "harf": "A", "metin": "7" },
+        { "harf": "B", "metin": "8" },
+        { "harf": "C", "metin": "9" },
+        { "harf": "D", "metin": "10" }
+      ],
+      "kontrol": "otomatik",
+      "cevap_turu": "secenek",
+      "dogru_cevap": "C",
+      "mikro_adimlar": [
+        {
+          "yonerge": "Toplam soğan sayısını ve bir saksıdaki soğan sayısını defterine not et.",
+          "sokratik_ipuclari": [
+            "Çiçekçinin elinde toplam kaç lale soğanı var?",
+            "Her bir saksıya kaçar tane soğan dikiliyor?",
+            "45 soğanı beşerli gruplara ayırmak için hangi işlemi yazmalısın?"
+          ]
+        },
+        {
+          "yonerge": "Defterine 45 ÷ 5 işlemini yaz; önce 5 kere 8 kaç eder hatırla.",
+          "dogru_ara_deger": "40",
+          "sokratik_ipuclari": [
+            "Beşer ritmik saymak kolaydır; sekiz tane 5 kaç yapar?",
+            "Sekiz saksı kullansaydık toplam kaç soğan dikmiş olurduk?",
+            "40 soğana ulaştığımıza göre geriye dikilecek kaç soğan kaldı?"
+          ]
+        },
+        {
+          "yonerge": "Kalan soğanlar için gereken saksıyı da ekleyip doğru şıkkı seç.",
+          "sokratik_ipuclari": [
+            "40 soğandan 45 soğana ulaşmak için kaç soğan daha gerekir?",
+            "Kalan 5 soğan kaç saksıyı doldurur?",
+            "Sekiz saksının yanına son saksıyı da koyduğunda toplam kaç saksı olur?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mat-bolme-6",
+      "no": 6,
+      "tur": "coktan_secmeli",
+      "govde": "56 sayfalık öykü kitabını her gün eşit sayfa okuyarak 7 günde bitiren Ela günde kaç sayfa okur?",
+      "secenekler": [
+        { "harf": "A", "metin": "5" },
+        { "harf": "B", "metin": "6" },
+        { "harf": "C", "metin": "7" },
+        { "harf": "D", "metin": "8" }
+      ],
+      "kontrol": "otomatik",
+      "cevap_turu": "secenek",
+      "dogru_cevap": "D",
+      "mikro_adimlar": [
+        {
+          "yonerge": "Toplam sayfa sayısını ve gün sayısını defterine yaz.",
+          "sokratik_ipuclari": [
+            "Kitabın tamamı kaç sayfadan oluşuyor?",
+            "Ela bu kitabı kaç günde eşit olarak paylaşıp bitiriyor?",
+            "Bir günde okunan sayfayı bulmak için 56 ile 7 arasında hangi işlemi kurarız?"
+          ]
+        },
+        {
+          "yonerge": "Defterine 56 ÷ 7 yaz ve 7 kere 7 kaç eder bul.",
+          "dogru_ara_deger": "49",
+          "sokratik_ipuclari": [
+            "Yedişer ritmik sayarken yedinci adımda hangi sayıya ulaşırsın?",
+            "Ela günde 7 sayfa okusaydı 7 günde toplam kaç sayfa okurdu?",
+            "49 sayfa okuduğunda 56 sayfaya ulaşmak için kaç sayfa eksik kalır?"
+          ]
+        },
+        {
+          "yonerge": "49'un üzerine bir yedilik daha ekleyip ulaştığın sonucu işaretle.",
+          "sokratik_ipuclari": [
+            "49 ile 56 arasındaki fark kaçtır?",
+            "Yedi tane 7'nin üzerine bir tane daha 7 eklersek kaç tane 7 eder?",
+            "Yedinci adımın hemen bir adım sonrasında kaçıncı adıma ulaşırsın?"
+          ]
+        }
+      ]
+    }
+  ]
+}
