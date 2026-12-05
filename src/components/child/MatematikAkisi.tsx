@@ -716,7 +716,7 @@ export function MatematikAkisi({
   }
 
   function handleKendinIsaretle() {
-    if (!aktifSoru || durum.asama !== "kart") return;
+    if (!aktifSoru || durum.asama !== "kart" || kilitli) return;
     setCozulenCevaplar((onceki) => ({
       ...onceki,
       [durum.soruIndeks]: { cevap: girdi.trim() },
@@ -732,11 +732,13 @@ export function MatematikAkisi({
 
   function handleVeliyleGec() {
     if (!aktifSoru) return;
-    olayBildir({
-      tip: "kendin_isaretledi",
-      soru_id: aktifSoru.id,
-      zaman: Date.now(),
-    });
+    if (!kilitli) {
+      olayBildir({
+        tip: "kendin_isaretledi",
+        soru_id: aktifSoru.id,
+        zaman: Date.now(),
+      });
+    }
     handleSonrakiKart();
   }
 
@@ -1030,7 +1032,7 @@ export function MatematikAkisi({
           )}
         </div>
 
-        <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[820px] flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-6 text-center">
+        <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-[820px] flex-1 flex-col items-center justify-center-safe overflow-y-auto px-6 py-6 text-center">
           <motion.div
             key="bitti-kutlama"
             initial={gecisBaslangic}
@@ -1229,6 +1231,12 @@ export function MatematikAkisi({
     durum.mikroAdimIndeks < aktifSoru.mikro_adimlar.length - 1;
   const ortaUzunSoru = aktifSoru.govde.length >= ORTA_UZUN_SORU_ESIGI;
   const uzunSoru = aktifSoru.govde.length >= UZUN_SORU_ESIGI;
+  const sonAcilanSeviye =
+    durum.ipucuSeviyesi > 0 && ipucuSayisi > 0
+      ? Math.min(durum.ipucuSeviyesi, ipucuSayisi)
+      : 0;
+  const sonAcilanIpucu =
+    sonAcilanSeviye > 0 ? (ipuclari[sonAcilanSeviye - 1] ?? null) : null;
   const cozulenKayit = cozulenCevaplar[durum.soruIndeks];
   const cevapBilinmiyor = cozulenKayit === undefined;
   const dogruBaslik = cevapBilinmiyor ? "Bu soruyu çözdün." : "Harika!";
@@ -1294,7 +1302,7 @@ export function MatematikAkisi({
         >
           <Card
             data-testid="soru-karti"
-            className="flex max-h-full min-h-0 w-full min-w-0 flex-col overflow-hidden !rounded-[28px] !px-4 !py-3.5 sm:!rounded-[36px] sm:!px-8 sm:!py-5 [@media(max-height:800px)]:!py-3.5 [@media(max-height:700px)]:!py-3"
+            className="flex max-h-full min-h-0 w-full min-w-0 flex-col overflow-y-auto !rounded-[28px] !px-4 !py-3.5 sm:!rounded-[36px] sm:!px-8 sm:!py-5 [@media(max-height:800px)]:!py-3.5 [@media(max-height:700px)]:!py-3"
           >
             <TasmaSolmasi
               uzunSoru={uzunSoru}
@@ -1903,17 +1911,61 @@ export function MatematikAkisi({
           ) : null}
         </div>
 
-        {ipucuSayisi > 0 && durum.ipucuSeviyesi < ipucuSayisi ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              varyant="ipucu"
-              ikon="/ikon/ampul.svg"
-              disabled={kilitli}
-              onClick={handleIpucuIste}
-              className="max-w-full"
-            >
-              İpucu al
-            </Button>
+        {ipucuSayisi > 0 && (durum.ipucuSeviyesi < ipucuSayisi || sonAcilanIpucu) ? (
+          <div className="flex flex-col items-start gap-4">
+            {durum.ipucuSeviyesi < ipucuSayisi ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  varyant="ipucu"
+                  ikon="/ikon/ampul.svg"
+                  disabled={kilitli}
+                  onClick={handleIpucuIste}
+                  className="max-w-full"
+                >
+                  İpucu al
+                </Button>
+              </div>
+            ) : null}
+
+            {sonAcilanIpucu ? (
+              <div data-testid="acilan-ipucu-alani" className="w-full min-w-0">
+                <IpucuBalonu
+                  seviye={sonAcilanSeviye}
+                  toplam={ipucuSayisi}
+                  className="!rounded-[28px] !p-5 sm:!p-6"
+                >
+                  <p className="break-words font-okuma text-[20px] font-extrabold leading-snug sm:text-[22px]">
+                    {sonAcilanIpucu}
+                  </p>
+                  {sesliOkumaVar ? (
+                    <div className="mt-4">
+                      <button
+                        type="button"
+                        data-sesli-oku-btn="true"
+                        aria-pressed={okunan === sonAcilanIpucu.trim()}
+                        onClick={() => sesliOkuVeyaDurdur(sonAcilanIpucu)}
+                        className="inline-flex min-h-[44px] max-w-full cursor-pointer items-center justify-center gap-2 rounded-[18px] border-2 border-cizgi bg-kart px-3.5 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                      >
+                        <Image
+                          src="/ikon/hoparlor.svg"
+                          alt=""
+                          width={20}
+                          height={20}
+                          unoptimized
+                          aria-hidden="true"
+                          className="h-5 w-5 shrink-0 object-contain"
+                        />
+                        <span>
+                          {okunan === sonAcilanIpucu.trim()
+                            ? "Dinleniyor…"
+                            : "İpucunu sesli oku"}
+                        </span>
+                      </button>
+                    </div>
+                  ) : null}
+                </IpucuBalonu>
+              </div>
+            ) : null}
           </div>
         ) : null}
 

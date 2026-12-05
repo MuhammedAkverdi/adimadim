@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
-const ALTTAN_ESIK_PX = 2;
+const ALTTAN_ESIK_PX = 8;
 
 function altTasmaVarMi(el: HTMLElement): boolean {
   if (el.clientHeight <= 0) return false;
@@ -77,7 +77,7 @@ export function TasmaSolmasi({
         data-uzun-soru={uzunSoru ? "true" : "false"}
         onScroll={olcumuGuncelle}
         onLoadCapture={olcumuGuncelle}
-        className="min-h-0 shrink overflow-y-auto"
+        className="min-h-0 shrink overflow-y-auto pb-2"
       >
         {children}
       </div>
