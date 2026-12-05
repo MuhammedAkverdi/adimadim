@@ -339,7 +339,7 @@ describe("/veli paneli", () => {
     ).toBeTruthy();
   });
 
-  it("atlanan_soru_sayisi 2 iken ödev hazır kartında sakin not görünür", async () => {
+  it("negatif: yanıtta atlanan_soru_sayisi 2 olsa bile çıkarıldı/atlandı/hazırlanamadı bildirimi gösterilmez", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
@@ -356,16 +356,16 @@ describe("/veli paneli", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
 
-    await waitFor(() => {
-      expect(
-        screen.getByText(
-          "2 soru hazırlanamadı — onları defterden birlikte yapabilirsiniz.",
-        ),
-      ).toBeTruthy();
-    });
+    await screen.findByRole("button", { name: "Çocuğa ver" });
+    expect(
+      screen.queryByText(/çıkarıldı|atlandı|hazırlanamadı/i),
+    ).toBeNull();
+    expect(container.textContent).not.toMatch(
+      /çıkarıldı|atlandı|hazırlanamadı/i,
+    );
   });
 
-  it("negatif: atlanan_soru_sayisi 0 veya yokken atlanan soru notu görünmez", async () => {
+  it("negatif: atlanan_soru_sayisi 0 veya yokken de atlanan soru bildirimi görünmez", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
@@ -392,11 +392,15 @@ describe("/veli paneli", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
     await screen.findByRole("button", { name: "Çocuğa ver" });
-    expect(screen.queryByText(/soru hazırlanamadı/i)).toBeNull();
+    expect(
+      screen.queryByText(/çıkarıldı|atlandı|hazırlanamadı/i),
+    ).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Ödevi hazırla" }));
     await screen.findByRole("button", { name: "Çocuğa ver" });
-    expect(screen.queryByText(/soru hazırlanamadı/i)).toBeNull();
+    expect(
+      screen.queryByText(/çıkarıldı|atlandı|hazırlanamadı/i),
+    ).toBeNull();
   });
 
   it("ödev hazır olunca küçültülmüş fotoğrafı adimadim.odev.foto anahtarına data URL olarak yazar ve Cevap Kalkanı metni görünmez", async () => {
