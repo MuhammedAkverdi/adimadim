@@ -1,0 +1,282 @@
+import { gruplaraBol } from "@/lib/schema";
+import type { IpucuSeviyesi, Soru } from "@/lib/types";
+import type { CevapKontrolSonucu } from "./cevap";
+
+export const MOLA_GRUP_BOYUTU = 3;
+export const MAKS_YANLIS_DENEME = 3;
+export const MAKS_IPUCU_SEVIYESI = 3;
+
+export type AkisAsamasi = "kart" | "ipucu" | "dogru" | "mola" | "bitti";
+
+export type MolaDonus = "sonraki" | "ayni";
+
+export interface AkisDurumu {
+  toplamSoru: number;
+  grupBoyutlari: number[];
+  soruMikroAdimSayilari: number[];
+  grupIndeks: number;
+  grupIciIndeks: number;
+  soruIndeks: number;
+  mikroAdimIndeks: number;
+  mikroAdimSayisi: number;
+  asama: AkisAsamasi;
+  ipucuSeviyesi: 0 | IpucuSeviyesi;
+  yanlisSayisi: number;
+  sonrakiMumkun: boolean;
+  geriBildirimMesaji: string | null;
+  molaDonus: MolaDonus;
+  tamamlananSoruSayisi: number;
+  toplamIpucuSayisi: number;
+  toplamMolaSayisi: number;
+}
+
+export type AkisEylemi =
+  | { tip: "IPUCU_ISTE" }
+  | { tip: "IPUCU_KAPAT" }
+  | { tip: "MIKRO_ADIM_ILERLE" }
+  | { tip: "CEVAP_SONUCU"; sonuc: CevapKontrolSonucu }
+  | { tip: "KENDIN_ISARETLE" }
+  | { tip: "SONRAKI_KART" }
+  | { tip: "MOLA_ISTE" }
+  | { tip: "MOLA_BITIR" };
+
+/**
+ * Verilen soru listesi için matematik akışı başlangıç durumunu oluşturur.
+ * Durum nesnesi hiçbir doğru cevap ya da ara değer barındırmaz.
+ */
+export function akisBaslat(sorular: readonly Soru[]): AkisDurumu {
+  if (!Array.isArray(sorular) || sorular.length === 0) {
+    throw new Error("Akış başlatmak için en az bir soru gereklidir.");
+  }
+
+  const gruplar = gruplaraBol(sorular, MOLA_GRUP_BOYUTU);
+  const grupBoyutlari = gruplar.map((grup) => grup.length);
+  const soruMikroAdimSayilari = sorular.map((s) =>
+    Math.max(1, s.mikro_adimlar.length),
+  );
+
+  return {
+    toplamSoru: sorular.length,
+    grupBoyutlari,
+    soruMikroAdimSayilari,
+    grupIndeks: 0,
+    grupIciIndeks: 0,
+    soruIndeks: 0,
+    mikroAdimIndeks: 0,
+    mikroAdimSayisi: soruMikroAdimSayilari[0] ?? 1,
+    asama: "kart",
+    ipucuSeviyesi: 0,
+    yanlisSayisi: 0,
+    sonrakiMumkun: false,
+    geriBildirimMesaji: null,
+    molaDonus: "sonraki",
+    tamamlananSoruSayisi: 0,
+    toplamIpucuSayisi: 0,
+    toplamMolaSayisi: 0,
+  };
+}
+
+function yeniKartDurumu(
+  durum: AkisDurumu,
+  yeniSoruIndeks: number,
+  yeniGrupIndeks: number,
+  yeniGrupIciIndeks: number,
+): AkisDurumu {
+  return {
+    ...durum,
+    grupIndeks: yeniGrupIndeks,
+    grupIciIndeks: yeniGrupIciIndeks,
+    soruIndeks: yeniSoruIndeks,
+    mikroAdimIndeks: 0,
+    mikroAdimSayisi: durum.soruMikroAdimSayilari[yeniSoruIndeks] ?? 1,
+    asama: "kart",
+    ipucuSeviyesi: 0,
+    yanlisSayisi: 0,
+    sonrakiMumkun: false,
+    geriBildirimMesaji: null,
+    molaDonus: "sonraki",
+  };
+}
+
+/**
+ * Matematik tek kart akışı için saf durum makinesi reducer'ı.
+ */
+export function akisReducer(
+  durum: AkisDurumu,
+  eylem: AkisEylemi,
+): AkisDurumu {
+  switch (eylem.tip) {
+    case "IPUCU_ISTE": {
+      if (durum.asama !== "kart" && durum.asama !== "ipucu") {
+        return durum;
+      }
+      if (durum.ipucuSeviyesi >= MAKS_IPUCU_SEVIYESI) {
+        return {
+          ...durum,
+          asama: "ipucu",
+          ipucuSeviyesi: 3,
+        };
+      }
+      const yeniSeviye = (durum.ipucuSeviyesi + 1) as IpucuSeviyesi;
+      return {
+        ...durum,
+        asama: "ipucu",
+        ipucuSeviyesi: yeniSeviye,
+        toplamIpucuSayisi: durum.toplamIpucuSayisi + 1,
+      };
+    }
+
+    case "IPUCU_KAPAT": {
+      if (durum.asama !== "ipucu") {
+        return durum;
+      }
+      return {
+        ...durum,
+        asama: "kart",
+      };
+    }
+
+    case "MIKRO_ADIM_ILERLE": {
+      if (durum.asama !== "kart" && durum.asama !== "ipucu") {
+        return durum;
+      }
+      if (durum.mikroAdimIndeks >= durum.mikroAdimSayisi - 1) {
+        return durum;
+      }
+      return {
+        ...durum,
+        mikroAdimIndeks: durum.mikroAdimIndeks + 1,
+        ipucuSeviyesi: 0,
+        asama: "kart",
+      };
+    }
+
+    case "CEVAP_SONUCU": {
+      if (durum.asama !== "kart" && durum.asama !== "ipucu") {
+        return durum;
+      }
+      if (eylem.sonuc === "gecersiz") {
+        return {
+          ...durum,
+          asama: "kart",
+          geriBildirimMesaji: "Kutuya geçerli bir cevap yazıp tekrar deneyelim.",
+        };
+      }
+      if (eylem.sonuc === "dogru") {
+        return {
+          ...durum,
+          asama: "dogru",
+          sonrakiMumkun: true,
+          geriBildirimMesaji: "Harika!",
+          tamamlananSoruSayisi: durum.tamamlananSoruSayisi + 1,
+        };
+      }
+      // sonuc === "yanlis"
+      const yeniYanlis = durum.yanlisSayisi + 1;
+      if (yeniYanlis >= MAKS_YANLIS_DENEME) {
+        return {
+          ...durum,
+          asama: "kart",
+          yanlisSayisi: yeniYanlis,
+          sonrakiMumkun: true,
+          geriBildirimMesaji: "Bu soruya velinle birlikte bakın.",
+        };
+      }
+      return {
+        ...durum,
+        asama: "kart",
+        yanlisSayisi: yeniYanlis,
+        geriBildirimMesaji: "Bir daha bakalım.",
+      };
+    }
+
+    case "KENDIN_ISARETLE": {
+      if (durum.asama !== "kart" && durum.asama !== "ipucu") {
+        return durum;
+      }
+      return {
+        ...durum,
+        asama: "dogru",
+        sonrakiMumkun: true,
+        geriBildirimMesaji: "Harika!",
+        tamamlananSoruSayisi: durum.tamamlananSoruSayisi + 1,
+      };
+    }
+
+    case "SONRAKI_KART": {
+      const gecebilir =
+        durum.asama === "dogru" ||
+        (durum.asama === "kart" && durum.sonrakiMumkun);
+      if (!gecebilir) {
+        return durum;
+      }
+
+      const sonSoruMu = durum.soruIndeks >= durum.toplamSoru - 1;
+      if (sonSoruMu) {
+        return {
+          ...durum,
+          asama: "bitti",
+          sonrakiMumkun: false,
+          geriBildirimMesaji: null,
+        };
+      }
+
+      const mevcutGrupBoyutu = durum.grupBoyutlari[durum.grupIndeks] ?? MOLA_GRUP_BOYUTU;
+      const grupBittiMi = durum.grupIciIndeks >= mevcutGrupBoyutu - 1;
+      const sonrakiGrupVarMi = durum.grupIndeks < durum.grupBoyutlari.length - 1;
+
+      if (grupBittiMi && sonrakiGrupVarMi) {
+        return {
+          ...durum,
+          asama: "mola",
+          molaDonus: "sonraki",
+          sonrakiMumkun: false,
+          geriBildirimMesaji: null,
+          toplamMolaSayisi: durum.toplamMolaSayisi + 1,
+        };
+      }
+
+      return yeniKartDurumu(
+        durum,
+        durum.soruIndeks + 1,
+        durum.grupIndeks,
+        durum.grupIciIndeks + 1,
+      );
+    }
+
+    case "MOLA_ISTE": {
+      if (durum.asama !== "kart") {
+        return durum;
+      }
+      return {
+        ...durum,
+        asama: "mola",
+        molaDonus: "ayni",
+        toplamMolaSayisi: durum.toplamMolaSayisi + 1,
+      };
+    }
+
+    case "MOLA_BITIR": {
+      if (durum.asama !== "mola") {
+        return durum;
+      }
+      if (durum.molaDonus === "ayni") {
+        return {
+          ...durum,
+          asama: "kart",
+          molaDonus: "sonraki",
+        };
+      }
+      const yeniSoruIndeks = durum.soruIndeks + 1;
+      if (yeniSoruIndeks >= durum.toplamSoru) {
+        return {
+          ...durum,
+          asama: "bitti",
+          sonrakiMumkun: false,
+          geriBildirimMesaji: null,
+        };
+      }
+      return yeniKartDurumu(durum, yeniSoruIndeks, durum.grupIndeks + 1, 0);
+    }
+  }
+}

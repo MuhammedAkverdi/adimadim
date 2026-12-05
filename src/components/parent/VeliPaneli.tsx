@@ -1,0 +1,490 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  type ChangeEvent,
+  type DragEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { Button, Card, Chip, OdakToggle, TopBar } from "@/components/ui";
+import {
+  oturumHakkiVarMi,
+  oturumKullan,
+  planAboneOl,
+  planEtiketi,
+  planOzetiAnlik,
+  VARSAYILAN_PLAN_OZETI,
+} from "@/lib/plan";
+import { parseYanitiSemasi } from "@/lib/schema";
+import type { Odev, ParseHataKodu } from "@/lib/types";
+import { BeklemeKarti } from "./BeklemeKarti";
+import { DekorLekeler } from "./DekorLekeler";
+import { fotoKucult } from "./fotoKucult";
+import { PaywallKarti } from "./PaywallKarti";
+
+export const AKTIF_ODEV_STORAGE_KEY = "adimadim.odev.aktif";
+
+export type DersSecimi = "otomatik" | "matematik" | "turkce";
+
+export interface VeliPaneliProps {
+  varsayilanDers?: DersSecimi;
+}
+
+const DERS_SECENEKLERI: readonly { deger: DersSecimi; etiket: string }[] = [
+  { deger: "otomatik", etiket: "Otomatik" },
+  { deger: "matematik", etiket: "Matematik" },
+  { deger: "turkce", etiket: "Türkçe" },
+];
+
+function cocukRotasi(ders: Odev["ders"]): "/cocuk/matematik" | "/cocuk/turkce" {
+  return ders === "matematik" ? "/cocuk/matematik" : "/cocuk/turkce";
+}
+
+function aktifOdeviYaz(odev: Odev): void {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      window.localStorage.setItem(AKTIF_ODEV_STORAGE_KEY, JSON.stringify(odev));
+    }
+  } catch {
+    // localStorage kapalıysa çökme yok
+  }
+}
+
+export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
+  const router = useRouter();
+  const dosyaInputId = useId();
+
+  const [ders, setDers] = useState<DersSecimi>(varsayilanDers);
+  const [secilenDosya, setSecilenDosya] = useState<File | null>(null);
+  const [yukleniyor, setYukleniyor] = useState(false);
+  const [hataMesaji, setHataMesaji] = useState<string | null>(null);
+  const [hataKodu, setHataKodu] = useState<ParseHataKodu | null>(null);
+  const istekRef = useRef<AbortController | null>(null);
+  const [hazirOdev, setHazirOdev] = useState<Odev | null>(null);
+  const [paywallAcik, setPaywallAcik] = useState(false);
+  const planOzeti = useSyncExternalStore(
+    planAboneOl,
+    planOzetiAnlik,
+    () => VARSAYILAN_PLAN_OZETI,
+  );
+
+  function dosyaSecildi(dosya: File | null) {
+    setSecilenDosya(dosya);
+    setHataMesaji(null);
+    setHataKodu(null);
+    setHazirOdev(null);
+    setPaywallAcik(false);
+  }
+
+  function handleDosyaDegisimi(e: ChangeEvent<HTMLInputElement>) {
+    const dosya = e.target.files?.[0] ?? null;
+    dosyaSecildi(dosya);
+  }
+
+  function handleDrop(e: DragEvent<HTMLLabelElement>) {
+    e.preventDefault();
+    const dosya = e.dataTransfer.files?.[0] ?? null;
+    if (dosya) {
+      dosyaSecildi(dosya);
+    }
+  }
+
+  // Sayfadan ayrılınca bekleyen istek de iptal edilir.
+  useEffect(() => () => istekRef.current?.abort(), []);
+
+  function handleVazgec() {
+    istekRef.current?.abort();
+    istekRef.current = null;
+    setYukleniyor(false);
+  }
+
+  async function handleOdeviHazirla() {
+    if (!secilenDosya) {
+      setHataMesaji("Lütfen önce bir ödev fotoğrafı seç.");
+      return;
+    }
+
+    istekRef.current?.abort();
+    const istek = new AbortController();
+    istekRef.current = istek;
+
+    setYukleniyor(true);
+    setHataMesaji(null);
+    setHataKodu(null);
+    setHazirOdev(null);
+    setPaywallAcik(false);
+
+    try {
+      const kucultulmus = await fotoKucult(secilenDosya);
+      if (istek.signal.aborted) return;
+      const formData = new FormData();
+      formData.append("foto", kucultulmus);
+      formData.append("ders", ders);
+
+      const yanit = await fetch("/api/parse", {
+        method: "POST",
+        body: formData,
+        signal: istek.signal,
+      });
+
+      let hamVeri: unknown = null;
+      try {
+        hamVeri = await yanit.json();
+      } catch {
+        if (istek.signal.aborted) return;
+        setHataMesaji(
+          "Sunucudan geçerli bir yanıt alınamadı. Lütfen tekrar dene.",
+        );
+        return;
+      }
+      // Vazgeçilmiş isteğin yanıtı geç gelse de ödev yazılmaz.
+      if (istek.signal.aborted) return;
+
+      const dogrulama = parseYanitiSemasi.safeParse(hamVeri);
+      if (!dogrulama.success) {
+        setHataMesaji(
+          "Ödev yanıtı beklenmedik bir biçimde geldi. Lütfen tekrar dene.",
+        );
+        return;
+      }
+
+      if (dogrulama.data.durum === "hata") {
+        setHataMesaji(dogrulama.data.mesaj);
+        setHataKodu(dogrulama.data.kod);
+        return;
+      }
+
+      aktifOdeviYaz(dogrulama.data.odev);
+      setHazirOdev(dogrulama.data.odev);
+    } catch {
+      if (istek.signal.aborted) return;
+      setHataMesaji(
+        "Ödev gönderilirken bağlantı hatası oluştu. İnternetini kontrol edip tekrar dene.",
+      );
+      setHataKodu("ag");
+    } finally {
+      // Yerine yeni istek açıldıysa onun bekleme ekranına dokunma.
+      if (istekRef.current === istek) setYukleniyor(false);
+    }
+  }
+
+  function handleOrnekleDevam() {
+    router.push(
+      `${cocukRotasi(ders === "turkce" ? "turkce" : "matematik")}?demo=1`,
+    );
+  }
+
+  function handleCocugaVer() {
+    if (!hazirOdev) return;
+
+    if (!oturumHakkiVarMi()) {
+      setPaywallAcik(true);
+      return;
+    }
+
+    oturumKullan();
+    router.push(cocukRotasi(hazirOdev.ders));
+  }
+
+  return (
+    <div className="relative flex min-h-screen flex-col">
+      <DekorLekeler />
+
+      <TopBar>
+        <Chip renk="yesil">Veli paneli</Chip>
+        <nav aria-label="Veli gezintisi" className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/"
+            className="rounded-[18px] px-3 py-2 font-arayuz text-[16px] font-bold text-metin-ikincil hover:text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+          >
+            Ana sayfa
+          </Link>
+          <Link
+            href="/fiyatlar"
+            className="rounded-[18px] bg-sari-acik px-4 py-2 font-arayuz text-[16px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+          >
+            {planEtiketi(planOzeti.tur)}
+          </Link>
+        </nav>
+      </TopBar>
+
+      <main className="mx-auto flex w-full max-w-[1360px] flex-1 flex-col gap-8 px-6 pb-14 pt-4">
+        <div className="space-y-2">
+          <h1 className="font-baslik text-[38px] font-extrabold leading-tight text-metin-ana sm:text-[48px]">
+            İyi akşamlar! Bu akşam ne çalışıyoruz?
+          </h1>
+          <p className="text-[18px] text-metin-ikincil">
+            Ödev sayfasının fotoğrafını yükle, tek kartlara bölelim; çocuğun
+            kâğıt-kalemle sakin bir şekilde çözsün.
+          </p>
+        </div>
+
+        {paywallAcik ? (
+          <PaywallKarti onKapat={() => setPaywallAcik(false)} />
+        ) : null}
+
+        {yukleniyor ? <BeklemeKarti onVazgec={handleVazgec} /> : null}
+
+        <div
+          className={
+            yukleniyor ? "hidden" : "grid grid-cols-1 gap-8 lg:grid-cols-12"
+          }
+        >
+          {/* Sol kolon: fotoğraf yükleme + çalışma modu */}
+          <Card className="flex flex-col gap-7 lg:col-span-7">
+            <section aria-labelledby="foto-baslik" className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2
+                  id="foto-baslik"
+                  className="font-baslik text-[28px] font-extrabold text-metin-ana"
+                >
+                  1. Ödevin fotoğrafı
+                </h2>
+                <Chip renk="mavi">2–4. sınıf</Chip>
+              </div>
+
+              {/* Ders seçimi */}
+              <div
+                role="radiogroup"
+                aria-label="Ders seçimi"
+                className="inline-flex flex-wrap gap-2 rounded-[22px] border-2 border-cizgi bg-zemin p-1.5"
+              >
+                {DERS_SECENEKLERI.map((secenek) => {
+                  const secili = ders === secenek.deger;
+                  return (
+                    <button
+                      key={secenek.deger}
+                      type="button"
+                      role="radio"
+                      aria-checked={secili}
+                      onClick={() => setDers(secenek.deger)}
+                      className={[
+                        "min-h-[44px] cursor-pointer rounded-[18px] px-5 font-arayuz text-[16px] font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60",
+                        secili
+                          ? "bg-yesil text-metin-ters"
+                          : "bg-transparent text-metin-ikincil hover:text-metin-ana",
+                      ].join(" ")}
+                    >
+                      {secenek.etiket}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Yükleme alanı */}
+              <label
+                htmlFor={dosyaInputId}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={handleDrop}
+                className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-[30px] border-[3px] border-dashed border-yesil bg-yesil-acik px-6 py-8 text-center transition-colors hover:bg-yesil-acik/80 focus-within:ring-4 focus-within:ring-mavi/60"
+              >
+                <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-kart shadow-sm">
+                  <Image
+                    src="/ikon/kamera.svg"
+                    alt=""
+                    width={32}
+                    height={32}
+                    unoptimized
+                    aria-hidden="true"
+                  />
+                </span>
+                <span className="font-baslik text-[22px] font-bold text-metin-ana">
+                  {secilenDosya
+                    ? `Seçilen fotoğraf: ${secilenDosya.name}`
+                    : "Ödev sayfasının fotoğrafını çek ya da seç"}
+                </span>
+                <span className="text-[15px] text-metin-ikincil">
+                  Matematik ve Türkçe · Uzun kenar otomatik küçültülür (≤ 1600
+                  px)
+                </span>
+                <input
+                  id={dosyaInputId}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleDosyaDegisimi}
+                  className="sr-only"
+                />
+              </label>
+
+              <p className="text-[14px] font-semibold text-metin-ikincil">
+                Fotoğraf sunucuda saklanmaz; çalışma verisi yalnız bu cihazda
+                tutulur.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                <Button
+                  varyant="ana"
+                  ikon="/ikon/ok.svg"
+                  onClick={handleOdeviHazirla}
+                  disabled={yukleniyor || !secilenDosya}
+                >
+                  Ödevi hazırla
+                </Button>
+              </div>
+
+              {hataMesaji ? (
+                <div
+                  role="alert"
+                  className="rounded-[22px] border-2 border-mercan bg-mercan-acik px-5 py-4 text-[16px] font-bold text-metin-ana"
+                >
+                  <p>{hataMesaji}</p>
+                  <div className="mt-4 flex flex-wrap items-center gap-4">
+                    <Button varyant="ikincil" onClick={handleOdeviHazirla}>
+                      Tekrar dene
+                    </Button>
+                    {hataKodu === "ag" || hataKodu === "kota" ? (
+                      <Button varyant="ikincil" onClick={handleOrnekleDevam}>
+                        İnternet sorunu mu var? Örnek ödevle devam et
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+
+              {hazirOdev ? (
+                <div
+                  role="status"
+                  className="flex flex-col gap-4 rounded-[26px] border-2 border-yesil bg-yesil-acik/70 px-6 py-5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="space-y-1">
+                    <p className="font-baslik text-[22px] font-extrabold text-yesil-koyu">
+                      Ödev hazır: {hazirOdev.baslik}
+                    </p>
+                    <p className="text-[15px] font-semibold text-metin-ana">
+                      {hazirOdev.ders === "matematik" ? "Matematik" : "Türkçe"}{" "}
+                      · {hazirOdev.sorular.length} soru kartı
+                    </p>
+                  </div>
+                  <Button
+                    varyant="ana"
+                    ikon="/ikon/onay.svg"
+                    onClick={handleCocugaVer}
+                  >
+                    Çocuğa ver
+                  </Button>
+                </div>
+              ) : null}
+            </section>
+
+            <hr className="border-t-2 border-cizgi" />
+
+            <section aria-labelledby="mod-baslik" className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2
+                    id="mod-baslik"
+                    className="font-baslik text-[28px] font-extrabold text-metin-ana"
+                  >
+                    2. Çalışma modu
+                  </h2>
+                  <p className="text-[16px] text-metin-ikincil">
+                    Daha sakin renkler ve hareketsiz ekran
+                  </p>
+                </div>
+                <OdakToggle />
+              </div>
+              <p className="text-[15px] leading-relaxed text-metin-ikincil">
+                Odak modu açıldığında renkler yumuşar, dikkat dağıtıcı hareketler
+                kapanır ve çocuk her adıma tek tek odaklanır.
+              </p>
+            </section>
+          </Card>
+
+          {/* Sağ kolon: plan durumu + demo örnekleri + son oturum özeti */}
+          <div className="flex flex-col gap-6 lg:col-span-5">
+            <Card className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-baslik text-[26px] font-extrabold text-metin-ana">
+                  Plan durumu
+                </h2>
+                <Chip renk={planOzeti.tur === "ucretsiz" ? "sari" : "yesil"}>
+                  {planEtiketi(planOzeti.tur)}
+                </Chip>
+              </div>
+
+              {planOzeti.limit !== null ? (
+                <div className="space-y-2">
+                  <p className="font-baslik text-[22px] font-bold text-metin-ana">
+                    Bu hafta {planOzeti.kullanilan}/{planOzeti.limit} ücretsiz
+                    oturum
+                  </p>
+                  <p className="text-[15px] text-metin-ikincil">
+                    Kalan haftalık hak: {planOzeti.kalan}. Sınırsız oturum için
+                    Aile planına geçebilirsin.
+                  </p>
+                </div>
+              ) : (
+                <p className="font-baslik text-[22px] font-bold text-yesil-koyu">
+                  Sınırsız haftalık oturum açık
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  href="/fiyatlar"
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-[20px] border-2 border-cizgi bg-zemin px-5 font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                >
+                  Planları incele
+                </Link>
+              </div>
+            </Card>
+
+            <Card className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-baslik text-[26px] font-extrabold text-metin-ana">
+                  Örnek ödevle dene
+                </h2>
+                <Chip renk="lila">İnternetsiz demo</Chip>
+              </div>
+              <p className="text-[15px] text-metin-ikincil">
+                Fotoğraf yüklemeden çocuk ekranını hemen görmek için hazır
+                örneklerden birini aç.
+              </p>
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <Link
+                  href="/cocuk/matematik?demo=1"
+                  className="inline-flex min-h-[54px] flex-1 items-center justify-center rounded-[22px] bg-mavi-acik px-5 font-baslik text-[20px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                >
+                  Matematik örneği
+                </Link>
+                <Link
+                  href="/cocuk/turkce?demo=1"
+                  className="inline-flex min-h-[54px] flex-1 items-center justify-center rounded-[22px] bg-lila-acik px-5 font-baslik text-[20px] font-extrabold text-metin-ana focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lila/60"
+                >
+                  Türkçe örneği
+                </Link>
+              </div>
+            </Card>
+
+            <Card className="space-y-4">
+              <h2 className="font-baslik text-[26px] font-extrabold text-metin-ana">
+                Akşam özeti
+              </h2>
+              <p className="text-[15px] leading-relaxed text-metin-ikincil">
+                Tamamlanan çalışma oturumlarının 3 satırlık özetini ve yarın
+                için küçük çalışma önerilerini incele.
+              </p>
+              <Link
+                href="/ozet"
+                className="inline-flex min-h-[54px] items-center justify-center gap-2 rounded-[22px] border-[3px] border-cizgi bg-kart px-6 font-baslik text-[20px] font-extrabold text-yesil-koyu shadow-[0_5px_0_var(--cizgi)] transition-transform duration-100 active:translate-y-1 active:shadow-[0_2px_0_var(--cizgi)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+              >
+                Son oturum özeti
+              </Link>
+              <p className="text-[13px] text-metin-ikincil">
+                AdımAdım tıbbi teşhis koymaz; çocuğun çalışma alışkanlıklarını
+                destekler.
+              </p>
+            </Card>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

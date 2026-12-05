@@ -1,0 +1,169 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
+import { MatematikAkisi } from "@/components/child";
+import { useBitinceSifirla } from "@/components/child/useBitinceSifirla";
+import { Button, Card, Mascot, OdakToggle, TopBar } from "@/components/ui";
+import { odevDogrula } from "@/lib/schema";
+import {
+  AKTIF_OTURUM_ANAHTARI,
+  aktifOturum,
+  olayEkle,
+  oturumBaslat,
+  oturumuBitir,
+} from "@/lib/session/oturum";
+import type { Odev, OturumOlayi } from "@/lib/types";
+import demoMatematikJson from "../../../../fixtures/matematik-bolme.json";
+
+export const ODEV_STORAGE_KEY = "adimadim.odev.aktif";
+export const OTURUM_STORAGE_KEY = AKTIF_OTURUM_ANAHTARI;
+
+const SSR_BEKLEME = "__SSR_BEKLEME__";
+
+function bosAbone(): () => void {
+  return () => {};
+}
+
+function odevDepoSnapshot(): string | null {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    return window.localStorage.getItem(ODEV_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function odevDepoServerSnapshot(): string | null {
+  return SSR_BEKLEME;
+}
+
+function demoOdeviYukle(): Odev | null {
+  const sonuc = odevDogrula(demoMatematikJson);
+  if (!sonuc.ok || sonuc.odev.ders !== "matematik") {
+    return null;
+  }
+  return sonuc.odev;
+}
+
+function depodanOdevYukle(ham: string | null): Odev | null {
+  if (!ham) return null;
+  try {
+    const parsed: unknown = JSON.parse(ham);
+    const sonuc = odevDogrula(parsed);
+    if (!sonuc.ok || sonuc.odev.ders !== "matematik") {
+      return null;
+    }
+    return sonuc.odev;
+  } catch {
+    return null;
+  }
+}
+
+export function MatematikIstemci() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const demoModu = searchParams.get("demo") === "1";
+
+  const hamDepo = useSyncExternalStore(
+    bosAbone,
+    odevDepoSnapshot,
+    odevDepoServerSnapshot,
+  );
+
+  const oturumIdRef = useRef<string>("");
+  const [tur, bittiIsaretle] = useBitinceSifirla();
+
+  const odev = useMemo<Odev | null | "yukleniyor">(() => {
+    if (demoModu) {
+      return demoOdeviYukle();
+    }
+    if (hamDepo === SSR_BEKLEME) {
+      return "yukleniyor";
+    }
+    return depodanOdevYukle(hamDepo);
+  }, [demoModu, hamDepo]);
+
+  const handleBitir = useCallback(() => {
+    bittiIsaretle();
+    router.push("/cocuk/bitti");
+  }, [bittiIsaretle, router]);
+
+  const handleOlay = useCallback(
+    (olay: OturumOlayi) => {
+      // Oturum ilk olayda açılır; başka bir oturum araya girdiyse yenilenir.
+      if (!oturumIdRef.current || aktifOturum()?.id !== oturumIdRef.current) {
+        oturumIdRef.current = oturumBaslat("matematik", olay.zaman).id;
+      }
+      if (olay.tip === "oturum_bitti") {
+        oturumuBitir(olay.zaman);
+        oturumIdRef.current = "";
+        handleBitir();
+      } else {
+        olayEkle(olay);
+      }
+    },
+    [handleBitir],
+  );
+
+  if (odev === "yukleniyor") {
+    return (
+      <div className="min-h-screen bg-zemin">
+        <TopBar>
+          <OdakToggle />
+        </TopBar>
+        <main className="mx-auto flex max-w-[760px] flex-col items-center px-6 py-16 text-center">
+          <p className="font-arayuz text-[22px] font-bold text-metin-ikincil">
+            Ödevin hazırlanıyor...
+          </p>
+        </main>
+      </div>
+    );
+  }
+
+  if (!odev) {
+    return (
+      <div className="min-h-screen bg-zemin">
+        <TopBar>
+          <OdakToggle />
+        </TopBar>
+
+        <main className="mx-auto flex max-w-[820px] flex-col items-center px-6 py-10 sm:py-16">
+          <Card className="flex w-full flex-col items-center text-center">
+            <Mascot hal="dusunen" boyut={180} />
+            <h1 className="mt-6 font-baslik text-[40px] font-extrabold leading-tight text-metin-ana sm:text-[48px]">
+              Ödev bulunamadı
+            </h1>
+            <p className="mt-3 max-w-[540px] font-okuma text-[22px] leading-[1.5] text-metin-ikincil">
+              Şu an açık bir matematik ödevi görünmüyor. Velin, veli panelinden
+              ödev fotoğrafını yüklediğinde buradan hemen başlayabilirsin.
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+              <Link href="/veli">
+                <Button varyant="ana" ikon="/ikon/kamera.svg">
+                  Veli paneline git
+                </Button>
+              </Link>
+              <Link href="/cocuk/matematik?demo=1">
+                <Button varyant="ikincil" ikon="/ikon/ok.svg">
+                  Örnek ödevi dene
+                </Button>
+              </Link>
+            </div>
+          </Card>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <MatematikAkisi
+      key={`${tur}:${demoModu ? "demo" : hamDepo}`}
+      odev={odev}
+      onOlay={handleOlay}
+      onBitir={handleBitir}
+    />
+  );
+}

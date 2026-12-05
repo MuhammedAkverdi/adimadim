@@ -1,0 +1,798 @@
+"use client";
+
+import { motion, useReducedMotion } from "motion/react";
+import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  AnswerBox,
+  Button,
+  Card,
+  Chip,
+  Mascot,
+  OdakToggle,
+  SpeechBubble,
+  StarBurst,
+  StepTrack,
+  StickyNote,
+  Timer,
+  TopBar,
+} from "@/components/ui";
+import {
+  akisBaslat,
+  akisReducer,
+  cevapKontrol,
+  MAKS_IPUCU_SEVIYESI,
+} from "@/lib/check";
+import type { IpucuSeviyesi, Odev, OturumOlayi } from "@/lib/types";
+import { useGeriSayim } from "./useGeriSayim";
+
+export const KART_SURESI_SN = 120;
+export const MOLA_SURESI_SN = 60;
+
+export interface MatematikAkisiProps {
+  odev: Odev;
+  onOlay?: (olay: OturumOlayi) => void;
+  onBitir?: () => void;
+}
+
+function bosAbone(): () => void {
+  return () => {};
+}
+
+function sesliOkumaVarSnapshot(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    "speechSynthesis" in window &&
+    typeof window.speechSynthesis?.speak === "function"
+  );
+}
+
+function sesliOkumaServerSnapshot(): boolean {
+  return false;
+}
+
+function odakSnapshot(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.documentElement.dataset.mod === "odak";
+}
+
+function odakServerSnapshot(): boolean {
+  return false;
+}
+
+function odakAboneOl(onStoreChange: () => void): () => void {
+  if (
+    typeof document === "undefined" ||
+    typeof MutationObserver === "undefined"
+  ) {
+    return () => {};
+  }
+
+  const gozlemci = new MutationObserver(() => {
+    onStoreChange();
+  });
+
+  gozlemci.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-mod"],
+  });
+
+  return () => {
+    gozlemci.disconnect();
+  };
+}
+
+function sureBicimle(saniye: number): string {
+  const guvenli = Math.max(0, Math.floor(saniye));
+  const dakika = Math.floor(guvenli / 60);
+  const kalan = guvenli % 60;
+  return `${dakika}:${String(kalan).padStart(2, "0")}`;
+}
+
+function sesliOku(metin: string): void {
+  try {
+    if (
+      typeof window === "undefined" ||
+      !("speechSynthesis" in window) ||
+      !window.speechSynthesis ||
+      typeof window.speechSynthesis.speak !== "function"
+    ) {
+      return;
+    }
+    window.speechSynthesis.cancel?.();
+    if (typeof window.SpeechSynthesisUtterance === "function") {
+      const cumle = new window.SpeechSynthesisUtterance(metin);
+      cumle.lang = "tr-TR";
+      cumle.rate = 0.92;
+      window.speechSynthesis.speak(cumle);
+    }
+  } catch {
+    // Tarayıcı ses sentezi desteklemiyorsa sessizce geç
+  }
+}
+
+function sesliOkumayiDurdur(): void {
+  try {
+    if (
+      typeof window !== "undefined" &&
+      "speechSynthesis" in window &&
+      typeof window.speechSynthesis?.cancel === "function"
+    ) {
+      window.speechSynthesis.cancel();
+    }
+  } catch {
+    // Sessizce geç
+  }
+}
+
+export function MatematikAkisi({
+  odev,
+  onOlay,
+  onBitir,
+}: MatematikAkisiProps) {
+  const [durum, dispatch] = useReducer(akisReducer, odev.sorular, akisBaslat);
+  const [girdi, setGirdi] = useState("");
+  const [molaSayacAnahtari, setMolaSayacAnahtari] = useState(0);
+
+  const onOlayRef = useRef(onOlay);
+  useEffect(() => {
+    onOlayRef.current = onOlay;
+  }, [onOlay]);
+
+  const olayBildir = useCallback((olay: OturumOlayi) => {
+    onOlayRef.current?.(olay);
+  }, []);
+
+  const sesliOkumaVar = useSyncExternalStore(
+    bosAbone,
+    sesliOkumaVarSnapshot,
+    sesliOkumaServerSnapshot,
+  );
+  const odakModu = useSyncExternalStore(
+    odakAboneOl,
+    odakSnapshot,
+    odakServerSnapshot,
+  );
+  const azaltilmisHareket = useReducedMotion();
+  const sadeGecis = Boolean(azaltilmisHareket || odakModu);
+
+  const aktifSoru = odev.sorular[durum.soruIndeks] ?? odev.sorular[0];
+  const aktifMikroAdim =
+    aktifSoru.mikro_adimlar[durum.mikroAdimIndeks] ??
+    aktifSoru.mikro_adimlar[0];
+
+  // Her yeni kart açıldığında kart_basladi olayını bildir
+  const sonBaslayanKartRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (durum.asama === "kart" && aktifSoru) {
+      const kartAnahtari = `${durum.soruIndeks}:${aktifSoru.id}`;
+      if (sonBaslayanKartRef.current !== kartAnahtari) {
+        sonBaslayanKartRef.current = kartAnahtari;
+        olayBildir({
+          tip: "kart_basladi",
+          soru_id: aktifSoru.id,
+          zaman: Date.now(),
+        });
+      }
+    }
+  }, [durum.asama, durum.soruIndeks, aktifSoru, olayBildir]);
+
+  // Sayfadan çıkılırken sesli okumayı durdur
+  useEffect(() => {
+    return () => {
+      sesliOkumayiDurdur();
+    };
+  }, []);
+
+  const kartSayaci = useGeriSayim({
+    toplamSn: KART_SURESI_SN,
+    aktif: durum.asama === "kart" || durum.asama === "ipucu",
+    anahtar: `kart-${durum.soruIndeks}`,
+  });
+
+  const handleMolaBitir = useCallback(() => {
+    sesliOkumayiDurdur();
+    olayBildir({ tip: "mola_bitti", zaman: Date.now() });
+    setGirdi("");
+    dispatch({ tip: "MOLA_BITIR" });
+  }, [olayBildir]);
+
+  const molaSayaci = useGeriSayim({
+    toplamSn: MOLA_SURESI_SN,
+    aktif: durum.asama === "mola",
+    anahtar: `mola-${molaSayacAnahtari}`,
+    onSureBitti: handleMolaBitir,
+  });
+
+  function handleCevapKontrol(event?: FormEvent) {
+    event?.preventDefault();
+    if (!aktifSoru || durum.asama !== "kart") return;
+
+    const sonuc = cevapKontrol(aktifSoru, girdi);
+    if (sonuc === "dogru" || sonuc === "yanlis") {
+      olayBildir({
+        tip: "cevap_verildi",
+        soru_id: aktifSoru.id,
+        dogru: sonuc === "dogru",
+        zaman: Date.now(),
+      });
+    }
+    dispatch({ tip: "CEVAP_SONUCU", sonuc });
+  }
+
+  function handleKendinIsaretle() {
+    if (!aktifSoru || durum.asama !== "kart") return;
+    olayBildir({
+      tip: "kendin_isaretledi",
+      soru_id: aktifSoru.id,
+      zaman: Date.now(),
+    });
+    dispatch({ tip: "KENDIN_ISARETLE" });
+  }
+
+  function handleIpucuIste() {
+    if (!aktifSoru) return;
+    if (durum.ipucuSeviyesi < MAKS_IPUCU_SEVIYESI) {
+      const yeniSeviye = (durum.ipucuSeviyesi + 1) as IpucuSeviyesi;
+      olayBildir({
+        tip: "ipucu_acildi",
+        soru_id: aktifSoru.id,
+        seviye: yeniSeviye,
+        zaman: Date.now(),
+      });
+    }
+    dispatch({ tip: "IPUCU_ISTE" });
+  }
+
+  function handleIpucuKapat() {
+    sesliOkumayiDurdur();
+    dispatch({ tip: "IPUCU_KAPAT" });
+  }
+
+  function handleMikroAdimIlerle() {
+    sesliOkumayiDurdur();
+    dispatch({ tip: "MIKRO_ADIM_ILERLE" });
+  }
+
+  function handleMolaIste() {
+    sesliOkumayiDurdur();
+    setMolaSayacAnahtari((n) => n + 1);
+    olayBildir({ tip: "mola_basladi", zaman: Date.now() });
+    dispatch({ tip: "MOLA_ISTE" });
+  }
+
+  function handleSonrakiKart() {
+    sesliOkumayiDurdur();
+    const sonSoruMu = durum.soruIndeks >= durum.toplamSoru - 1;
+    const mevcutGrupBoyutu = durum.grupBoyutlari[durum.grupIndeks] ?? 3;
+    const grupBittiMi = durum.grupIciIndeks >= mevcutGrupBoyutu - 1;
+    const sonrakiGrupVarMi = durum.grupIndeks < durum.grupBoyutlari.length - 1;
+
+    if (sonSoruMu) {
+      olayBildir({ tip: "oturum_bitti", zaman: Date.now() });
+    } else if (grupBittiMi && sonrakiGrupVarMi) {
+      setMolaSayacAnahtari((n) => n + 1);
+      olayBildir({ tip: "mola_basladi", zaman: Date.now() });
+    }
+
+    setGirdi("");
+    dispatch({ tip: "SONRAKI_KART" });
+  }
+
+  const gecisBaslangic = sadeGecis ? { opacity: 0 } : { opacity: 0, y: 12 };
+  const gecisHedef = sadeGecis ? { opacity: 1 } : { opacity: 1, y: 0 };
+
+  // MOLA EKRANI
+  if (durum.asama === "mola") {
+    const oran = Math.max(0, Math.min(1, molaSayaci.kalanSn / MOLA_SURESI_SN));
+    const yaricap = 44;
+    const cevre = 2 * Math.PI * yaricap;
+    const cizgiBosluk = cevre * (1 - oran);
+
+    return (
+      <div className="relative min-h-screen overflow-hidden bg-mavi-acik">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-kart/70"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-28 -left-24 h-80 w-80 rounded-full bg-kart/70"
+        />
+
+        <TopBar>
+          <StepTrack
+            toplam={odev.sorular.length}
+            simdiki={Math.min(durum.soruIndeks + 2, odev.sorular.length)}
+          />
+          <OdakToggle />
+        </TopBar>
+
+        <main className="relative z-10 mx-auto flex max-w-[1040px] flex-col items-center justify-center gap-10 px-6 py-10 md:flex-row md:py-16">
+          <motion.div
+            key={`mola-${molaSayacAnahtari}`}
+            initial={gecisBaslangic}
+            animate={gecisHedef}
+            transition={{ duration: 0.35, ease: "easeOut" }}
+            className="flex w-full flex-col items-center gap-10 md:flex-row md:items-center md:justify-center"
+          >
+            <Mascot hal="sevincli" boyut={220} />
+
+            <div className="flex max-w-[520px] flex-col items-center text-center md:items-start md:text-left">
+              <h1 className="font-baslik text-[48px] font-extrabold leading-tight text-metin-ana sm:text-[60px]">
+                Mola zamanı!
+              </h1>
+              <p className="mt-3 font-okuma text-[22px] leading-[1.5] text-metin-ana sm:text-[26px]">
+                Derin bir nefes al, yavaşça ver. Ayağa kalk, kollarını yukarı
+                uzat ve bir yudum su iç.
+              </p>
+
+              <div className="mt-7 flex items-center gap-5">
+                <div
+                  role="timer"
+                  aria-label={`Mola kalan süre ${sureBicimle(molaSayaci.kalanSn)}`}
+                  className="relative flex h-[108px] w-[108px] shrink-0 items-center justify-center"
+                >
+                  <svg
+                    viewBox="0 0 104 104"
+                    className="h-full w-full -rotate-90"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx="52"
+                      cy="52"
+                      r={yaricap}
+                      fill="none"
+                      stroke="var(--bg-kart)"
+                      strokeWidth="10"
+                    />
+                    <circle
+                      cx="52"
+                      cy="52"
+                      r={yaricap}
+                      fill="none"
+                      stroke="var(--mavi)"
+                      strokeWidth="10"
+                      strokeLinecap="round"
+                      strokeDasharray={cevre}
+                      strokeDashoffset={cizgiBosluk}
+                    />
+                  </svg>
+                  <span className="absolute font-baslik text-[26px] font-extrabold text-metin-ana tabular-nums">
+                    {sureBicimle(molaSayaci.kalanSn)}
+                  </span>
+                </div>
+
+                <p className="font-arayuz text-[18px] font-bold text-metin-ikincil">
+                  Mola bitince kaldığın yerden devam ederiz.
+                </p>
+              </div>
+
+              <div className="mt-8">
+                <Button
+                  varyant="ikincil"
+                  ikon="/ikon/ok.svg"
+                  onClick={handleMolaBitir}
+                >
+                  Hazırım, devam
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+        </main>
+      </div>
+    );
+  }
+
+  // BİTTİ / KUTLAMA EKRANI
+  if (durum.asama === "bitti") {
+    return (
+      <div className="relative min-h-screen overflow-hidden bg-zemin">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-20 h-72 w-72 rounded-full bg-yesil-acik/80"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-28 -left-24 h-80 w-80 rounded-full bg-sari-acik/80"
+        />
+
+        <TopBar>
+          <StepTrack
+            toplam={odev.sorular.length}
+            simdiki={odev.sorular.length}
+          />
+          <OdakToggle />
+        </TopBar>
+
+        <main className="relative z-10 mx-auto flex max-w-[820px] flex-col items-center px-6 py-10 text-center sm:py-16">
+          <motion.div
+            key="bitti-kutlama"
+            initial={gecisBaslangic}
+            animate={gecisHedef}
+            transition={{ duration: 0.35, ease: "easeOut" }}
+            className="flex flex-col items-center"
+          >
+            <div className="relative flex flex-col items-center">
+              <StarBurst aktif={true} />
+              <Mascot hal="sevincli" boyut={210} />
+            </div>
+
+            <h1 className="mt-6 font-baslik text-[48px] font-extrabold leading-tight text-metin-ana sm:text-[64px]">
+              Harika iş çıkardın!
+            </h1>
+            <p className="mt-3 font-arayuz text-[22px] font-bold text-metin-ikincil sm:text-[26px]">
+              Görevleri kendi başına bitirdin. Cevapları sen buldun!
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <Chip renk="yesil">{`${durum.tamamlananSoruSayisi} görev`}</Chip>
+              <Chip renk="lila">{`${durum.toplamMolaSayisi} mola`}</Chip>
+              <Chip renk="sari">{`${durum.toplamIpucuSayisi} ipucu`}</Chip>
+            </div>
+
+            {onBitir ? (
+              <div className="mt-10">
+                <Button
+                  varyant="ana"
+                  ikon="/ikon/yildiz.svg"
+                  onClick={onBitir}
+                >
+                  Bitir
+                </Button>
+              </div>
+            ) : null}
+          </motion.div>
+        </main>
+      </div>
+    );
+  }
+
+  // İPUCU EKRANI
+  if (durum.asama === "ipucu" && durum.ipucuSeviyesi > 0) {
+    const ipucuMetni =
+      aktifMikroAdim.sokratik_ipuclari[durum.ipucuSeviyesi - 1] ??
+      aktifMikroAdim.sokratik_ipuclari[0];
+
+    return (
+      <div className="relative min-h-screen overflow-hidden bg-zemin">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-mavi-acik/80"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-28 -left-24 h-80 w-80 rounded-full bg-sari-acik/80"
+        />
+
+        <TopBar>
+          <StepTrack
+            toplam={odev.sorular.length}
+            simdiki={durum.soruIndeks + 1}
+          />
+          <OdakToggle />
+          <Timer kalanSn={kartSayaci.kalanSn} toplamSn={KART_SURESI_SN} />
+        </TopBar>
+
+        <main className="relative z-10 mx-auto flex max-w-[1040px] flex-col gap-8 px-6 py-6 sm:py-10">
+          <div className="rounded-[28px] border-2 border-cizgi bg-kart/90 px-7 py-5 font-arayuz text-[22px] font-bold text-metin-ikincil">
+            {aktifSoru.govde}
+          </div>
+
+          <motion.div
+            key={`ipucu-${durum.soruIndeks}-${durum.mikroAdimIndeks}-${durum.ipucuSeviyesi}`}
+            initial={gecisBaslangic}
+            animate={gecisHedef}
+            transition={{ duration: 0.3, ease: "easeOut" }}
+            className="flex flex-col items-center gap-8 md:flex-row md:items-end"
+          >
+            <div className="shrink-0">
+              <Mascot hal="dusunen" boyut={200} />
+            </div>
+
+            <SpeechBubble seviye={durum.ipucuSeviyesi} className="w-full flex-1">
+              <p className="font-okuma text-[24px] leading-[1.48] text-metin-ana sm:text-[30px]">
+                {ipucuMetni}
+              </p>
+              <p className="mt-4 font-arayuz text-[18px] font-bold text-metin-ikincil">
+                Cevabı ben söylemem; sen bulacaksın. Ben yanındayım.
+              </p>
+
+              <div className="mt-7 flex flex-wrap items-center gap-4">
+                <Button
+                  varyant="ana"
+                  ikon="/ikon/onay.svg"
+                  onClick={handleIpucuKapat}
+                >
+                  Anladım, deniyorum
+                </Button>
+
+                {durum.ipucuSeviyesi < MAKS_IPUCU_SEVIYESI ? (
+                  <Button
+                    varyant="ikincil"
+                    ikon="/ikon/ampul.svg"
+                    onClick={handleIpucuIste}
+                  >
+                    Bir ipucu daha
+                  </Button>
+                ) : null}
+
+                {sesliOkumaVar ? (
+                  <Button
+                    varyant="ikincil"
+                    ikon="/ikon/hoparlor.svg"
+                    onClick={() => sesliOku(ipucuMetni)}
+                  >
+                    Sesli Oku
+                  </Button>
+                ) : null}
+              </div>
+            </SpeechBubble>
+          </motion.div>
+        </main>
+      </div>
+    );
+  }
+
+  // KART / DOĞRU EKRANI
+  const sonSoruMu = durum.soruIndeks >= durum.toplamSoru - 1;
+  const cokluMikroAdim = aktifSoru.mikro_adimlar.length > 1;
+  const sonrakiMikroAdimVar =
+    durum.mikroAdimIndeks < aktifSoru.mikro_adimlar.length - 1;
+
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-zemin">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-mavi-acik/80"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-28 -left-24 h-80 w-80 rounded-full bg-yesil-acik/80"
+      />
+
+      <TopBar>
+        <StepTrack
+          toplam={odev.sorular.length}
+          simdiki={durum.soruIndeks + 1}
+        />
+        <OdakToggle />
+        <Timer kalanSn={kartSayaci.kalanSn} toplamSn={KART_SURESI_SN} />
+      </TopBar>
+
+      <main className="relative z-10 mx-auto flex max-w-[1040px] flex-col items-center px-6 py-4 sm:py-8">
+        <motion.div
+          key={`kart-${durum.soruIndeks}-${durum.asama}`}
+          initial={gecisBaslangic}
+          animate={gecisHedef}
+          transition={{ duration: 0.35, ease: "easeOut" }}
+          className="w-full"
+        >
+          <Card className="w-full">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Chip renk="mavi">{`Soru ${aktifSoru.no} · Matematik`}</Chip>
+              {cokluMikroAdim ? (
+                <span className="font-arayuz text-[16px] font-bold text-metin-ikincil">
+                  {`Küçük adım ${durum.mikroAdimIndeks + 1} / ${aktifSoru.mikro_adimlar.length}`}
+                </span>
+              ) : null}
+            </div>
+
+            <h1 className="mt-6 font-baslik text-[34px] font-extrabold leading-tight text-metin-ana sm:text-[46px]">
+              {aktifSoru.govde}
+            </h1>
+
+            <div className="mt-6">
+              <StickyNote>
+                <p className="font-okuma text-[20px] leading-[1.45] sm:text-[22px]">
+                  {aktifMikroAdim.yonerge}
+                </p>
+              </StickyNote>
+
+              {durum.asama === "kart" && sonrakiMikroAdimVar ? (
+                <div className="mt-3">
+                  <button
+                    type="button"
+                    onClick={handleMikroAdimIlerle}
+                    className="cursor-pointer rounded-[16px] border-2 border-cizgi bg-zemin px-4 py-2 font-arayuz text-[16px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60"
+                  >
+                    Bu adımı yaptım, sıradaki küçük adım
+                  </button>
+                </div>
+              ) : null}
+            </div>
+
+            {durum.asama === "dogru" ? (
+              <div
+                role="status"
+                className="mt-8 flex flex-col items-center gap-6 rounded-[28px] bg-yesil-acik/60 px-6 py-8 text-center"
+              >
+                <div className="relative flex flex-col items-center">
+                  <StarBurst aktif={true} />
+                  <Mascot hal="sevincli" boyut={150} />
+                </div>
+                <p className="font-baslik text-[40px] font-extrabold text-yesil-koyu">
+                  Harika!
+                </p>
+                <Button
+                  varyant="ana"
+                  ikon="/ikon/ok.svg"
+                  onClick={handleSonrakiKart}
+                >
+                  {sonSoruMu ? "Bitir" : "Sonraki soru"}
+                </Button>
+              </div>
+            ) : (
+              <div className="mt-8">
+                {aktifSoru.kontrol === "kendin_isaretle" ? (
+                  <div className="flex flex-wrap items-center gap-4">
+                    <Button
+                      varyant="ana"
+                      ikon="/ikon/onay.svg"
+                      onClick={handleKendinIsaretle}
+                    >
+                      Yaptım
+                    </Button>
+                  </div>
+                ) : aktifSoru.cevap_turu === "secenek" &&
+                  aktifSoru.secenekler ? (
+                  <form
+                    onSubmit={handleCevapKontrol}
+                    className="flex flex-col gap-5"
+                  >
+                    <div
+                      role="group"
+                      aria-label="Seçenekler"
+                      className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                    >
+                      {aktifSoru.secenekler.map((secenek) => {
+                        const secili = girdi === secenek.harf;
+                        return (
+                          <button
+                            key={secenek.harf}
+                            type="button"
+                            aria-pressed={secili}
+                            onClick={() => setGirdi(secenek.harf)}
+                            className={[
+                              "flex min-h-[68px] cursor-pointer items-center gap-4 rounded-[24px] border-[3px] px-5 py-3 text-left font-arayuz text-[22px] font-extrabold text-metin-ana transition-colors duration-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60",
+                              secili
+                                ? "border-yesil bg-yesil-acik"
+                                : "border-cizgi bg-kart hover:bg-zemin",
+                            ].join(" ")}
+                          >
+                            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lila font-baslik text-[22px] font-extrabold text-metin-ters">
+                              {secenek.harf}
+                            </span>
+                            <span className="font-okuma text-[24px]">
+                              {secenek.metin}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div>
+                      <Button
+                        type="submit"
+                        varyant="ana"
+                        ikon="/ikon/onay.svg"
+                      >
+                        Kontrol et
+                      </Button>
+                    </div>
+                  </form>
+                ) : (
+                  <form
+                    onSubmit={handleCevapKontrol}
+                    className="flex flex-wrap items-center gap-4"
+                  >
+                    <label
+                      htmlFor="cevap-kutusu"
+                      className="font-arayuz text-[22px] font-extrabold text-metin-ana"
+                    >
+                      {aktifSoru.cevap_turu === "sayi"
+                        ? "Defterindeki sayı:"
+                        : "Defterindeki cevap:"}
+                    </label>
+                    <AnswerBox
+                      id="cevap-kutusu"
+                      value={girdi}
+                      onChange={setGirdi}
+                      aria-label="Cevabın"
+                      inputMode={
+                        aktifSoru.cevap_turu === "sayi" ? "numeric" : "text"
+                      }
+                      className={
+                        aktifSoru.cevap_turu === "metin"
+                          ? "w-[260px] text-[24px]"
+                          : ""
+                      }
+                    />
+                    <Button type="submit" varyant="ana" ikon="/ikon/onay.svg">
+                      Kontrol et
+                    </Button>
+                  </form>
+                )}
+
+                {durum.geriBildirimMesaji ? (
+                  <div
+                    role="status"
+                    className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[22px] border-2 border-sari bg-sari-acik px-5 py-4"
+                  >
+                    <p className="font-arayuz text-[20px] font-extrabold text-metin-ana">
+                      {durum.geriBildirimMesaji}
+                    </p>
+                    {durum.sonrakiMumkun ? (
+                      <Button
+                        varyant="ikincil"
+                        ikon="/ikon/ok.svg"
+                        onClick={handleSonrakiKart}
+                      >
+                        {sonSoruMu ? "Bitir" : "Sonraki soru"}
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {kartSayaci.sureBitti ? (
+                  <div
+                    role="status"
+                    className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-[22px] border-2 border-mavi bg-mavi-acik px-5 py-4"
+                  >
+                    <p className="font-arayuz text-[18px] font-extrabold text-metin-ana">
+                      Kısa bir mola ister misin?
+                    </p>
+                    <Button
+                      varyant="ikincil"
+                      ikon="/ikon/ok.svg"
+                      onClick={handleMolaIste}
+                    >
+                      Mola ver
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            )}
+          </Card>
+        </motion.div>
+
+        {durum.asama === "kart" ? (
+          <div className="mt-6 flex w-full flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-4">
+              {sesliOkumaVar ? (
+                <Button
+                  varyant="ikincil"
+                  ikon="/ikon/hoparlor.svg"
+                  onClick={() =>
+                    sesliOku(`${aktifSoru.govde}. ${aktifMikroAdim.yonerge}`)
+                  }
+                >
+                  Sesli Oku
+                </Button>
+              ) : null}
+
+              <Button
+                varyant="ipucu"
+                ikon="/ikon/ampul.svg"
+                onClick={handleIpucuIste}
+              >
+                İpucu iste
+              </Button>
+            </div>
+
+            <div className="shrink-0">
+              <Mascot hal="mutlu" boyut={150} />
+            </div>
+          </div>
+        ) : null}
+      </main>
+    </div>
+  );
+}
