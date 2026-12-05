@@ -108,6 +108,7 @@ function yeniKartDurumu(
   yeniGrupIndeks: number,
   yeniGrupIciIndeks: number,
 ): AkisDurumu {
+  const cozulmusMu = durum.cozulenSoruIndeksleri.includes(yeniSoruIndeks);
   return {
     ...durum,
     grupIndeks: yeniGrupIndeks,
@@ -115,11 +116,11 @@ function yeniKartDurumu(
     soruIndeks: yeniSoruIndeks,
     mikroAdimIndeks: 0,
     mikroAdimSayisi: durum.soruMikroAdimSayilari[yeniSoruIndeks] ?? 1,
-    asama: "kart",
+    asama: cozulmusMu ? "dogru" : "kart",
     ipucuSeviyesi: 0,
     yanlisSayisi: 0,
-    sonrakiMumkun: false,
-    geriBildirimMesaji: null,
+    sonrakiMumkun: cozulmusMu,
+    geriBildirimMesaji: cozulmusMu ? "Harika!" : null,
     molaDonus: "sonraki",
   };
 }
