@@ -116,7 +116,8 @@ describe("Sağlamlık: bozuk/kapalı localStorage ve tanımsız speechSynthesis"
     aramaParametreleri = "demo=1";
     render(<MatematikSayfasi />);
     expect(screen.getByText("36 ÷ 4 = ?")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "İpucu iste" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
+    fireEvent.click(screen.getByRole("button", { name: "İpucu al" }));
     fireEvent.click(screen.getByRole("button", { name: "Anladım, deniyorum" }));
     cleanup();
 
@@ -132,6 +133,7 @@ describe("Sağlamlık: bozuk/kapalı localStorage ve tanımsız speechSynthesis"
     fireEvent.click(
       screen.getByRole("button", { name: "Okudum, sorulara geç" }),
     );
+    fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
     fireEvent.click(screen.getByRole("button", { name: "İpucu al" }));
     cleanup();
 
@@ -187,7 +189,8 @@ describe("Sağlamlık: bozuk/kapalı localStorage ve tanımsız speechSynthesis"
     render(<MatematikSayfasi />);
     expect(screen.getByText("36 ÷ 4 = ?")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Sesli Oku" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "İpucu iste" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
+    fireEvent.click(screen.getByRole("button", { name: "İpucu al" }));
     expect(screen.queryByRole("button", { name: "Sesli Oku" })).toBeNull();
     cleanup();
 
@@ -198,6 +201,7 @@ describe("Sağlamlık: bozuk/kapalı localStorage ve tanımsız speechSynthesis"
     fireEvent.click(
       screen.getByRole("button", { name: "Okudum, sorulara geç" }),
     );
+    fireEvent.click(screen.getByRole("button", { name: "Yardım iste" }));
     fireEvent.click(screen.getByRole("button", { name: "İpucu al" }));
     fireEvent.click(screen.getByRole("button", { name: "Metne bak" }));
     cleanup();
