@@ -17,6 +17,8 @@ Bu belge AI ayrıştırma motoru (`T2`), Matematik ekranı (`T3`), Veli akışı
 | | `tur` | `"coktan_secmeli" \| "islem" \| "bosluk_doldurma" \| "eslestirme" \| "okuma_anlama" \| "acik_uclu"` | Soru türü |
 | | `govde` | `string` (1–200 kr.) | Çocuğa gösterilecek/okunacak sade soru kökü |
 | | `orijinal?` | `string` | Çalışma kâğıdındaki ham metin |
+| | `tablo?` | `{ baslik_satiri?: boolean, satirlar: string[][] }` | Soruya ait tablo verisi (1–8 satır × 1–6 sütun, hücre ≤ 40 kr.; ilk satır başlık olabilir) |
+| | `gorsel_kutu?` | `{ y0, x0, y1, x1 }` | Sayfadaki şekil/resim/sayı doğrusu bölgesi (0–1000 normalize tam sayılar, `y0 < y1`, `x0 < x1`) |
 | | `secenekler?` | `{ harf: "A"\|"B"\|"C"\|"D", metin }[]` | Şıklar (harfler benzersiz) |
 | | `kontrol` | `"otomatik" \| "kendin_isaretle"` | Cevabın uygulama tarafından mı çocukla mı işaretleneceği |
 | | `cevap_turu` | `"sayi" \| "secenek" \| "metin"` | Beklenen cevabın biçimi |
@@ -39,7 +41,7 @@ Bu belge AI ayrıştırma motoru (`T2`), Matematik ekranı (`T3`), Veli akışı
 
 ## 3. Cevap Sızıntısı Yasağı (`src/lib/metin.ts`)
 
-- **Nihai cevap yasağı:** Bir sorudaki **hiçbir yönerge veya ipucu (0–3)** sorunun `dogru_cevap` değerini, `kabul_edilen_cevaplar` öğelerini veya (seçenekliyse) doğru seçeneğin `metin` değerini içeremez.
+- **Nihai cevap yasağı:** Bir sorudaki **hiçbir yönerge veya ipucu (0–3)** sorunun `dogru_cevap` değerini, `kabul_edilen_cevaplar` öğelerini veya (seçenekliyse) doğru seçeneğin `metin` değerini içeremez. `tablo` sorunun kendi verisi olduğundan sızıntı denetimi `tablo` hücrelerine uygulanmaz.
 - **Ara değer yasağı:** Bir ipucu, içinde bulunduğu mikro adımın `dogru_ara_deger` değerini yalnız **adımın son ipucuysa ve adımda en az 2 ipucu varsa** içerebilir; diğer tüm ipuçları ve `yonerge` içeremez.
 - **Ayıklama (`sizanIpuclariniAyikla`):** Ayrıştırma akışı doğrulamadan önce kurala aykırı ipuçlarını siler (sıra korunur), yönergesi sızan adımları siler (hiç adım kalmazsa sabit yönergeli ve boş ipuçlu tek adım koyar) ve `kontrol: "otomatik"` olup `dogru_cevap` alanı boş/eksik soruları `kontrol: "kendin_isaretle"` yapar; böylece sorular gereksiz yere atılmaz.
 - **Eşleşme mantığı (`cevabiIceriyorMu`):** Sayısal değerler hem başka rakama bitişik olmayan rakam biçimiyle (`"4'e böl"` → sızıntı, `"14"` → temiz) hem de Türkçe yazı karşılığıyla (`sayiyiYaziyaCevir`: `"dört"`, `"on iki"` tam kelime/öbek olarak → sızıntı, `"dörtgen"` → temiz) denetlenir. Metin değerleri `normalizeTr` (`I→ı`, `İ→i`, noktalama temizliği) sonrası tam kelime/öbek olarak aranır. Boş veya geçersiz aranan değer hata fırlatır (fail-closed).

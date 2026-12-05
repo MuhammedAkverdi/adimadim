@@ -70,6 +70,51 @@ export const secenekSemasi = z.object({
   metin: bosOlmayanMetin(),
 });
 
+export const tabloSemasi = z.object({
+  baslik_satiri: z.boolean().optional(),
+  satirlar: z
+    .array(
+      z
+        .array(
+          z.string().max(40, "Tablo hücresi en fazla 40 karakter olabilir.")
+        )
+        .min(1, "Her tablo satırında en az 1 sütun bulunmalıdır.")
+        .max(6, "Her tablo satırında en fazla 6 sütun bulunabilir.")
+    )
+    .min(1, "Tabloda en az 1 satır bulunmalıdır.")
+    .max(8, "Tabloda en fazla 8 satır bulunabilir."),
+});
+
+const kutuKoordinatSemasi = z
+  .number()
+  .int("Görsel kutu koordinatı tam sayı olmalıdır.")
+  .min(0, "Görsel kutu koordinatı en az 0 olmalıdır.")
+  .max(1000, "Görsel kutu koordinatı en fazla 1000 olmalıdır.");
+
+export const gorselKutuSemasi = z
+  .object({
+    y0: kutuKoordinatSemasi,
+    x0: kutuKoordinatSemasi,
+    y1: kutuKoordinatSemasi,
+    x1: kutuKoordinatSemasi,
+  })
+  .superRefine((kutu, ctx) => {
+    if (kutu.y0 >= kutu.y1) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["y1"],
+        message: "Görsel kutu için y0 < y1 olmalıdır.",
+      });
+    }
+    if (kutu.x0 >= kutu.x1) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["x1"],
+        message: "Görsel kutu için x0 < x1 olmalıdır.",
+      });
+    }
+  });
+
 export const kontrolTuruSemasi = z.enum(["otomatik", "kendin_isaretle"]);
 
 export const cevapTuruSemasi = z.enum(["sayi", "secenek", "metin"]);
@@ -138,6 +183,8 @@ export const soruSemasi = z
     tur: soruTuruSemasi,
     govde: bosOlmayanMetin(200),
     orijinal: bosOlmayanMetin().optional(),
+    tablo: tabloSemasi.optional(),
+    gorsel_kutu: gorselKutuSemasi.optional(),
     secenekler: z.array(secenekSemasi).optional(),
     kontrol: kontrolTuruSemasi,
     cevap_turu: cevapTuruSemasi,
