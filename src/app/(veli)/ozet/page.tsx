@@ -4,8 +4,15 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { Card, Chip, OdakToggle, TopBar } from "@/components/ui";
 import { aktifOturum, oturumlariOku, oturumunOdevi } from "@/lib/session/oturum";
-import { oturumSayilari, ozetCikar, yarimMi } from "@/lib/session/ozet";
+import {
+  icgoruGirdisiCikar,
+  oturumSayilari,
+  ozetCikar,
+  yarimMi,
+  type IcgoruOturumOzeti,
+} from "@/lib/session/ozet";
 import type { Odev, Oturum } from "@/lib/types";
+import { AdiminNotu } from "./AdiminNotu";
 
 const GOSTERILEN = 7;
 const DERS_ADI = { matematik: "Matematik", turkce: "Türkçe" } as const;
@@ -24,6 +31,8 @@ function tarihYaz(zaman: number): string {
 
 interface Veri {
   kayitlar: { oturum: Oturum; yarim: boolean; odev?: Odev }[];
+  toplamOturum: number;
+  icgoruGirdisi: IcgoruOturumOzeti[];
   /** Bugünün başlangıcı. */
   simdi: number;
 }
@@ -37,14 +46,16 @@ function veriAnlik(): string {
     aktif && aktif.olaylar.length > 0 && !gecmis.some((o) => o.id === aktif.id)
       ? [aktif, ...gecmis]
       : gecmis;
+  const sirali = [...hepsi].sort((a, b) => b.baslangic - a.baslangic);
   const veri: Veri = {
-    kayitlar: [...hepsi]
-      .sort((a, b) => b.baslangic - a.baslangic)
+    kayitlar: sirali
       .slice(0, GOSTERILEN)
       .map((oturum) => {
         const yarim = yarimMi(oturum);
         return { oturum, yarim, odev: yarim ? oturumunOdevi(oturum) : undefined };
       }),
+    toplamOturum: sirali.length,
+    icgoruGirdisi: icgoruGirdisiCikar(sirali, oturumunOdevi),
     simdi: new Date().setHours(0, 0, 0, 0),
   };
   return JSON.stringify(veri);
@@ -61,7 +72,11 @@ function veriyeAboneOl(degisti: () => void): () => void {
   };
 }
 
-function OzetIcerik({ veri: { kayitlar, simdi } }: { veri: Veri }) {
+function OzetIcerik({
+  veri: { kayitlar, toplamOturum, icgoruGirdisi, simdi },
+}: {
+  veri: Veri;
+}) {
   const son = kayitlar[0];
 
   if (!son) {
@@ -91,6 +106,11 @@ function OzetIcerik({ veri: { kayitlar, simdi } }: { veri: Veri }) {
           ))}
         </ul>
       </Card>
+
+      <AdiminNotu
+        toplamOturum={toplamOturum}
+        icgoruGirdisi={icgoruGirdisi}
+      />
 
       <Card>
         <h2 className="mb-4 font-baslik text-[26px] font-extrabold">Son çalışmalar</h2>

@@ -1,4 +1,4 @@
-import type { Odev, Oturum } from "@/lib/types";
+import type { Ders, Odev, Oturum } from "@/lib/types";
 
 export const BOS_OZET = "Henüz tamamlanan bir çalışma yok.";
 
@@ -139,4 +139,104 @@ export function ozetCikar(
   const mola = s.mola > 0 ? `${s.mola} mola verdi` : "mola vermedi";
 
   return [cozum, ipucu, `Toplam ${sure} çalıştı, ${mola}.`];
+}
+
+export const ICGORU_MAKS_OTURUM = 10;
+export const ICGORU_MAKS_SORU_GOVDESI = 120;
+
+export interface IcgoruOturumOzeti {
+  ders: Ders;
+  tarih: string;
+  soruSayisi: number;
+  kendiCozdugu: number;
+  ipucuSayisi: number;
+  enCokIpucuSorusu?: string;
+  sureDakika: number;
+  molaSayisi: number;
+}
+
+function gunFormati(zaman: number): string {
+  const tarih = new Date(zaman);
+  if (Number.isNaN(tarih.getTime())) return "1970-01-01";
+  const yil = tarih.getFullYear();
+  const ay = String(tarih.getMonth() + 1).padStart(2, "0");
+  const gun = String(tarih.getDate()).padStart(2, "0");
+  return `${yil}-${ay}-${gun}`;
+}
+
+/**
+ * Tek bir oturumdan AI içgörüsü için yalnız sayısal/kısa özet çıkarır (kişisel veri, kimlik veya ham olay listesi yok).
+ */
+export function icgoruOturumOzetiCikar(
+  oturum: Oturum,
+  odev?: Odev,
+): IcgoruOturumOzeti {
+  const s = oturumSayilari(oturum, odev);
+  const gorulen: string[] = [];
+  const ipuclari = new Map<string, Set<number>>();
+
+  for (const olay of oturum.olaylar) {
+    if ("soru_id" in olay && !gorulen.includes(olay.soru_id)) {
+      gorulen.push(olay.soru_id);
+    }
+    if (olay.tip === "ipucu_acildi") {
+      const seviyeler = ipuclari.get(olay.soru_id) ?? new Set<number>();
+      seviyeler.add(olay.seviye);
+      ipuclari.set(olay.soru_id, seviyeler);
+    }
+  }
+
+  let ipucuSayisi = 0;
+  let enCokSoruId: string | null = null;
+  let enCokAdet = 0;
+  for (const [id, seviyeler] of ipuclari) {
+    ipucuSayisi += seviyeler.size;
+    if (seviyeler.size > enCokAdet) {
+      enCokAdet = seviyeler.size;
+      enCokSoruId = id;
+    }
+  }
+
+  const uyanOdev =
+    odev && gorulen.every((id) => odev.sorular.some((soru) => soru.id === id))
+      ? odev
+      : undefined;
+
+  const hamGovde =
+    enCokSoruId && uyanOdev
+      ? uyanOdev.sorular.find((soru) => soru.id === enCokSoruId)?.govde
+      : undefined;
+  const temizGovde = hamGovde
+    ? hamGovde.replace(/\s+/g, " ").trim().slice(0, ICGORU_MAKS_SORU_GOVDESI).trim()
+    : "";
+
+  const ozet: IcgoruOturumOzeti = {
+    ders: oturum.ders,
+    tarih: gunFormati(oturum.baslangic),
+    soruSayisi: s.soru,
+    kendiCozdugu: s.kendiBasina,
+    ipucuSayisi,
+    sureDakika: s.dakika,
+    molaSayisi: s.mola,
+  };
+
+  if (temizGovde.length > 0) {
+    ozet.enCokIpucuSorusu = temizGovde;
+  }
+
+  return ozet;
+}
+
+/**
+ * En güncel en fazla 10 oturumun AI içgörü girdisini çıkarır.
+ */
+export function icgoruGirdisiCikar(
+  oturumlar: readonly Oturum[],
+  odevBul?: (oturum: Oturum) => Odev | undefined,
+): IcgoruOturumOzeti[] {
+  return [...oturumlar]
+    .filter((oturum) => oturum.olaylar.length > 0)
+    .sort((a, b) => b.baslangic - a.baslangic)
+    .slice(0, ICGORU_MAKS_OTURUM)
+    .map((oturum) => icgoruOturumOzetiCikar(oturum, odevBul?.(oturum)));
 }
