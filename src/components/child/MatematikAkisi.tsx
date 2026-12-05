@@ -122,6 +122,7 @@ export function MatematikAkisi({
   const [yardimAcik, setYardimAcik] = useState(false);
 
   const canliAbortRef = useRef<AbortController | null>(null);
+  const yardimBolumuRef = useRef<HTMLElement | null>(null);
 
   const onOlayRef = useRef(onOlay);
   useEffect(() => {
@@ -177,6 +178,15 @@ export function MatematikAkisi({
       void tercihliOnYukle(aktifIpucuMetni);
     }
   }, [durum.asama, aktifSoru, aktifIpucuMetni]);
+
+  // Yardım bölümü açılınca yatay kaydırma yapmadan odakla ve dikeyde görünür kıl
+  useEffect(() => {
+    if (durum.asama !== "kart" || !yardimAcik) return;
+    const bolum = yardimBolumuRef.current;
+    if (!bolum) return;
+    bolum.focus({ preventScroll: true });
+    bolum.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [durum.asama, yardimAcik]);
 
   // Sayfadan çıkılırken sesli okumayı ve devam eden canlı AI isteklerini durdur
   useEffect(() => {
@@ -437,15 +447,14 @@ export function MatematikAkisi({
     const cizgiBosluk = cevre * (1 - oran);
 
     return (
-      <div className="relative min-h-screen overflow-hidden bg-mavi-acik">
+      <div className="relative min-h-screen overflow-x-clip bg-mavi-acik">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-kart/70"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-28 -left-24 h-80 w-80 rounded-full bg-kart/70"
-        />
+          className="pointer-events-none absolute inset-0 overflow-clip"
+        >
+          <div className="absolute -top-24 -right-24 h-72 w-72 max-w-full rounded-full bg-kart/70" />
+          <div className="absolute -bottom-28 -left-24 h-80 w-80 max-w-full rounded-full bg-kart/70" />
+        </div>
 
         <TopBar>
           <StepTrack
@@ -538,15 +547,14 @@ export function MatematikAkisi({
   // BİTTİ / KUTLAMA EKRANI
   if (durum.asama === "bitti") {
     return (
-      <div className="relative min-h-screen overflow-hidden bg-zemin">
+      <div className="relative min-h-screen overflow-x-clip bg-zemin">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-20 h-72 w-72 rounded-full bg-yesil-acik/80"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-28 -left-24 h-80 w-80 rounded-full bg-sari-acik/80"
-        />
+          className="pointer-events-none absolute inset-0 overflow-clip"
+        >
+          <div className="absolute -top-24 -right-20 h-72 w-72 max-w-full rounded-full bg-yesil-acik/80" />
+          <div className="absolute -bottom-28 -left-24 h-80 w-80 max-w-full rounded-full bg-sari-acik/80" />
+        </div>
 
         <TopBar>
           <StepTrack
@@ -606,15 +614,14 @@ export function MatematikAkisi({
       aktifMikroAdim.sokratik_ipuclari[0];
 
     return (
-      <div className="relative min-h-screen overflow-hidden bg-zemin">
+      <div className="relative min-h-screen overflow-x-clip bg-zemin">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-mavi-acik/80"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-28 -left-24 h-80 w-80 rounded-full bg-sari-acik/80"
-        />
+          className="pointer-events-none absolute inset-0 overflow-clip"
+        >
+          <div className="absolute -top-24 -right-24 h-72 w-72 max-w-full rounded-full bg-mavi-acik/80" />
+          <div className="absolute -bottom-28 -left-24 h-80 w-80 max-w-full rounded-full bg-sari-acik/80" />
+        </div>
 
         <TopBar>
           <StepTrack
@@ -693,15 +700,14 @@ export function MatematikAkisi({
     durum.mikroAdimIndeks < aktifSoru.mikro_adimlar.length - 1;
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-zemin">
+    <div className="relative min-h-screen overflow-x-clip bg-zemin">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-mavi-acik/80"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-28 -left-24 h-80 w-80 rounded-full bg-yesil-acik/80"
-      />
+        className="pointer-events-none absolute inset-0 overflow-clip"
+      >
+        <div className="absolute -top-24 -right-24 h-72 w-72 max-w-full rounded-full bg-mavi-acik/80" />
+        <div className="absolute -bottom-28 -left-24 h-80 w-80 max-w-full rounded-full bg-yesil-acik/80" />
+      </div>
 
       <TopBar>
         <StepTrack
@@ -935,10 +941,12 @@ export function MatematikAkisi({
 
         {durum.asama === "kart" && yardimAcik ? (
           <section
+            ref={yardimBolumuRef}
             id="yardim-bolumu"
             data-testid="yardim-bolumu"
             aria-label="Yardım bölümü"
-            className="mt-5 w-full min-w-0 rounded-[32px] border-[3px] border-cizgi bg-kart p-5 shadow-[0_8px_0_var(--cizgi)] sm:p-7"
+            tabIndex={-1}
+            className="mt-5 w-full min-w-0 rounded-[32px] border-[3px] border-cizgi bg-kart p-5 shadow-[0_8px_0_var(--cizgi)] focus:outline-none sm:p-7"
           >
             <div className="flex flex-col gap-5">
               <div>
