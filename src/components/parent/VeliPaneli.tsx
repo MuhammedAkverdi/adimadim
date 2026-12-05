@@ -111,7 +111,6 @@ export function VeliPaneli() {
   const [hataKodu, setHataKodu] = useState<ParseHataKodu | null>(null);
   const istekRef = useRef<AbortController | null>(null);
   const [hazirOdev, setHazirOdev] = useState<Odev | null>(null);
-  const [atlananSoruSayisi, setAtlananSoruSayisi] = useState<number>(0);
   const [paywallAcik, setPaywallAcik] = useState(false);
   const [paywallKapatildi, setPaywallKapatildi] = useState(false);
   const [planBandiKapatildi, setPlanBandiKapatildi] = useState(false);
@@ -157,7 +156,6 @@ export function VeliPaneli() {
     setHataMesaji(null);
     setHataKodu(null);
     setHazirOdev(null);
-    setAtlananSoruSayisi(0);
     setPaywallAcik(false);
   }
 
@@ -215,7 +213,6 @@ export function VeliPaneli() {
     setHataMesaji(null);
     setHataKodu(null);
     setHazirOdev(null);
-    setAtlananSoruSayisi(0);
     setPaywallAcik(false);
     if (dosyaInputRef.current) {
       dosyaInputRef.current.value = "";
@@ -245,7 +242,6 @@ export function VeliPaneli() {
     setHataMesaji(null);
     setHataKodu(null);
     setHazirOdev(null);
-    setAtlananSoruSayisi(0);
     setPaywallAcik(false);
 
     try {
@@ -305,7 +301,6 @@ export function VeliPaneli() {
         odevFotoYaz(fotoDataUrl);
       }
       setHazirOdev(dogrulama.data.odev);
-      setAtlananSoruSayisi(dogrulama.data.atlanan_soru_sayisi ?? 0);
     } catch {
       if (istek.signal.aborted) return;
       setHataMesaji(
@@ -573,12 +568,6 @@ export function VeliPaneli() {
                         {hazirOdev.ders === "matematik" ? "Matematik" : "Türkçe"}{" "}
                         · {hazirOdev.sorular.length} soru kartı
                       </p>
-                      {atlananSoruSayisi > 0 ? (
-                        <p className="text-[14px] font-medium text-metin-ikincil">
-                          {atlananSoruSayisi} soru hazırlanamadı — onları
-                          defterden birlikte yapabilirsiniz.
-                        </p>
-                      ) : null}
                     </div>
                     <Button
                       varyant="ana"
