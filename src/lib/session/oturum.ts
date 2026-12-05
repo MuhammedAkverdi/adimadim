@@ -115,11 +115,23 @@ export function oturumBaslat(ders: Ders, simdi: number): Oturum {
 /** Şemaya uymayan olay veya aktif oturum yoksa hiçbir şey yazmaz (`false`). */
 export function olayEkle(olay: OturumOlayi): boolean {
   const sonuc = oturumOlayiSemasi.safeParse(olay);
-  const oturum = aktifOturum();
-  if (!sonuc.success || !oturum) return false;
+  const ham = jsonOku(AKTIF_OTURUM_ANAHTARI);
+  const oturumSonuc = oturumSemasi.safeParse(ham);
+  if (!sonuc.success || !oturumSonuc.success) return false;
 
+  const oturum = oturumSonuc.data;
   oturum.olaylar.push(sonuc.data);
-  hamYaz(AKTIF_OTURUM_ANAHTARI, JSON.stringify(oturum));
+  const kayit: Record<string, unknown> = { ...oturum };
+  if (ham && typeof ham === "object" && !Array.isArray(ham)) {
+    const hamKayit = ham as Record<string, unknown>;
+    if (typeof hamKayit.odevImzasi === "string") {
+      kayit.odevImzasi = hamKayit.odevImzasi;
+    }
+    if (typeof hamKayit.soruIndeks === "number") {
+      kayit.soruIndeks = hamKayit.soruIndeks;
+    }
+  }
+  hamYaz(AKTIF_OTURUM_ANAHTARI, JSON.stringify(kayit));
   return true;
 }
 
