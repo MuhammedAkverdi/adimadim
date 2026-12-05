@@ -19,7 +19,7 @@ export function TopBar({
       className={[
         "mx-auto flex w-full max-w-[1360px] flex-nowrap items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6",
         kompakt
-          ? "h-[52px] py-1.5 sm:h-[60px] sm:py-2"
+          ? "py-1.5 sm:py-2"
           : "py-2 sm:py-4 [@media(max-height:800px)]:py-2",
         className,
       ]
@@ -35,22 +35,12 @@ export function TopBar({
         <Image
           src="/maskot/kaplumbaga-mutlu.svg"
           alt="AdımAdım logosu"
-          width={54}
-          height={42}
+          width={64}
+          height={50}
           unoptimized
-          className={
-            kompakt
-              ? "h-7 w-9 shrink-0 object-contain sm:h-9 sm:w-[46px]"
-              : "h-7 w-9 shrink-0 object-contain sm:h-[42px] sm:w-[54px] [@media(max-height:800px)]:h-8 [@media(max-height:800px)]:w-10"
-          }
+          className="h-[38px] w-[48px] shrink-0 object-contain sm:h-[50px] sm:w-[64px]"
         />
-        <span
-          className={
-            kompakt
-              ? "font-baslik text-[18px] font-extrabold leading-none text-yesil-koyu sm:text-[26px]"
-              : "font-baslik text-[18px] font-extrabold leading-none text-yesil-koyu sm:text-[34px] [@media(max-height:800px)]:sm:text-[28px]"
-          }
-        >
+        <span className="font-baslik text-[28px] font-extrabold leading-none text-yesil-koyu sm:text-[40px]">
           AdımAdım
         </span>
       </Link>
