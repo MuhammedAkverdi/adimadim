@@ -192,7 +192,7 @@ describe("MatematikAkisi bileşeni", () => {
     expect(durdurSpy).toHaveBeenCalled();
   });
 
-  it("kendin_isaretle sorusunda Yaptım butonunu gösterir ve olayı bildirir", () => {
+  it("kendin_isaretle sorusunda Yaptım yerine Defterimi kontrol et butonunu gösterir ve tamam yanıtında olayı bildirir", async () => {
     const olaylar: OturumOlayi[] = [];
     const kendinOdev: Odev = {
       surum: 1,
@@ -212,7 +212,7 @@ describe("MatematikAkisi bileşeni", () => {
               sokratik_ipuclari: [
                 "Kaç tane çember çizmelisin?",
                 "İki çemberi yan yana çizebilir misin?",
-                "Her ikisini de tamamladığında Yaptım butonuna bas.",
+                "Her ikisini de tamamladığında defterini kontrol et.",
               ],
             },
           ],
@@ -220,13 +220,42 @@ describe("MatematikAkisi bileşeni", () => {
       ],
     };
 
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          tamam: true,
+          yanit: {
+            durum: "tamam",
+            adim_aciklamasi: "",
+            sokratik_soru: "",
+            tesvik: "Çemberleri çok güzel çizmişsin!",
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+
     render(
       <MatematikAkisi odev={kendinOdev} onOlay={(o) => olaylar.push(o)} />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Yaptım" }));
-    expect(screen.getByText("Harika!")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Yaptım" })).toBeNull();
+    expect(screen.getByText("Cevabını defterine yaz.")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Defterimi kontrol et" }),
+    ).toBeTruthy();
+
+    const dosyaGirdisi = screen.getByTestId("defter-dosya-girdisi");
+    const dosya = new File([new Uint8Array([1, 2, 3])], "defter.jpg", {
+      type: "image/jpeg",
+    });
+    fireEvent.change(dosyaGirdisi, { target: { files: [dosya] } });
+
+    expect(await screen.findByText("Harika!")).toBeTruthy();
     expect(olaylar.some((o) => o.tip === "kendin_isaretledi")).toBe(true);
+    expect(
+      olaylar.some((o) => o.tip === "cevap_verildi" && o.dogru === true),
+    ).toBe(true);
   });
 });
 
