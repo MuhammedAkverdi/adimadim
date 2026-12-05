@@ -74,7 +74,23 @@ export function oturumSayilari(oturum: Oturum, odev?: Odev): OturumSayilari {
   };
 }
 
-const BIRLER_EKI = ["", "ini", "sini", "ünü", "ünü", "ini", "sını", "sini", "ini", "unu"];
+/**
+ * Kutlama ekranı için çocuğa dönük cümle. `oturumlar` en yeni başta gelir.
+ * Bugün başlayıp tamamlanmış oturum yoksa `null`.
+ */
+export function kutlamaMesaji(oturumlar: Oturum[], simdi: number): string | null {
+  const son = oturumlar.find((o) => o.olaylar.some((e) => e.tip === "oturum_bitti"));
+  if (!son || new Date(son.baslangic).toDateString() !== new Date(simdi).toDateString()) {
+    return null;
+  }
+
+  const s = oturumSayilari(son);
+  if (s.kendiBasina > 0) return `Bugün ${s.kendiBasina} soruyu kendin çözdün!`;
+  if (s.dogru > 0) return `Bugün ${s.dogru} soruyu ipuçlarıyla çözdün!`;
+  return "Bugün sorularının üzerinde çalıştın!";
+}
+
+const BIRLER_EKI =["", "ini", "sini", "ünü", "ünü", "ini", "sını", "sini", "ini", "unu"];
 const ONLAR_EKI: Record<number, string> = { 10: "unu", 20: "sini", 30: "unu" };
 
 /** 1–39 arası sayıya belirtme eki: 5 → "5'ini". */

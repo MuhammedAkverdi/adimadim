@@ -4,17 +4,21 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import { MatematikAkisi } from "@/components/child";
+import { useBitinceSifirla } from "@/components/child/useBitinceSifirla";
 import { Button, Card, Mascot, OdakToggle, TopBar } from "@/components/ui";
+import { odevDogrula } from "@/lib/schema";
 import {
-  odevDogrula,
-  oturumOlayiSemasi,
-  oturumSemasi,
-} from "@/lib/schema";
-import type { Odev, Oturum, OturumOlayi } from "@/lib/types";
+  AKTIF_OTURUM_ANAHTARI,
+  aktifOturum,
+  olayEkle,
+  oturumBaslat,
+  oturumuBitir,
+} from "@/lib/session/oturum";
+import type { Odev, OturumOlayi } from "@/lib/types";
 import demoMatematikJson from "../../../../fixtures/matematik-bolme.json";
 
 export const ODEV_STORAGE_KEY = "adimadim.odev.aktif";
-export const OTURUM_STORAGE_KEY = "adimadim.oturum.aktif";
+export const OTURUM_STORAGE_KEY = AKTIF_OTURUM_ANAHTARI;
 
 const SSR_BEKLEME = "__SSR_BEKLEME__";
 
@@ -33,48 +37,6 @@ function odevDepoSnapshot(): string | null {
 
 function odevDepoServerSnapshot(): string | null {
   return SSR_BEKLEME;
-}
-
-function yeniOturumOlustur(oturumId: string): Oturum {
-  return {
-    id: oturumId,
-    ders: "matematik",
-    baslangic: Date.now(),
-    olaylar: [],
-  };
-}
-
-function oturumOlayiKaydet(olay: OturumOlayi, oturumId: string): void {
-  const dogrulananOlay = oturumOlayiSemasi.safeParse(olay);
-  if (!dogrulananOlay.success) return;
-
-  try {
-    if (typeof window === "undefined" || !window.localStorage) return;
-
-    let mevcutOturum: Oturum | null = null;
-    const ham = window.localStorage.getItem(OTURUM_STORAGE_KEY);
-    if (ham) {
-      try {
-        const parsed: unknown = JSON.parse(ham);
-        const kontrol = oturumSemasi.safeParse(parsed);
-        if (kontrol.success && kontrol.data.id === oturumId) {
-          mevcutOturum = kontrol.data;
-        }
-      } catch {
-        mevcutOturum = null;
-      }
-    }
-
-    const taban = mevcutOturum ?? yeniOturumOlustur(oturumId);
-    const guncel: Oturum = {
-      ...taban,
-      olaylar: [...taban.olaylar, dogrulananOlay.data],
-    };
-
-    window.localStorage.setItem(OTURUM_STORAGE_KEY, JSON.stringify(guncel));
-  } catch {
-    // localStorage kapalı veya doluysa sessizce devam et
-  }
 }
 
 function demoOdeviYukle(): Odev | null {
@@ -111,12 +73,7 @@ export function MatematikIstemci() {
   );
 
   const oturumIdRef = useRef<string>("");
-  const oturumIdAl = useCallback(() => {
-    if (!oturumIdRef.current) {
-      oturumIdRef.current = `oturum-mat-${Date.now()}`;
-    }
-    return oturumIdRef.current;
-  }, []);
+  const [tur, bittiIsaretle] = useBitinceSifirla();
 
   const odev = useMemo<Odev | null | "yukleniyor">(() => {
     if (demoModu) {
@@ -128,16 +85,27 @@ export function MatematikIstemci() {
     return depodanOdevYukle(hamDepo);
   }, [demoModu, hamDepo]);
 
+  const handleBitir = useCallback(() => {
+    bittiIsaretle();
+    router.push("/cocuk/bitti");
+  }, [bittiIsaretle, router]);
+
   const handleOlay = useCallback(
     (olay: OturumOlayi) => {
-      oturumOlayiKaydet(olay, oturumIdAl());
+      // Oturum ilk olayda açılır; başka bir oturum araya girdiyse yenilenir.
+      if (!oturumIdRef.current || aktifOturum()?.id !== oturumIdRef.current) {
+        oturumIdRef.current = oturumBaslat("matematik", olay.zaman).id;
+      }
+      if (olay.tip === "oturum_bitti") {
+        oturumuBitir(olay.zaman);
+        oturumIdRef.current = "";
+        handleBitir();
+      } else {
+        olayEkle(olay);
+      }
     },
-    [oturumIdAl],
+    [handleBitir],
   );
-
-  const handleBitir = useCallback(() => {
-    router.push("/ozet");
-  }, [router]);
 
   if (odev === "yukleniyor") {
     return (
@@ -191,6 +159,11 @@ export function MatematikIstemci() {
   }
 
   return (
-    <MatematikAkisi odev={odev} onOlay={handleOlay} onBitir={handleBitir} />
+    <MatematikAkisi
+      key={`${tur}:${demoModu ? "demo" : hamDepo}`}
+      odev={odev}
+      onOlay={handleOlay}
+      onBitir={handleBitir}
+    />
   );
 }
