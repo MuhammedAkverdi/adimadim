@@ -87,6 +87,11 @@ describe("istem.ts — sistem ve kullanıcı talimatları", () => {
     expect(VARSAYILAN_ZAMAN_ASIMI_MS).toBe(75_000);
   });
 
+  it("sistem talimatı ipucu sayısı için 'tam 3' içermez, '0 ile 3' içerir", () => {
+    expect(SISTEM_TALIMATI).not.toContain("tam 3");
+    expect(SISTEM_TALIMATI).toContain("0 ile 3");
+  });
+
   it("sistem talimatı dogru_cevap, 30 madde sınırı ve seçenek harfi kurallarını içerir", () => {
     expect(SISTEM_TALIMATI).toContain(
       '`dogru_cevap` alanını HER otomatik soruda MUTLAKA doldur — bu alan çocuğa asla gösterilmez, yalnız kontrol için. Çocuğa söylenmeyecek olan: ipuçları ve yönergeler. Cevaptan emin değilsen o soruyu `kontrol: "kendin_isaretle"` yap ve `dogru_cevap` yazma.'
@@ -167,10 +172,31 @@ describe("parseOdev — saf iş mantığı", () => {
     expect(ikinciCagri?.kullaniciIstemi).toContain("baslik");
   });
 
-  it("otomatik soruda dogru_cevap eksikse 2. çağrı özel uyarıyı içerir; 2. kez de eksikse gecersiz_cikti döner", async () => {
+  it("seçenekli soruda dogru_cevap eksikse 2. çağrı özel uyarıyı içerir; 2. kez de eksikse gecersiz_cikti döner", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const eksikCevapli = gecerliOdevNesnesi();
-    delete (eksikCevapli.sorular[0] as { dogru_cevap?: string }).dogru_cevap;
+    const eksikCevapli = {
+      ...gecerliOdevNesnesi(),
+      sorular: [
+        {
+          id: "s-sec-1",
+          no: 1,
+          tur: "coktan_secmeli",
+          govde: "20 ÷ 5 işleminin sonucu hangisidir?",
+          secenekler: [
+            { harf: "A", metin: "3" },
+            { harf: "B", metin: "4" },
+          ],
+          kontrol: "otomatik",
+          cevap_turu: "secenek",
+          mikro_adimlar: [
+            {
+              yonerge: "Defterine 20 ÷ 5 yazıp beşer say.",
+              sokratik_ipuclari: ["20'ye kadar beşer sayar mısın?"],
+            },
+          ],
+        },
+      ],
+    };
 
     const modelCagir = vi.fn<ModelCagirici>(async () =>
       JSON.stringify(eksikCevapli)
@@ -228,7 +254,8 @@ describe("parseOdev — saf iş mantığı", () => {
     expect(modelCagir.mock.calls[1]?.[0]?.kullaniciIstemi).toContain("JSON");
   });
 
-  it("ipucu doğru cevabı içeriyorsa şema reddeder; iki kez tekrarlanırsa gecersiz_cikti döner", async () => {
+  it("ipucu doğru cevabı içeriyorsa o ipucu ayıklanır, soru kalır ve atlanan_soru_sayisi 0 olur", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const sizintili = gecerliOdevNesnesi();
     sizintili.sorular[0].mikro_adimlar[0].sokratik_ipuclari[0] =
       "Doğru cevap 4 değil mi, bir daha bak?";
@@ -242,11 +269,23 @@ describe("parseOdev — saf iş mantığı", () => {
       { modelCagir }
     );
 
-    expect(modelCagir).toHaveBeenCalledTimes(2);
-    expect(yanit.durum).toBe("hata");
-    if (yanit.durum === "hata") {
-      expect(yanit.kod).toBe("gecersiz_cikti");
+    expect(modelCagir).toHaveBeenCalledTimes(1);
+    expect(yanit.durum).toBe("tamam");
+    if (yanit.durum === "tamam") {
+      expect(yanit.atlanan_soru_sayisi).toBe(0);
+      expect(yanit.odev.sorular).toHaveLength(1);
+      expect(yanit.odev.sorular[0].mikro_adimlar[0].sokratik_ipuclari).toEqual([
+        "Üç kere beş 15 eder; 20'ye varmak için kaç beşlik daha gerekir?",
+        "15'in üzerine son bir beşlik eklediğinde kaçıncı adıma ulaşırsın?",
+      ]);
+      for (const ipucu of yanit.odev.sorular[0].mikro_adimlar[0].sokratik_ipuclari) {
+        expect(cevabiIceriyorMu(ipucu, "4")).toBe(false);
+      }
     }
+    const warnLog = warnSpy.mock.calls.flat().join(" ");
+    expect(warnLog).toContain("ayiklanan_ipucu=1 ayiklanan_adim=0");
+    expect(warnLog).not.toContain("Doğru cevap 4");
+    warnSpy.mockRestore();
   });
 
   it("doğrulama başarısızken sunucu logunda yalnız ilk 3 hata yolu yer alır, ipucu metni yazılmaz", async () => {
@@ -282,13 +321,13 @@ describe("parseOdev — saf iş mantığı", () => {
 
     errorSpy.mockRestore();
 
-    // Tekil ipucu sızıntısında tam yolun yazıldığını ve ipucu içeriğinin sızmadığını ayrıca doğrula
+    // Tekil ipucu şema hatasında tam yolun yazıldığını ve ipucu içeriğinin sızmadığını ayrıca doğrula
     const errorSpy2 = vi.spyOn(console, "error").mockImplementation(() => {});
-    const sadeceSizinti = gecerliOdevNesnesi();
-    sadeceSizinti.sorular[0].mikro_adimlar[0].sokratik_ipuclari[1] =
-      "Gizli ipucu: cevap 4 olmalı";
+    const uzunIpucuHatasi = gecerliOdevNesnesi();
+    uzunIpucuHatasi.sorular[0].mikro_adimlar[0].sokratik_ipuclari[1] =
+      "Gizli ipucu metni " + "a".repeat(150);
     const modelCagir2 = vi.fn<ModelCagirici>(async () =>
-      JSON.stringify(sadeceSizinti)
+      JSON.stringify(uzunIpucuHatasi)
     );
 
     await parseOdev(
@@ -299,7 +338,6 @@ describe("parseOdev — saf iş mantığı", () => {
     const log2 = errorSpy2.mock.calls.flat().join(" ");
     expect(log2).toContain("sorular.0.mikro_adimlar.0.sokratik_ipuclari.1");
     expect(log2).not.toContain("Gizli ipucu");
-    expect(log2).not.toContain("olmalı");
     errorSpy2.mockRestore();
   });
 
@@ -517,8 +555,8 @@ describe("parseOdev — saf iş mantığı", () => {
   });
 });
 
-function cokSoruluOdevOlustur(soruSayisi: number, sizintiliIndeksler: number[] = []) {
-  const sizintiKumesi = new Set(sizintiliIndeksler);
+function cokSoruluOdevOlustur(soruSayisi: number, hataliIndeksler: number[] = []) {
+  const hataliKume = new Set(hataliIndeksler);
   return {
     surum: 1,
     ders: "matematik",
@@ -529,14 +567,12 @@ function cokSoruluOdevOlustur(soruSayisi: number, sizintiliIndeksler: number[] =
       const bolen = 2;
       const cevap = idx + 3;
       const bolunen = cevap * bolen;
-      const ipucu1 = sizintiKumesi.has(idx)
-        ? `GIZLI_SIZINTI: doğru cevap ${cevap} olur`
-        : `${bolunen} sayısını ikişer gruplara ayırırken nasıl sayarsın?`;
+      const govde = hataliKume.has(idx) ? "" : `${bolunen} ÷ ${bolen} = ?`;
       return {
         id: `s-${no}`,
         no,
         tur: "islem",
-        govde: `${bolunen} ÷ ${bolen} = ?`,
+        govde,
         kontrol: "otomatik",
         cevap_turu: "sayi",
         dogru_cevap: String(cevap),
@@ -544,7 +580,7 @@ function cokSoruluOdevOlustur(soruSayisi: number, sizintiliIndeksler: number[] =
           {
             yonerge: `Defterine ${bolunen} ÷ ${bolen} yaz ve ikişer ritmik say.`,
             sokratik_ipuclari: [
-              ipucu1,
+              `${bolunen} sayısını ikişer gruplara ayırırken nasıl sayarsın?`,
               `Her adımda iki eklediğinde ${bolunen} sayısına yaklaşır mısın?`,
               "Kaç kez ikişer saydığını parmaklarınla kontrol et.",
             ],
