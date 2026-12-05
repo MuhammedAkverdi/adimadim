@@ -14,7 +14,7 @@ export interface KartGezinmeProps {
 }
 
 const DUGME_STIL =
-  "inline-flex h-[48px] min-h-[48px] sm:h-[52px] sm:min-h-[52px] shrink-0 items-center justify-center gap-1.5 sm:gap-2 rounded-[22px] border-2 border-cizgi bg-kart px-5 font-baslik text-[16px] sm:text-[19px] font-extrabold leading-none text-yesil-koyu whitespace-nowrap select-none cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:opacity-45 disabled:cursor-not-allowed";
+  "inline-flex h-[48px] min-h-[48px] sm:h-[52px] sm:min-h-[52px] shrink-0 items-center justify-center gap-1 sm:gap-2 rounded-[22px] border-2 border-cizgi bg-kart px-3 sm:px-5 font-baslik text-[16px] sm:text-[19px] font-extrabold leading-none text-yesil-koyu whitespace-nowrap select-none cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:opacity-45 disabled:cursor-not-allowed";
 
 const IKON_STIL = "h-[22px] w-[22px] shrink-0";
 
@@ -31,8 +31,8 @@ export function KartGezinme({
       aria-label="Kart gezinme"
       className={[
         orta
-          ? "grid w-full min-w-0 grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5 lg:flex lg:flex-nowrap lg:items-center lg:justify-between lg:gap-2.5"
-          : "flex w-full min-w-0 items-center justify-between gap-2",
+          ? "grid w-full min-w-0 grid-cols-[auto_1fr] items-center gap-x-1.5 gap-y-1.5 sm:gap-x-2 lg:flex lg:flex-nowrap lg:items-center lg:justify-between lg:gap-2.5"
+          : "flex w-full min-w-0 items-center justify-between gap-1.5 sm:gap-2",
         className,
       ]
         .filter(Boolean)
@@ -60,7 +60,7 @@ export function KartGezinme({
 
       <div
         className={[
-          "flex min-w-0 shrink-0 items-center gap-1.5",
+          "flex min-w-0 shrink-0 items-center gap-1 sm:gap-1.5",
           orta ? "order-2 justify-self-end lg:order-3" : "",
         ]
           .filter(Boolean)
