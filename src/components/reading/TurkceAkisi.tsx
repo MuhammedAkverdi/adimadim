@@ -1,17 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import {
-  Button,
-  Card,
-  Chip,
-  Mascot,
-  OdakToggle,
-  StarBurst,
-  StepTrack,
-  TopBar,
-} from "@/components/ui";
+import { Button, Card, Chip, OdakToggle, StepTrack, TopBar } from "@/components/ui";
 import { olayEkle, oturumBaslat, oturumuBitir } from "@/lib/session/oturum";
 import type { Odev } from "@/lib/types";
 import { OkumaPaneli } from "./OkumaPaneli";
@@ -20,11 +10,13 @@ import { SoruKarti } from "./SoruKarti";
 export interface TurkceAkisiProps {
   /** `odevDogrula`'dan geçmiş Türkçe ödevi. */
   odev: Odev;
+  /** Son soru bitip oturum kapatıldıktan sonra çağrılır. */
+  onBitir?: () => void;
 }
 
 type Asama = { ad: "okuma" } | { ad: "soru"; sira: number } | { ad: "bitti" };
 
-export function TurkceAkisi({ odev }: TurkceAkisiProps) {
+export function TurkceAkisi({ odev, onBitir }: TurkceAkisiProps) {
   const [asama, setAsama] = useState<Asama>(
     odev.metin ? { ad: "okuma" } : { ad: "soru", sira: 0 },
   );
@@ -48,6 +40,7 @@ export function TurkceAkisi({ odev }: TurkceAkisiProps) {
     } else {
       oturumuBitir(Date.now());
       setAsama({ ad: "bitti" });
+      onBitir?.();
     }
   }
 
@@ -81,15 +74,7 @@ export function TurkceAkisi({ odev }: TurkceAkisiProps) {
             onSonraki={() => sonraki(asama.sira)}
           />
         ) : (
-          <Card className="flex w-full max-w-[720px] flex-col items-center gap-6 text-center">
-            <StarBurst />
-            <Mascot hal="sevincli" boyut={230} />
-            <h1 className="font-baslik text-[48px] font-extrabold">Tebrikler!</h1>
-            <p className="text-[26px] font-bold">Çalışmanı tamamladın.</p>
-            <Link href="/ozet" className="text-[20px] font-extrabold text-yesil-koyu underline">
-              Veli özeti
-            </Link>
-          </Card>
+          <p className="text-[26px] font-bold">Çalışman bitti…</p>
         )}
       </main>
     </>

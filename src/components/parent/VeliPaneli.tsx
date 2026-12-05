@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import {
   type ChangeEvent,
   type DragEvent,
+  useEffect,
   useId,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -20,7 +22,8 @@ import {
   VARSAYILAN_PLAN_OZETI,
 } from "@/lib/plan";
 import { parseYanitiSemasi } from "@/lib/schema";
-import type { Odev } from "@/lib/types";
+import type { Odev, ParseHataKodu } from "@/lib/types";
+import { BeklemeKarti } from "./BeklemeKarti";
 import { DekorLekeler } from "./DekorLekeler";
 import { fotoKucult } from "./fotoKucult";
 import { PaywallKarti } from "./PaywallKarti";
@@ -61,6 +64,8 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
   const [secilenDosya, setSecilenDosya] = useState<File | null>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
   const [hataMesaji, setHataMesaji] = useState<string | null>(null);
+  const [hataKodu, setHataKodu] = useState<ParseHataKodu | null>(null);
+  const istekRef = useRef<AbortController | null>(null);
   const [hazirOdev, setHazirOdev] = useState<Odev | null>(null);
   const [paywallAcik, setPaywallAcik] = useState(false);
   const planOzeti = useSyncExternalStore(
@@ -72,6 +77,7 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
   function dosyaSecildi(dosya: File | null) {
     setSecilenDosya(dosya);
     setHataMesaji(null);
+    setHataKodu(null);
     setHazirOdev(null);
     setPaywallAcik(false);
   }
@@ -89,19 +95,34 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
     }
   }
 
+  // Sayfadan ayrılınca bekleyen istek de iptal edilir.
+  useEffect(() => () => istekRef.current?.abort(), []);
+
+  function handleVazgec() {
+    istekRef.current?.abort();
+    istekRef.current = null;
+    setYukleniyor(false);
+  }
+
   async function handleOdeviHazirla() {
     if (!secilenDosya) {
       setHataMesaji("Lütfen önce bir ödev fotoğrafı seç.");
       return;
     }
 
+    istekRef.current?.abort();
+    const istek = new AbortController();
+    istekRef.current = istek;
+
     setYukleniyor(true);
     setHataMesaji(null);
+    setHataKodu(null);
     setHazirOdev(null);
     setPaywallAcik(false);
 
     try {
       const kucultulmus = await fotoKucult(secilenDosya);
+      if (istek.signal.aborted) return;
       const formData = new FormData();
       formData.append("foto", kucultulmus);
       formData.append("ders", ders);
@@ -109,17 +130,21 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
       const yanit = await fetch("/api/parse", {
         method: "POST",
         body: formData,
+        signal: istek.signal,
       });
 
       let hamVeri: unknown = null;
       try {
         hamVeri = await yanit.json();
       } catch {
+        if (istek.signal.aborted) return;
         setHataMesaji(
           "Sunucudan geçerli bir yanıt alınamadı. Lütfen tekrar dene.",
         );
         return;
       }
+      // Vazgeçilmiş isteğin yanıtı geç gelse de ödev yazılmaz.
+      if (istek.signal.aborted) return;
 
       const dogrulama = parseYanitiSemasi.safeParse(hamVeri);
       if (!dogrulama.success) {
@@ -131,18 +156,28 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
 
       if (dogrulama.data.durum === "hata") {
         setHataMesaji(dogrulama.data.mesaj);
+        setHataKodu(dogrulama.data.kod);
         return;
       }
 
       aktifOdeviYaz(dogrulama.data.odev);
       setHazirOdev(dogrulama.data.odev);
     } catch {
+      if (istek.signal.aborted) return;
       setHataMesaji(
         "Ödev gönderilirken bağlantı hatası oluştu. İnternetini kontrol edip tekrar dene.",
       );
+      setHataKodu("ag");
     } finally {
-      setYukleniyor(false);
+      // Yerine yeni istek açıldıysa onun bekleme ekranına dokunma.
+      if (istekRef.current === istek) setYukleniyor(false);
     }
+  }
+
+  function handleOrnekleDevam() {
+    router.push(
+      `${cocukRotasi(ders === "turkce" ? "turkce" : "matematik")}?demo=1`,
+    );
   }
 
   function handleCocugaVer() {
@@ -194,7 +229,13 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
           <PaywallKarti onKapat={() => setPaywallAcik(false)} />
         ) : null}
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        {yukleniyor ? <BeklemeKarti onVazgec={handleVazgec} /> : null}
+
+        <div
+          className={
+            yukleniyor ? "hidden" : "grid grid-cols-1 gap-8 lg:grid-cols-12"
+          }
+        >
           {/* Sol kolon: fotoğraf yükleme + çalışma modu */}
           <Card className="flex flex-col gap-7 lg:col-span-7">
             <section aria-labelledby="foto-baslik" className="space-y-4">
@@ -284,7 +325,7 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
                   onClick={handleOdeviHazirla}
                   disabled={yukleniyor || !secilenDosya}
                 >
-                  {yukleniyor ? "Ödev hazırlanıyor..." : "Ödevi hazırla"}
+                  Ödevi hazırla
                 </Button>
               </div>
 
@@ -293,7 +334,17 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
                   role="alert"
                   className="rounded-[22px] border-2 border-mercan bg-mercan-acik px-5 py-4 text-[16px] font-bold text-metin-ana"
                 >
-                  {hataMesaji}
+                  <p>{hataMesaji}</p>
+                  <div className="mt-4 flex flex-wrap items-center gap-4">
+                    <Button varyant="ikincil" onClick={handleOdeviHazirla}>
+                      Tekrar dene
+                    </Button>
+                    {hataKodu === "ag" || hataKodu === "kota" ? (
+                      <Button varyant="ikincil" onClick={handleOrnekleDevam}>
+                        İnternet sorunu mu var? Örnek ödevle devam et
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
               ) : null}
 

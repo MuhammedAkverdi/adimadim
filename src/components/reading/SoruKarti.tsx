@@ -10,9 +10,9 @@ import {
   SpeechBubble,
   StarBurst,
 } from "@/components/ui";
+import { cevapKontrol } from "@/lib/check";
 import { olayEkleSimdi } from "@/lib/session/oturum";
 import type { IpucuSeviyesi, OkumaMetni, Soru } from "@/lib/types";
-import { cevapDogruMu } from "./kontrol";
 import { OkumaPaneli } from "./OkumaPaneli";
 
 const EN_FAZLA_YANLIS = 3;
@@ -29,6 +29,7 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
   const [secilen, setSecilen] = useState<string | null>(null);
   const [yanlis, setYanlis] = useState(0);
   const [dogru, setDogru] = useState(false);
+  const [uyari, setUyari] = useState(false);
   const [seviye, setSeviye] = useState<0 | IpucuSeviyesi>(0);
   const [metinAcik, setMetinAcik] = useState(false);
 
@@ -38,10 +39,13 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
   const vurgulu = seviye === 3 ? soru.kanit_cumle_no : undefined;
 
   function kontrolEt(girdi: string) {
-    if (bitti || !girdi.trim()) return;
-    const sonuc = cevapDogruMu(soru, girdi);
-    olayEkleSimdi({ tip: "cevap_verildi", soru_id: soru.id, dogru: sonuc });
-    if (sonuc) setDogru(true);
+    if (bitti) return;
+    const sonuc = cevapKontrol(soru, girdi);
+    // Geçersiz giriş deneme sayılmaz ve oturuma yazılmaz.
+    setUyari(sonuc === "gecersiz");
+    if (sonuc === "gecersiz") return;
+    olayEkleSimdi({ tip: "cevap_verildi", soru_id: soru.id, dogru: sonuc === "dogru" });
+    if (sonuc === "dogru") setDogru(true);
     else setYanlis((n) => n + 1);
   }
 
@@ -108,14 +112,17 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
             <form onSubmit={gonder} className="mt-7 flex flex-wrap items-center gap-5">
               <AnswerBox
                 value={deger}
-                onChange={setDeger}
+                onChange={(v) => {
+                  setDeger(v);
+                  setUyari(false);
+                }}
                 aria-label="Cevabın"
                 inputMode={soru.cevap_turu === "sayi" ? "numeric" : "text"}
                 placeholder="Yaz"
                 disabled={bitti}
                 className="w-full max-w-[420px]"
               />
-              <Button type="submit" ikon="/ikon/onay.svg" disabled={bitti || !deger.trim()}>
+              <Button type="submit" ikon="/ikon/onay.svg" disabled={bitti}>
                 Kontrol et
               </Button>
             </form>
@@ -129,6 +136,8 @@ export function SoruKarti({ soru, metin, sonSoruMu, onSonraki }: SoruKartiProps)
               </p>
             ) : kilitli ? (
               <p>Bu soruya velinle birlikte bakın.</p>
+            ) : uyari ? (
+              <p>Cevabı kutuya yazar mısın?</p>
             ) : yanlis > 0 ? (
               <p>Bir daha bakalım.</p>
             ) : null}

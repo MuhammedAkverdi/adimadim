@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TurkceSayfasi from "@/app/cocuk/turkce/page";
-import { cevapDogruMu } from "@/components/reading/kontrol";
+import { cevapKontrol } from "@/lib/check";
 import { cevabiIceriyorMu } from "@/lib/metin";
 import { odevDogrula } from "@/lib/schema";
 import { aktifOturum, oturumlariOku } from "@/lib/session/oturum";
@@ -10,7 +10,9 @@ import fixture from "../fixtures/turkce-okuma.json";
 let sorgu = "demo=1";
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(sorgu),
+  useRouter: () => ({ push: pushMock }),
 }));
+const pushMock = vi.fn();
 
 const dogrulama = odevDogrula(fixture);
 if (!dogrulama.ok) throw new Error(dogrulama.hatalar.join("\n"));
@@ -51,11 +53,11 @@ describe("fixture", () => {
 
 describe("cevap karşılaştırma", () => {
   it("kabul listesini tanır, yanlış ve boş cevabı reddeder", () => {
-    expect(cevapDogruMu(odev.sorular[0], "  Cumartesi GÜNÜ. ")).toBe(true);
-    expect(cevapDogruMu(odev.sorular[0], "pazar")).toBe(false);
-    expect(cevapDogruMu(odev.sorular[0], "   ")).toBe(false);
-    expect(cevapDogruMu(odev.sorular[4], "kelebek")).toBe(false);
-    expect(cevapDogruMu(odev.sorular[5], "A")).toBe(false);
+    expect(cevapKontrol(odev.sorular[0], "  Cumartesi GÜNÜ. ")).toBe("dogru");
+    expect(cevapKontrol(odev.sorular[0], "pazar")).toBe("yanlis");
+    expect(cevapKontrol(odev.sorular[0], "   ")).toBe("gecersiz");
+    expect(cevapKontrol(odev.sorular[4], "kelebek")).toBe("yanlis");
+    expect(cevapKontrol(odev.sorular[5], "A")).toBe("yanlis");
   });
 });
 
@@ -147,7 +149,7 @@ describe("/cocuk/turkce", () => {
       }
       tikla(i === odev.sorular.length - 1 ? "Bitir" : "Sonraki soru");
     });
-    expect(screen.getByText("Tebrikler!")).toBeTruthy();
+    expect(pushMock).toHaveBeenCalledWith("/cocuk/bitti");
     expect(aktifOturum()).toBeNull();
     expect(oturumlariOku()[0].olaylar.at(-1)?.tip).toBe("oturum_bitti");
   });
