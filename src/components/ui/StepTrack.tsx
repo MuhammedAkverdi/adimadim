@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { useReducedMotion } from "motion/react";
 import { StepStone, type StepStoneDurum } from "./StepStone";
 import { useOdak } from "./useOdak";
@@ -7,6 +8,37 @@ import { useOdak } from "./useOdak";
 export const GORUNUR_TAS_SAYISI = 7;
 export const TAS_GENISLIK_PX = 44;
 export const TAS_BOSLUK_PX = 8;
+export const MOBIL_TAS_GENISLIK_PX = 36;
+export const MOBIL_TAS_BOSLUK_PX = 6;
+
+const MASAUSTU_SORGU = "(min-width: 640px)";
+
+function masaustuAboneOl(bildir: () => void): () => void {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
+  const mql = window.matchMedia(MASAUSTU_SORGU);
+  if (typeof mql.addEventListener === "function") {
+    mql.addEventListener("change", bildir);
+    return () => mql.removeEventListener("change", bildir);
+  }
+  if (typeof mql.addListener === "function") {
+    mql.addListener(bildir);
+    return () => mql.removeListener(bildir);
+  }
+  return () => {};
+}
+
+function masaustuAnlikDeger(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return true;
+  }
+  return window.matchMedia(MASAUSTU_SORGU).matches;
+}
+
+function masaustuSunucuDeger(): boolean {
+  return true;
+}
 
 export function kaydirmaHedefiHesapla(
   toplam: number,
@@ -81,8 +113,15 @@ export function StepTrack({
   const odakModu = useOdak();
   const azaltilmisHareket = useReducedMotion();
   const animasyonsuz = odakModu || Boolean(azaltilmisHareket);
+  const masaustuMu = useSyncExternalStore(
+    masaustuAboneOl,
+    masaustuAnlikDeger,
+    masaustuSunucuDeger,
+  );
+  const tasGenislik = masaustuMu ? TAS_GENISLIK_PX : MOBIL_TAS_GENISLIK_PX;
+  const bosluk = masaustuMu ? TAS_BOSLUK_PX : MOBIL_TAS_BOSLUK_PX;
   const kaydirmaHedefi = kaydirmali
-    ? kaydirmaHedefiHesapla(guvenliToplam, guvenliSimdiki)
+    ? kaydirmaHedefiHesapla(guvenliToplam, guvenliSimdiki, tasGenislik, bosluk)
     : 0;
 
   const taslar = Array.from({ length: guvenliToplam }, (_, index) => {
@@ -121,7 +160,7 @@ export function StepTrack({
       data-testid="step-track"
       data-pencere={kaydirmali ? "true" : "false"}
       className={[
-        "flex w-full min-w-0 flex-nowrap items-center justify-center gap-x-2 gap-y-1 sm:gap-x-2.5",
+        "flex w-full min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 sm:flex-nowrap sm:gap-x-2.5",
         className,
       ]
         .filter(Boolean)
@@ -131,7 +170,7 @@ export function StepTrack({
         <div
           data-testid="step-track-pencere"
           data-gorunur-tas={String(GORUNUR_TAS_SAYISI)}
-          className="relative w-[304px] shrink-0 overflow-hidden px-2 py-1.5 [mask-image:linear-gradient(to_right,transparent,black_8px,black_calc(100%-8px),transparent)] sm:w-[372px]"
+          className="relative w-[288px] shrink-0 overflow-hidden px-0 py-1.5 [mask-image:linear-gradient(to_right,transparent,black_8px,black_calc(100%-8px),transparent)] sm:w-[372px] sm:px-2"
         >
           <div
             data-testid="step-track-serit"
