@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import AnaSayfa from "@/app/page";
+import TanitimSayfasi from "@/app/(site)/tanitim/page";
 import FiyatlarSayfasi from "@/app/(site)/fiyatlar/page";
 import VeliSayfasi from "@/app/(veli)/veli/page";
 import { AKTIF_ODEV_STORAGE_KEY } from "@/components/parent";
@@ -987,9 +987,9 @@ describe("/fiyatlar sayfası", () => {
   });
 });
 
-describe("/ tanıtım sayfası", () => {
+describe("/tanitim tanıtım sayfası", () => {
   it("3 adımı, Sokratik vaadi, kaynaklı DEHB cümlesini ve CTA bağlantılarını içerir", () => {
-    render(<AnaSayfa />);
+    render(<TanitimSayfasi />);
 
     expect(screen.getByText("Fotoğrafını çek")).toBeTruthy();
     expect(screen.getByText("Tek kartlara bölünsün")).toBeTruthy();

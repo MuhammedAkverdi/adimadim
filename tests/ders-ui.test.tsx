@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AnaSayfa from "@/app/page";
+import TanitimSayfasi from "@/app/(site)/tanitim/page";
 import OzetSayfasi from "@/app/(veli)/ozet/page";
 import VeliSayfasi from "@/app/(veli)/veli/page";
 import KutlamaSayfasi from "@/app/cocuk/bitti/page";
@@ -242,6 +243,7 @@ describe("/ozet Fen ve Sosyal etiketleri + negatif bozuk ders", () => {
 describe("negatif: 'Matematik ve Türkçe' metni hiçbir sayfada kalmadı", () => {
   it.each([
     ["AnaSayfa", () => render(<AnaSayfa />)],
+    ["TanitimSayfasi", () => render(<TanitimSayfasi />)],
     ["VeliSayfasi", () => render(<VeliSayfasi />)],
     ["FiyatlarIcerik", () => render(<FiyatlarIcerik />)],
     ["OzetSayfasi", () => render(<OzetSayfasi />)],
@@ -251,9 +253,9 @@ describe("negatif: 'Matematik ve Türkçe' metni hiçbir sayfada kalmadı", () =
     expect(container.textContent).not.toMatch(/Matematik ve Türkçe/i);
   });
 
-  it("AnaSayfa, VeliSayfasi ve FiyatlarIcerik dört dersi birlikte gösterir", () => {
-    const ana = render(<AnaSayfa />);
-    expect(ana.container.textContent).toContain(
+  it("TanitimSayfasi, VeliSayfasi ve FiyatlarIcerik dört dersi birlikte gösterir", () => {
+    const tanitim = render(<TanitimSayfasi />);
+    expect(tanitim.container.textContent).toContain(
       "Matematik, Türkçe, Fen ve Sosyal",
     );
     cleanup();
