@@ -40,6 +40,7 @@ function kelimeSayisi(metin: string): number {
 }
 
 export const defterDurumSemasi = z.enum([
+  "tamam",
   "hata_bulundu",
   "dogru_yolda",
   "okunamadi",
@@ -85,6 +86,17 @@ export const defterYanitiSemasi = z
       return;
     }
 
+    if (veri.durum === "tamam") {
+      if (tesvikKelime === 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["tesvik"],
+          message: "tesvik boş olamaz.",
+        });
+      }
+      return;
+    }
+
     if (adimKelime === 0) {
       ctx.addIssue({
         code: "custom",
@@ -121,8 +133,9 @@ export type DefterYaniti = z.infer<typeof defterYanitiSemasi>;
 
 export const defterSoruSemasi = z.object({
   govde: bosOlmayanMetin(500),
-  dogru_cevap: bosOlmayanMetin(200),
+  dogru_cevap: bosOlmayanMetin(200).optional(),
   ara_degerler: z.array(bosOlmayanMetin(100)).max(20).optional(),
+  secenekler: z.array(bosOlmayanMetin(100)).max(6).optional(),
 });
 
 export type DefterSoru = z.infer<typeof defterSoruSemasi>;
@@ -174,20 +187,23 @@ export interface DefterKontrolBagimliliklari {
 
 export const DEFTER_SISTEM_TALIMATI = [
   "Sen AdımAdım uygulamasının sakin ve destekleyici defter kontrol yardımcısısın.",
-  "Görevin, 2–4. sınıf (7–10 yaş) bir öğrencinin defterindeki el yazısı çözüm fotoğrafını inceleyip çocuğun ilk takıldığı adımı bulmak ve cevabı vermeden tek bir Sokratik soru sormaktır.",
+  "Görevin, 2–4. sınıf (7–10 yaş) bir öğrencinin defterindeki el yazısı çözüm fotoğrafını inceleyip çocuğun çözümünü değerlendirmek, eksiklik veya hata varsa ilk takıldığı adımı bulup cevabı vermeden tek bir Sokratik soru sormaktır.",
   "Tıbbi tanı, teşhis veya tedavi dili asla kullanma.",
   "",
   "## Temel Kurallar",
-  "1. Fotoğraftaki çözüm adımlarını sırayla incele.",
-  "2. Bir işlem veya mantık hatası görürsen `durum: \"hata_bulundu\"` seç ve YALNIZCA ilk hatalı adıma odaklan.",
-  "3. Görünen adımlar doğruysa `durum: \"dogru_yolda\"` seç ve sonraki adım için nazik bir yönlendirme sorusu sor.",
-  "4. Fotoğraf bulanık, karanlık veya el yazısı okunamıyorsa `durum: \"okunamadi\"` seç.",
-  "5. `adim_aciklamasi` en fazla 20 kelime olsun; çocuğun hangi adımda takıldığını yargılamadan, nötr anlat (ör. \"Onlar basamağını toplarken\").",
-  "6. `sokratik_soru` en fazla 18 kelime olsun, tek bir soru sorsun ve mutlaka soru işareti (?) ile bitsin.",
-  "7. `tesvik` en fazla 10 kelime olsun, sıcak ve sakin bir cesaretlendirme cümlesi yaz.",
-  "8. KESİN KURAL — CEVAP SIZINTISI YASAĞI:",
-  "   - `adim_aciklamasi`, `sokratik_soru` ve `tesvik` alanlarının HİÇBİRİ sorunun doğru cevabını (`dogru_cevap`) veya ara değerlerini (`ara_degerler`) içeremez (ne rakamla ne de yazıyla).",
-  "9. Yalnızca istenen JSON şemasına birebir uyan geçerli JSON döndür; açıklama veya markdown ekleme.",
+  "1. Soru ve (varsa) doğru cevap verilir; doğru cevap verilmemişse soruyu kendin çöz ve çocuğun defterindeki çözümü buna göre değerlendir.",
+  "2. Fotoğraftaki çözüm adımlarını sırayla incele.",
+  "3. Çocuğun defterindeki çözüm soruyu tam ve doğru karşılıyorsa `durum: \"tamam\"` seç; `tesvik` dolu (en fazla 10 kelime, ör. \"Harika, hepsini doğru buldun!\"), `sokratik_soru` ve `adim_aciklamasi` boş olabilir (\"\").",
+  "4. Bir işlem veya mantık hatası görürsen `durum: \"hata_bulundu\"` seç ve YALNIZCA ilk hatalı adıma odaklan.",
+  "5. Görünen adımlar doğru ama çözüm henüz bitmemişse `durum: \"dogru_yolda\"` seç ve sonraki adım için nazik bir yönlendirme sorusu sor.",
+  "6. Fotoğraf bulanık, karanlık veya el yazısı okunamıyorsa `durum: \"okunamadi\"` seç.",
+  "7. `adim_aciklamasi` en fazla 20 kelime olsun; çocuğun hangi adımda takıldığını yargılamadan, nötr anlat (ör. \"Onlar basamağını toplarken\").",
+  "8. `sokratik_soru` en fazla 18 kelime olsun, tek bir soru sorsun ve (`tamam` ile `okunamadi` dışında) mutlaka soru işareti (?) ile bitsin.",
+  "9. `tesvik` en fazla 10 kelime olsun, sıcak ve sakin bir cesaretlendirme cümlesi yaz.",
+  "10. KESİN KURAL — CEVAP SIZINTISI YASAĞI:",
+  "   - `adim_aciklamasi`, `sokratik_soru` ve `tesvik` alanlarının HİÇBİRİ sorunun doğru cevabını (`dogru_cevap`), ara değerlerini (`ara_degerler`), doğru kelimeleri veya doğru seçeneği asla içeremez (ne rakamla ne de yazıyla).",
+  "   - `durum: \"tamam\"` olduğunda da cevabı, doğru kelimeleri veya doğru seçeneği asla yazma.",
+  "11. Yalnızca istenen JSON şemasına birebir uyan geçerli JSON döndür; açıklama veya markdown ekleme.",
 ].join("\n");
 
 export function defterJsonSemasi(): Record<string, unknown> {
@@ -198,10 +214,17 @@ function kullaniciIstemiOlustur(
   soru: DefterSoru,
   oncekiHatalar?: readonly string[]
 ): string {
-  const satirlar = [
-    `Soru: ${soru.govde}`,
-    `Doğru cevap (çocuğa ASLA söyleme): ${soru.dogru_cevap}`,
-  ];
+  const satirlar = [`Soru: ${soru.govde}`];
+
+  if (soru.dogru_cevap !== undefined) {
+    satirlar.push(
+      `Doğru cevap (çocuğa ASLA söyleme): ${soru.dogru_cevap}`
+    );
+  } else {
+    satirlar.push(
+      "Doğru cevap verilmedi; soruyu kendin çözerek çocuğun defterindeki çözümü değerlendir (cevabı çocuğa ASLA söyleme)."
+    );
+  }
 
   if (soru.ara_degerler && soru.ara_degerler.length > 0) {
     satirlar.push(
@@ -209,8 +232,14 @@ function kullaniciIstemiOlustur(
     );
   }
 
+  if (soru.secenekler && soru.secenekler.length > 0) {
+    satirlar.push(
+      `Seçenekler (çocuğa ASLA yazma): ${soru.secenekler.join(" | ")}`
+    );
+  }
+
   satirlar.push(
-    "Fotoğraftaki çözüm adımlarını incele, ilk hatalı adımı bul ve şemaya uygun yalnızca JSON döndür."
+    "Fotoğraftaki çözüm adımlarını incele; tam ve doğruysa `tamam`, değilse ilk hatalı adımı veya sonraki adımı belirle ve şemaya uygun yalnızca JSON döndür."
   );
 
   if (oncekiHatalar && oncekiHatalar.length > 0) {
@@ -335,11 +364,45 @@ function modelHatasiniEsle(hata: unknown): DefterSonucu {
   return hataYaniti("ag");
 }
 
-function sizintiHatalariniBul(yanit: DefterYaniti, soru: DefterSoru): string[] {
-  const yasakliDegerler: string[] = [
-    soru.dogru_cevap,
-    ...(soru.ara_degerler ?? []),
+function tirnakIciKelimeleriCikar(govde: string): string[] {
+  const tirnakDesenleri = [
+    /"([^"]+)"/g,
+    /“([^”]+)”/g,
+    /«([^»]+)»/g,
+    /(?<!\p{L})'([^']+)'(?!\p{L})/gu,
+    /(?<!\p{L})‘([^’]+)’(?!\p{L})/gu,
   ];
+
+  const kelimeler = new Set<string>();
+
+  for (const desen of tirnakDesenleri) {
+    for (const eslesme of govde.matchAll(desen)) {
+      const icerik = eslesme[1];
+      if (!icerik) continue;
+      for (const kelimeEslesme of icerik.matchAll(/\p{L}+/gu)) {
+        const kelime = kelimeEslesme[0].normalize("NFC");
+        if (kelime.length >= 3) {
+          kelimeler.add(kelime);
+        }
+      }
+    }
+  }
+
+  return [...kelimeler];
+}
+
+function sizintiHatalariniBul(yanit: DefterYaniti, soru: DefterSoru): string[] {
+  const yasakliDegerler: string[] = [];
+
+  if (soru.dogru_cevap !== undefined) {
+    yasakliDegerler.push(soru.dogru_cevap, ...(soru.ara_degerler ?? []));
+  } else {
+    yasakliDegerler.push(
+      ...(soru.ara_degerler ?? []),
+      ...tirnakIciKelimeleriCikar(soru.govde),
+      ...(soru.secenekler ?? [])
+    );
+  }
 
   const alanlar: readonly [keyof Omit<DefterYaniti, "durum">, string][] = [
     ["adim_aciklamasi", yanit.adim_aciklamasi],
@@ -356,7 +419,7 @@ function sizintiHatalariniBul(yanit: DefterYaniti, soru: DefterSoru): string[] {
       try {
         if (cevabiIceriyorMu(metin, yasakli)) {
           hatalar.push(
-            `${alan}: Doğru cevap veya ara değer bu alanda yer alamaz.`
+            `${alan}: Doğru cevap, ara değer veya sorudaki hedef ifadeler bu alanda yer alamaz.`
           );
           break;
         }

@@ -105,7 +105,7 @@ describe("POST /api/defter", () => {
     const res = await POST(
       istekOlustur({
         gorsel: jpgDosya,
-        soru: JSON.stringify({ govde: "Soru metni" }),
+        soru: JSON.stringify({ govde: "   " }),
       })
     );
 
@@ -113,6 +113,58 @@ describe("POST /api/defter", () => {
     const body = await res.json();
     expect(body.tamam).toBe(false);
     expect(body.kod).toBe("gecersiz_istek");
+  });
+
+  it("dogru_cevap olmadan istek 200 döner ve model tamam dediğinde tamam iletir", async () => {
+    const tamamYaniti = {
+      durum: "tamam" as const,
+      adim_aciklamasi: "",
+      sokratik_soru: "",
+      tesvik: "Harika, hepsini doğru buldun!",
+    };
+    mockModelCagir.mockResolvedValue(JSON.stringify(tamamYaniti));
+
+    const jpgDosya = new File([new Uint8Array([1, 2, 3])], "defter.jpg", {
+      type: "image/jpeg",
+    });
+    const res = await POST(
+      istekOlustur({
+        gorsel: jpgDosya,
+        soru: JSON.stringify({
+          govde: '"Hava sıcak, ama su oldukça soğuktu." cümlesindeki zıt anlamlı kelimeleri yuvarlak içine al.',
+        }),
+      })
+    );
+
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toEqual({
+      tamam: true,
+      yanit: tamamYaniti,
+    });
+    expect(mockModelCagir).toHaveBeenCalledTimes(1);
+  });
+
+  it("secenekler 7 öğe olduğunda 400 gecersiz_istek döndürür", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const jpgDosya = new File([new Uint8Array([1, 2, 3])], "defter.jpg", {
+      type: "image/jpeg",
+    });
+    const res = await POST(
+      istekOlustur({
+        gorsel: jpgDosya,
+        soru: JSON.stringify({
+          govde: "Doğru olanı işaretle.",
+          secenekler: ["A", "B", "C", "D", "E", "F", "G"],
+        }),
+      })
+    );
+
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.tamam).toBe(false);
+    expect(body.kod).toBe("gecersiz_istek");
+    expect(mockGeminiIstemciOlustur).not.toHaveBeenCalled();
   });
 
   it("DEMO_MODE=true iken sabit yanıt döndürür ve modeli çağırmaz", async () => {

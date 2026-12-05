@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEFTER_ZAMAN_ASIMI_MS,
+  defterJsonSemasi,
   defterKontrol,
   defterSonucuHttpDurumu,
+  defterSoruSemasi,
   defterYanitiSemasi,
   type DefterSoru,
 } from "@/lib/ai/defter";
@@ -164,6 +166,121 @@ describe("defterKontrol", () => {
     const sonuc = defterYanitiSemasi.safeParse({
       ...GECERLI_YANIT,
       sokratik_soru: "Elde sayısını kontrol etmelisin.",
+    });
+    expect(sonuc.success).toBe(false);
+  });
+
+  it("tamam durumunda sokratik_soru ve adim_aciklamasi boş olabilir, tesvik boş olamaz", () => {
+    const gecerli = defterYanitiSemasi.safeParse({
+      durum: "tamam",
+      adim_aciklamasi: "",
+      sokratik_soru: "",
+      tesvik: "Harika, hepsini doğru buldun!",
+    });
+    expect(gecerli.success).toBe(true);
+
+    const bosTesvik = defterYanitiSemasi.safeParse({
+      durum: "tamam",
+      adim_aciklamasi: "",
+      sokratik_soru: "",
+      tesvik: "",
+    });
+    expect(bosTesvik.success).toBe(false);
+
+    const sema = defterJsonSemasi() as {
+      properties?: { durum?: { enum?: string[] } };
+    };
+    expect(sema.properties?.durum?.enum).toContain("tamam");
+  });
+
+  it("dogru_cevap olmadan istek yapılabilir ve model tamam döndürdüğünde tamam döner", async () => {
+    const soru: DefterSoru = {
+      govde: '"Hava sıcak, ama su oldukça soğuktu." cümlesindeki zıt anlamlı kelimeleri yuvarlak içine al.',
+    };
+    const tamamYaniti = {
+      durum: "tamam" as const,
+      adim_aciklamasi: "",
+      sokratik_soru: "",
+      tesvik: "Harika, hepsini doğru buldun!",
+    };
+    const modelCagir = vi.fn<ModelCagirici>(async () =>
+      JSON.stringify(tamamYaniti)
+    );
+
+    const sonuc = await defterKontrol(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", soru },
+      { modelCagir }
+    );
+
+    expect(sonuc).toEqual({
+      tamam: true,
+      yanit: tamamYaniti,
+    });
+    expect(modelCagir).toHaveBeenCalledTimes(1);
+    expect(modelCagir.mock.calls[0][0].kullaniciIstemi).not.toContain(
+      "undefined"
+    );
+  });
+
+  it("dogru_cevap yokken yanıt tırnak içindeki kelimeyi (sıcak) içerirse tekrar dener ve gecersiz_cikti döndürür", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const soru: DefterSoru = {
+      govde: '"Hava sıcak, ama su oldukça soğuktu." cümlesindeki zıt anlamlı kelimeleri yuvarlak içine al.',
+    };
+    const sizintiliTamam = {
+      durum: "tamam" as const,
+      adim_aciklamasi: "",
+      sokratik_soru: "",
+      tesvik: "Harika, sıcak kelimesini doğru buldun!",
+    };
+    const modelCagir = vi.fn<ModelCagirici>(async () =>
+      JSON.stringify(sizintiliTamam)
+    );
+
+    const sonuc = await defterKontrol(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", soru },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(2);
+    expect(sonuc.tamam).toBe(false);
+    if (!sonuc.tamam) {
+      expect(sonuc.kod).toBe("gecersiz_cikti");
+    }
+  });
+
+  it("dogru_cevap yokken yanıt secenekler içindeki tam metni içerirse reddedilir", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const soru: DefterSoru = {
+      govde: "Hangisi meyvedir? Doğru olanı defterine yaz.",
+      secenekler: ["Kırmızı elma", "Mavi kalem", "Sarı silgi"],
+    };
+    const secenekSizintisi = {
+      durum: "dogru_yolda" as const,
+      adim_aciklamasi: "Seçenekleri dikkatle incelemişsin.",
+      sokratik_soru: "Kırmızı elma bir meyve midir?",
+      tesvik: "Çok güzel düşünüyorsun!",
+    };
+    const modelCagir = vi.fn<ModelCagirici>(async () =>
+      JSON.stringify(secenekSizintisi)
+    );
+
+    const sonuc = await defterKontrol(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", soru },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(2);
+    expect(sonuc.tamam).toBe(false);
+    if (!sonuc.tamam) {
+      expect(sonuc.kod).toBe("gecersiz_cikti");
+    }
+  });
+
+  it("secenekler 7 öğe içerdiğinde defterSoruSemasi reddeder", () => {
+    const sonuc = defterSoruSemasi.safeParse({
+      govde: "Doğru olanı seç.",
+      secenekler: ["1", "2", "3", "4", "5", "6", "7"],
     });
     expect(sonuc.success).toBe(false);
   });
