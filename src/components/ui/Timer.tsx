@@ -129,7 +129,7 @@ export function Timer({ kalanSn, toplamSn, className = "" }: TimerProps) {
       role="timer"
       aria-label={`Kalan süre ${bicimliSure}`}
       className={[
-        "inline-flex items-center gap-3.5 rounded-[28px] border-2 border-cizgi bg-kart px-4 py-2",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-[16px] border-2 border-cizgi bg-kart px-2.5 py-1 sm:gap-3.5 sm:rounded-[28px] sm:px-4 sm:py-2 [@media(max-height:800px)]:sm:py-1.5",
         className,
       ]
         .filter(Boolean)
@@ -146,7 +146,7 @@ export function Timer({ kalanSn, toplamSn, className = "" }: TimerProps) {
         fill="none"
         aria-hidden="true"
         focusable="false"
-        className="h-[38px] w-7 shrink-0"
+        className="hidden h-[38px] w-7 shrink-0 sm:block [@media(max-height:800px)]:sm:h-[30px] [@media(max-height:800px)]:sm:w-[22px]"
       >
         <path d="M8 20L17 44L26 20H8Z" fill="#F4B266" />
         <path
@@ -211,12 +211,12 @@ export function Timer({ kalanSn, toplamSn, className = "" }: TimerProps) {
         ))}
       </svg>
 
-      <div className="flex flex-col gap-1.5">
-        <span className="font-arayuz text-[13px] font-bold leading-none text-metin-ikincil">
+      <div className="flex flex-col gap-1 sm:gap-1.5">
+        <span className="hidden font-arayuz text-[13px] font-bold leading-none text-metin-ikincil sm:block">
           Kalan süre
         </span>
         <div
-          className="h-3 w-[150px] overflow-hidden rounded-full bg-mercan-acik"
+          className="h-1.5 w-11 overflow-hidden rounded-full bg-mercan-acik sm:h-3 sm:w-[150px]"
           aria-hidden="true"
         >
           <div
@@ -232,7 +232,7 @@ export function Timer({ kalanSn, toplamSn, className = "" }: TimerProps) {
         </div>
       </div>
 
-      <span className="font-baslik text-[26px] font-extrabold leading-none text-metin-ana tabular-nums">
+      <span className="font-baslik text-[15px] font-extrabold leading-none text-metin-ana tabular-nums sm:text-[26px] [@media(max-height:800px)]:sm:text-[22px]">
         {bicimliSure}
       </span>
     </div>
