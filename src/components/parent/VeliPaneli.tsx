@@ -56,12 +56,18 @@ function aktifOdeviYaz(odev: Odev): void {
   }
 }
 
+const FOTOGRAF_DEGIL_UYARISI =
+  "Bu dosya bir fotoğraf değil. JPG veya PNG seçer misin?";
+
 export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
   const router = useRouter();
   const dosyaInputId = useId();
 
   const [ders, setDers] = useState<DersSecimi>(varsayilanDers);
   const [secilenDosya, setSecilenDosya] = useState<File | null>(null);
+  const [onizlemeUrl, setOnizlemeUrl] = useState<string | null>(null);
+  const [surukleniyor, setSurukleniyor] = useState(false);
+  const [dosyaUyarisi, setDosyaUyarisi] = useState<string | null>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
   const [hataMesaji, setHataMesaji] = useState<string | null>(null);
   const [hataKodu, setHataKodu] = useState<ParseHataKodu | null>(null);
@@ -75,8 +81,21 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
     () => VARSAYILAN_PLAN_OZETI,
   );
 
-  function dosyaSecildi(dosya: File | null) {
+  // Giriş alanı ve sürükle-bırak aynı doğrulamadan geçer.
+  function dosyaAl(dosya: File | null) {
+    if (!dosya) return;
+    if (!dosya.type.startsWith("image/")) {
+      setDosyaUyarisi(FOTOGRAF_DEGIL_UYARISI);
+      return;
+    }
     setSecilenDosya(dosya);
+    // Önizleme yalnız tarayıcıda; createObjectURL yoksa ad yine görünür.
+    setOnizlemeUrl(
+      typeof URL.createObjectURL === "function"
+        ? URL.createObjectURL(dosya)
+        : null,
+    );
+    setDosyaUyarisi(null);
     setHataMesaji(null);
     setHataKodu(null);
     setHazirOdev(null);
@@ -84,17 +103,35 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
     setPaywallAcik(false);
   }
 
+  // Önizleme adresi değişince ve sayfadan ayrılınca bırakılır.
+  useEffect(() => {
+    if (!onizlemeUrl) return;
+    return () => URL.revokeObjectURL(onizlemeUrl);
+  }, [onizlemeUrl]);
+
   function handleDosyaDegisimi(e: ChangeEvent<HTMLInputElement>) {
     const dosya = e.target.files?.[0] ?? null;
-    dosyaSecildi(dosya);
+    // Aynı dosya yeniden seçilince de change olayı gelsin.
+    e.target.value = "";
+    dosyaAl(dosya);
+  }
+
+  function handleDragOver(e: DragEvent<HTMLLabelElement>) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    setSurukleniyor(true);
+  }
+
+  function handleDragLeave(e: DragEvent<HTMLLabelElement>) {
+    // Alanın içindeki öğeler arasında gezinmek ayrılma sayılmaz.
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+    setSurukleniyor(false);
   }
 
   function handleDrop(e: DragEvent<HTMLLabelElement>) {
     e.preventDefault();
-    const dosya = e.dataTransfer.files?.[0] ?? null;
-    if (dosya) {
-      dosyaSecildi(dosya);
-    }
+    setSurukleniyor(false);
+    dosyaAl(e.dataTransfer.files?.[0] ?? null);
   }
 
   // Sayfadan ayrılınca bekleyen istek de iptal edilir.
@@ -284,25 +321,49 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
               {/* Yükleme alanı */}
               <label
                 htmlFor={dosyaInputId}
-                onDragOver={(e) => e.preventDefault()}
+                onDragEnter={handleDragOver}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
-                className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-[30px] border-[3px] border-dashed border-yesil bg-yesil-acik px-6 py-8 text-center transition-colors hover:bg-yesil-acik/80 focus-within:ring-4 focus-within:ring-mavi/60"
+                data-surukleniyor={surukleniyor}
+                className={[
+                  "flex cursor-pointer flex-col items-center justify-center gap-3 rounded-[30px] border-[3px] px-6 py-8 text-center focus-within:ring-4 focus-within:ring-mavi/60",
+                  surukleniyor
+                    ? "border-solid border-yesil-koyu bg-mavi-acik"
+                    : "border-dashed border-yesil bg-yesil-acik hover:bg-yesil-acik/80",
+                ].join(" ")}
               >
-                <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-kart shadow-sm">
+                {onizlemeUrl ? (
                   <Image
-                    src="/ikon/kamera.svg"
-                    alt=""
-                    width={32}
-                    height={32}
+                    src={onizlemeUrl}
+                    alt="Seçilen fotoğrafın önizlemesi"
+                    width={160}
+                    height={160}
                     unoptimized
-                    aria-hidden="true"
+                    className="h-40 w-40 rounded-[22px] border-2 border-cizgi bg-kart object-contain"
                   />
-                </span>
-                <span className="font-baslik text-[22px] font-bold text-metin-ana">
+                ) : (
+                  <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-kart shadow-sm">
+                    <Image
+                      src="/ikon/kamera.svg"
+                      alt=""
+                      width={32}
+                      height={32}
+                      unoptimized
+                      aria-hidden="true"
+                    />
+                  </span>
+                )}
+                <span className="break-all font-baslik text-[22px] font-bold text-metin-ana">
                   {secilenDosya
                     ? `Seçilen fotoğraf: ${secilenDosya.name}`
-                    : "Ödev sayfasının fotoğrafını çek ya da seç"}
+                    : "Ödev sayfasının fotoğrafını çek, seç ya da buraya bırak"}
                 </span>
+                {secilenDosya ? (
+                  <span className="font-arayuz text-[16px] font-extrabold text-yesil-koyu">
+                    Değiştir: dokun ya da yeni fotoğrafı buraya bırak
+                  </span>
+                ) : null}
                 <span className="text-[15px] text-metin-ikincil">
                   Matematik ve Türkçe · Uzun kenar otomatik küçültülür (≤ 1600
                   px)
@@ -316,6 +377,15 @@ export function VeliPaneli({ varsayilanDers = "otomatik" }: VeliPaneliProps) {
                   className="sr-only"
                 />
               </label>
+
+              {dosyaUyarisi ? (
+                <p
+                  role="alert"
+                  className="rounded-[22px] border-2 border-mercan bg-mercan-acik px-5 py-3 text-[16px] font-bold text-metin-ana"
+                >
+                  {dosyaUyarisi}
+                </p>
+              ) : null}
 
               <p className="text-[14px] font-semibold text-metin-ikincil">
                 Fotoğraf sunucuda saklanmaz; çalışma verisi yalnız bu cihazda

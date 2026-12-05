@@ -266,6 +266,138 @@ describe("/veli paneli", () => {
   });
 });
 
+describe("/veli fotoğraf seçimi", () => {
+  const UYARI = "Bu dosya bir fotoğraf değil. JPG veya PNG seçer misin?";
+  const asilCreate = URL.createObjectURL;
+  const asilRevoke = URL.revokeObjectURL;
+  let createMock: ReturnType<typeof vi.fn<(nesne: Blob) => string>>;
+  let revokeMock: ReturnType<typeof vi.fn<(url: string) => void>>;
+
+  beforeEach(() => {
+    let sayac = 0;
+    createMock = vi.fn<(nesne: Blob) => string>(
+      () => `blob:onizleme-${++sayac}`,
+    );
+    revokeMock = vi.fn<(url: string) => void>();
+    URL.createObjectURL = createMock;
+    URL.revokeObjectURL = revokeMock;
+  });
+
+  afterEach(() => {
+    cleanup();
+    URL.createObjectURL = asilCreate;
+    URL.revokeObjectURL = asilRevoke;
+  });
+
+  const resim = (ad: string) => new File(["x"], ad, { type: "image/png" });
+  const metin = () => new File(["x"], "notlar.txt", { type: "text/plain" });
+
+  function ogeler(container: HTMLElement) {
+    return {
+      alan: container.querySelector<HTMLLabelElement>("label[for]")!,
+      input: container.querySelector<HTMLInputElement>('input[type="file"]')!,
+      buton: screen.getByRole<HTMLButtonElement>("button", {
+        name: "Ödevi hazırla",
+      }),
+    };
+  }
+
+  const birak = (alan: HTMLElement, dosya: File) =>
+    fireEvent.drop(alan, { dataTransfer: { files: [dosya] } });
+
+  it("alana resim bırakınca ad ve önizleme görünür, buton aktif olur", () => {
+    const { container } = render(<VeliSayfasi />);
+    const { alan, buton } = ogeler(container);
+    expect(buton.disabled).toBe(true);
+
+    birak(alan, resim("birakilan.png"));
+
+    expect(screen.getByText("Seçilen fotoğraf: birakilan.png")).toBeTruthy();
+    expect(
+      screen.getByAltText("Seçilen fotoğrafın önizlemesi").getAttribute("src"),
+    ).toBe("blob:onizleme-1");
+    expect(screen.getByText(/^Değiştir/)).toBeTruthy();
+    expect(buton.disabled).toBe(false);
+  });
+
+  it("negatif: resim olmayan dosya bırakılınca uyarı görünür, buton pasif kalır", () => {
+    const { container } = render(<VeliSayfasi />);
+    const { alan, buton } = ogeler(container);
+
+    birak(alan, metin());
+
+    expect(screen.getByRole("alert").textContent).toBe(UYARI);
+    expect(buton.disabled).toBe(true);
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it("negatif: input'tan resim olmayan dosya seçilince aynı uyarı çıkar", () => {
+    const { container } = render(<VeliSayfasi />);
+    const { input, buton } = ogeler(container);
+
+    fireEvent.change(input, { target: { files: [metin()] } });
+
+    expect(screen.getByRole("alert").textContent).toBe(UYARI);
+    expect(buton.disabled).toBe(true);
+  });
+
+  it("negatif: geçersiz dosya önceki seçimi değiştirmez; yeni resim uyarıyı kaldırır", () => {
+    const { container } = render(<VeliSayfasi />);
+    const { alan, buton } = ogeler(container);
+
+    birak(alan, resim("ilk.png"));
+    birak(alan, metin());
+
+    expect(screen.getByText("Seçilen fotoğraf: ilk.png")).toBeTruthy();
+    expect(buton.disabled).toBe(false);
+    expect(screen.getByRole("alert").textContent).toBe(UYARI);
+
+    birak(alan, resim("ikinci.png"));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("input'tan seçimden sonra input değeri boşaltılır", () => {
+    const { container } = render(<VeliSayfasi />);
+    const { input } = ogeler(container);
+    const degerYaz = vi.fn();
+    Object.defineProperty(input, "value", {
+      configurable: true,
+      get: () => "",
+      set: degerYaz,
+    });
+
+    fireEvent.change(input, { target: { files: [resim("secilen.png")] } });
+
+    expect(degerYaz).toHaveBeenCalledWith("");
+    expect(screen.getByText("Seçilen fotoğraf: secilen.png")).toBeTruthy();
+  });
+
+  it("dragOver varsayılanı engellenir ve alan vurgulanır, ayrılınca söner", () => {
+    const { container } = render(<VeliSayfasi />);
+    const { alan } = ogeler(container);
+    const dataTransfer = { dropEffect: "none", files: [] };
+
+    expect(fireEvent.dragOver(alan, { dataTransfer })).toBe(false);
+    expect(dataTransfer.dropEffect).toBe("copy");
+    expect(alan.dataset.surukleniyor).toBe("true");
+
+    fireEvent.dragLeave(alan);
+    expect(alan.dataset.surukleniyor).toBe("false");
+  });
+
+  it("önizleme adresi değişince ve sayfa kapanınca bırakılır", () => {
+    const { container, unmount } = render(<VeliSayfasi />);
+    const { alan } = ogeler(container);
+
+    birak(alan, resim("a.png"));
+    expect(revokeMock).not.toHaveBeenCalled();
+    birak(alan, resim("b.png"));
+    expect(revokeMock).toHaveBeenLastCalledWith("blob:onizleme-1");
+    unmount();
+    expect(revokeMock).toHaveBeenLastCalledWith("blob:onizleme-2");
+  });
+});
+
 describe("/fiyatlar sayfası", () => {
   it("negatif: sayfada kart numarası veya CVV gibi hiçbir input alanı yoktur", () => {
     const { container } = render(<FiyatlarSayfasi />);
