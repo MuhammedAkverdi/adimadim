@@ -12,7 +12,7 @@ export interface DefterKameraProps {
   yukleniyor?: boolean;
   disabled?: boolean;
   etiket?: string;
-  boyut?: "buyuk" | "kompakt";
+  boyut?: "buyuk" | "kompakt" | "ikon";
   varyant?: ButtonVaryant;
 }
 
@@ -61,7 +61,26 @@ export function DefterKamera({
         onChange={handleDegisiklik}
         className="sr-only"
       />
-      {boyut === "kompakt" ? (
+      {boyut === "ikon" ? (
+        <button
+          type="button"
+          aria-label={etiket}
+          title={etiket}
+          disabled={disabled || yukleniyor}
+          onClick={handleTikla}
+          className="inline-flex min-h-[56px] min-w-[56px] shrink-0 cursor-pointer items-center justify-center rounded-[18px] border-2 border-cizgi bg-kart px-3.5 py-2 font-arayuz text-[15px] font-extrabold text-yesil-koyu hover:bg-yesil-acik/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mavi/60 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Image
+            src="/ikon/kamera.svg"
+            alt=""
+            width={24}
+            height={24}
+            unoptimized
+            aria-hidden="true"
+            className="h-6 w-6 shrink-0 object-contain"
+          />
+        </button>
+      ) : boyut === "kompakt" ? (
         <button
           type="button"
           disabled={disabled || yukleniyor}

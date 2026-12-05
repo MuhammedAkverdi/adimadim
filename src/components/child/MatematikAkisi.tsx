@@ -43,20 +43,20 @@ import {
 import type { IpucuSeviyesi, Odev, OturumOlayi } from "@/lib/types";
 import { AdimaAnlat } from "./AdimaAnlat";
 import { AdimBalonu } from "./AdimBalonu";
-import {
-  canliIpucuIste,
-  DEFTER_OKUNAMADI_MESAJ,
-  defterKontrolIste,
-} from "./canliAi";
+import { canliIpucuIste, defterKontrolIste } from "./canliAi";
 import { DefterKamera } from "./DefterKamera";
 import {
   BOS_CEVAP_MESAJ,
   CEVAP_BEKLEME_MESAJ,
   DEFTER_BEKLEME_MESAJ,
   DEFTER_BUTON_METNI,
+  DEFTER_OKU_BEKLEME_MESAJ,
+  DEFTER_OKU_BUTON_METNI,
+  DEFTER_OKU_HATA_MESAJ,
   DEFTER_VELI_BUTON_METNI,
   DEFTER_YONERGE_METNI,
   type DefterKontrolKarari,
+  defterOkuMesajiniOlustur,
   kendinCevapKontrolEt,
   kendinDefterKontrolEt,
   yerelKendinCevapKontrol,
@@ -164,6 +164,8 @@ export function MatematikAkisi({
   const [balonMesaj, setBalonMesaj] = useState<string | null>(null);
   const [balonAltMesaj, setBalonAltMesaj] = useState<string | null>(null);
   const [balonYukleniyor, setBalonYukleniyor] = useState(false);
+  const [defterOkuYukleniyor, setDefterOkuYukleniyor] = useState(false);
+  const [defterOkuMesaj, setDefterOkuMesaj] = useState<string | null>(null);
   const [oncekiCanliIpuclari, setOncekiCanliIpuclari] = useState<string[]>([]);
   const [adimaAnlatAcik, setAdimaAnlatAcik] = useState(false);
   const [yardimAcik, setYardimAcik] = useState(false);
@@ -282,6 +284,8 @@ export function MatematikAkisi({
     setBalonMesaj(null);
     setBalonAltMesaj(null);
     setBalonYukleniyor(false);
+    setDefterOkuYukleniyor(false);
+    setDefterOkuMesaj(null);
     setKendinDefterYukleniyor(false);
     setKendinBosUyari(false);
     setKendinBalonMesaj(null);
@@ -342,6 +346,8 @@ export function MatematikAkisi({
 
   const kilitli = durum.yanlisSayisi >= MAKS_YANLIS_DENEME;
   const canliAiDestekli = Boolean(aktifSoru?.dogru_cevap);
+  const matematikOtomatikDefterOku =
+    odev.ders === "matematik" && aktifSoru.kontrol === "otomatik";
 
   function oncekiIpuclariniTopla(): string[] {
     const sabitAcilanlar =
@@ -386,6 +392,8 @@ export function MatematikAkisi({
         setBalonMesaj(null);
         setBalonAltMesaj(null);
         setBalonYukleniyor(true);
+        setDefterOkuYukleniyor(false);
+        setDefterOkuMesaj(null);
 
         const oncekiIpuclari = oncekiIpuclariniTopla();
         const girilenCevap = girdi.trim();
@@ -419,6 +427,8 @@ export function MatematikAkisi({
     setBalonMesaj(null);
     setBalonAltMesaj(null);
     setBalonYukleniyor(true);
+    setDefterOkuYukleniyor(false);
+    setDefterOkuMesaj(null);
 
     const oncekiIpuclari = oncekiIpuclariniTopla();
     const yanit = await canliIpucuIste({
@@ -442,7 +452,14 @@ export function MatematikAkisi({
   }
 
   async function handleDefterDosyaSec(dosya: File) {
-    if (!aktifSoru || !canliAiDestekli || kilitli) return;
+    if (
+      !aktifSoru ||
+      !matematikOtomatikDefterOku ||
+      durum.asama !== "kart" ||
+      kilitli
+    ) {
+      return;
+    }
 
     canliAbortRef.current?.abort();
     const controller = new AbortController();
@@ -450,7 +467,9 @@ export function MatematikAkisi({
 
     setBalonMesaj(null);
     setBalonAltMesaj(null);
-    setBalonYukleniyor(true);
+    setBalonYukleniyor(false);
+    setDefterOkuMesaj(null);
+    setDefterOkuYukleniyor(true);
 
     const sonuc = await defterKontrolIste({
       soru: aktifSoru,
@@ -459,25 +478,25 @@ export function MatematikAkisi({
     });
 
     if (controller.signal.aborted) return;
-    setBalonYukleniyor(false);
+    setDefterOkuYukleniyor(false);
 
-    if (!sonuc.tamam) {
-      setBalonMesaj(sonuc.mesaj);
-      setBalonAltMesaj(null);
+    const mesaj = defterOkuMesajiniOlustur(sonuc);
+    setDefterOkuMesaj(mesaj);
+    void tercihliSesliOku(mesaj);
+  }
+
+  function handleDefterOkuHata() {
+    if (
+      !aktifSoru ||
+      !matematikOtomatikDefterOku ||
+      durum.asama !== "kart" ||
+      kilitli
+    ) {
       return;
     }
-
-    const { yanit } = sonuc;
-    if (yanit.durum === "okunamadi") {
-      setBalonMesaj(DEFTER_OKUNAMADI_MESAJ);
-      setBalonAltMesaj(null);
-    } else if (yanit.durum === "hata_bulundu") {
-      setBalonMesaj(`Şu adıma bir daha bak: ${yanit.adim_aciklamasi}`);
-      setBalonAltMesaj(yanit.sokratik_soru);
-    } else {
-      setBalonMesaj(yanit.tesvik);
-      setBalonAltMesaj(yanit.sokratik_soru);
-    }
+    setDefterOkuYukleniyor(false);
+    setDefterOkuMesaj(DEFTER_OKU_HATA_MESAJ);
+    void tercihliSesliOku(DEFTER_OKU_HATA_MESAJ);
   }
 
   function kendinKararUygula(karar: DefterKontrolKarari) {
@@ -1399,6 +1418,15 @@ export function MatematikAkisi({
                   </>
                 ) : null}
 
+                {matematikOtomatikDefterOku && !kilitli ? (
+                  <AdimBalonu
+                    mesaj={defterOkuMesaj}
+                    yukleniyor={defterOkuYukleniyor}
+                    yukleniyorMetni={DEFTER_OKU_BEKLEME_MESAJ}
+                    onSesliOku={sesliOkumaVar ? sesliOkuVeyaDurdur : null}
+                  />
+                ) : null}
+
                 {!odakModu && kartSayaci.sureBitti ? (
                   <div
                     role="status"
@@ -1477,6 +1505,16 @@ export function MatematikAkisi({
                         boyut="kompakt"
                         varyant="ikincil"
                       />
+                    ) : matematikOtomatikDefterOku ? (
+                      <DefterKamera
+                        onDosyaSec={handleDefterDosyaSec}
+                        onHata={handleDefterOkuHata}
+                        yukleniyor={defterOkuYukleniyor}
+                        disabled={kilitli}
+                        etiket={DEFTER_OKU_BUTON_METNI}
+                        boyut="ikon"
+                        varyant="ikincil"
+                      />
                     ) : null}
                   </div>
                 ) : aktifSoru.kontrol === "kendin_isaretle" ? (
@@ -1538,7 +1576,7 @@ export function MatematikAkisi({
                   </div>
                 ) : (
                   <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-cizgi/70 pt-5">
-                    <div>
+                    <div className="flex flex-wrap items-center gap-3">
                       {sesliOkumaVar ? (
                         <button
                           type="button"
@@ -1562,6 +1600,18 @@ export function MatematikAkisi({
                               : "Sesli Oku"}
                           </span>
                         </button>
+                      ) : null}
+
+                      {matematikOtomatikDefterOku ? (
+                        <DefterKamera
+                          onDosyaSec={handleDefterDosyaSec}
+                          onHata={handleDefterOkuHata}
+                          yukleniyor={defterOkuYukleniyor}
+                          disabled={kilitli}
+                          etiket={DEFTER_OKU_BUTON_METNI}
+                          boyut="kompakt"
+                          varyant="ikincil"
+                        />
                       ) : null}
                     </div>
 
@@ -1654,15 +1704,6 @@ export function MatematikAkisi({
                         acik={false}
                         onAcikDegis={setAdimaAnlatAcik}
                         onGonder={handleAdimaAnlatGonder}
-                        yukleniyor={balonYukleniyor}
-                        disabled={kilitli}
-                      />
-                    ) : null}
-
-                    {aktifSoru.kontrol !== "kendin_isaretle" &&
-                    durum.yanlisSayisi >= 1 ? (
-                      <DefterKamera
-                        onDosyaSec={handleDefterDosyaSec}
                         yukleniyor={balonYukleniyor}
                         disabled={kilitli}
                       />

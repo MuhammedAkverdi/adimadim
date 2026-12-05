@@ -135,8 +135,8 @@ describe("T21: Sade matematik kartı ve tek açılır Yardım bölümü", () => 
 
     expect(yardimBtn.getAttribute("aria-expanded")).toBe("true");
     expect(
-      screen.getByRole("button", { name: "Defterimi göster" }),
-    ).toBeTruthy();
+      screen.queryByRole("button", { name: "Defterimi göster" }),
+    ).toBeNull();
   });
 
   it("negatif: /api/ipucu hata döndürünce bölüm açılmaz ve 'Bir daha bakalım.' görünür", async () => {

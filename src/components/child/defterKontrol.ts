@@ -18,6 +18,12 @@ export const DEFTER_VELI_BUTON_METNI = "Velimle kontrol ettik";
 export const DEFTER_BUTON_METNI = "Defterimi kontrol et";
 export const DEFTER_YONERGE_METNI =
   "Cevabını defterine yaz, sonra buraya da yaz.";
+export const DEFTER_OKU_BUTON_METNI = "Defterimi oku";
+export const DEFTER_OKU_BEKLEME_MESAJ = "Adım defterini okuyor…";
+export const DEFTER_OKU_TAMAM_EK =
+  "Şimdi sonucu kutuya yaz ve Kontrol et'e bas.";
+export const DEFTER_OKU_HATA_MESAJ =
+  "Şu an defterine bakamadım, kutuya yazarak devam edebilirsin.";
 
 export type DefterKontrolKarari =
   | {
@@ -146,4 +152,34 @@ export async function kendinCevapKontrolEt(
   });
 
   return defterSonucunuYorumla(sonuc);
+}
+
+export function defterOkuMesajiniOlustur(sonuc: DefterIstemciSonucu): string {
+  if (!sonuc.tamam) {
+    return DEFTER_OKU_HATA_MESAJ;
+  }
+
+  const { yanit } = sonuc;
+  const aciklama = yanit.adim_aciklamasi.trim();
+  const sokratik = yanit.sokratik_soru.trim();
+  const tesvik = yanit.tesvik.trim();
+
+  if (yanit.durum === "tamam") {
+    return [tesvik, DEFTER_OKU_TAMAM_EK].filter(Boolean).join(" ");
+  }
+
+  if (yanit.durum === "okunamadi") {
+    return DEFTER_OKUNAMADI_MESAJ;
+  }
+
+  if (yanit.durum === "hata_bulundu") {
+    return (
+      [aciklama, sokratik].filter(Boolean).join(" ") || "Bir daha bakalım."
+    );
+  }
+
+  return (
+    [tesvik, sokratik].filter(Boolean).join(" ") ||
+    "Harika gidiyorsun, bir adım daha bakalım."
+  );
 }
