@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { SISTEM_TALIMATI } from "@/lib/ai/istem";
 import type { ModelCagirici } from "@/lib/ai/gemini";
 import { odevDegilIsaretiMi, parseOdev } from "@/lib/ai/parse";
-import { parseYanitiSemasi } from "@/lib/schema";
+import {
+  odevJsonSemasi,
+  odevSemasi,
+  parseYanitiSemasi,
+} from "@/lib/schema";
 import fenFixture from "../fixtures/fen-canlilar.json";
 import matematikFixture from "../fixtures/matematik-bolme.json";
 import sosyalFixture from "../fixtures/sosyal-trafik.json";
@@ -287,5 +291,225 @@ describe("T84 — Ödev olmayan fotoğraf sahte ödeve dönüşmez", () => {
     expect(odevDegilIsaretiMi(turkceFixture)).toBe(false);
     expect(odevDegilIsaretiMi(fenFixture)).toBe(false);
     expect(odevDegilIsaretiMi(sosyalFixture)).toBe(false);
+  });
+});
+
+describe("T85 — Model fotoğrafın ödev olup olmadığını açıkça bildirir (odev_mi)", () => {
+  it("istem.ts kural 3 odev_mi karar kuralını içerir", () => {
+    expect(SISTEM_TALIMATI).toContain(
+      "Önce fotoğrafın basılı ya da elle yazılmış bir ödev, çalışma kâğıdı, test veya ders kitabı sayfası olup olmadığına karar ver ve `odev_mi` alanına yaz. Fotoğraf insan, sınıf, manzara, çizim/illüstrasyon, nesne ya da ekran görüntüsü gibi bir şeyse `odev_mi: false` ve `sorular: []` döndür; resme bakarak soru uydurma."
+    );
+  });
+
+  it("cevap şeması odev_mi alanını ilk sırada ve required listesinde içerir; odevSemasi/odevJsonSemasi değişmez", async () => {
+    let yakalananSema: Record<string, unknown> | undefined;
+    const modelCagir = vi.fn<ModelCagirici>(async (girdi) => {
+      yakalananSema = girdi.cevapSemasi;
+      return JSON.stringify({
+        odev_mi: true,
+        surum: 1,
+        ders: "matematik",
+        sinif: 3,
+        baslik: "Bölme İşlemleri",
+        sorular: [bolmeSorusu("s-1", 1, 24, 4)],
+      });
+    });
+
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", ders: "matematik" },
+      { modelCagir }
+    );
+
+    expect(yanit.durum).toBe("tamam");
+    expect(yakalananSema).toBeDefined();
+
+    const properties = yakalananSema?.properties as Record<string, unknown>;
+    const required = yakalananSema?.required as string[];
+    expect(Object.keys(properties)[0]).toBe("odev_mi");
+    expect(properties.odev_mi).toEqual({
+      type: "boolean",
+      description:
+        "Fotoğraf basılı ya da elle yazılmış bir ödev, çalışma kâğıdı, test veya ders kitabı sayfası mı?",
+    });
+    expect(required).toContain("odev_mi");
+
+    // Negatif: uygulama şeması değişmedi
+    const uygulamaJsonSemasi = odevJsonSemasi();
+    const uygulamaProperties = uygulamaJsonSemasi.properties as Record<
+      string,
+      unknown
+    >;
+    const uygulamaRequired = uygulamaJsonSemasi.required as string[];
+    expect("odev_mi" in uygulamaProperties).toBe(false);
+    expect(uygulamaRequired).not.toContain("odev_mi");
+    expect("odev_mi" in odevSemasi.shape).toBe(false);
+  });
+
+  it("odev_mi: false + 1 uydurma soru (Yemekhane) → odev_degil", async () => {
+    const modelCiktisi = {
+      odev_mi: false,
+      surum: 1,
+      ders: "sosyal",
+      sinif: 2,
+      baslik: "Yemekhane",
+      sorular: [
+        acikUcluSoru(
+          "s-1",
+          1,
+          "Görseldeki masada oturan öğrenciler ne yapıyor?"
+        ),
+      ],
+    };
+
+    const modelCagir = vi.fn<ModelCagirici>(async () =>
+      JSON.stringify(modelCiktisi)
+    );
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(1);
+    expect(parseYanitiSemasi.safeParse(yanit).success).toBe(true);
+    expect(yanit.durum).toBe("hata");
+    if (yanit.durum === "hata") {
+      expect(yanit.kod).toBe("odev_degil");
+    }
+  });
+
+  it("odev_mi: false + sorular: [] → odev_degil", async () => {
+    const modelCiktisi = {
+      odev_mi: false,
+      surum: 1,
+      ders: "sosyal",
+      sinif: 2,
+      baslik: "OKUNAMADI",
+      sorular: [],
+    };
+
+    const modelCagir = vi.fn<ModelCagirici>(async () =>
+      JSON.stringify(modelCiktisi)
+    );
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(1);
+    expect(parseYanitiSemasi.safeParse(yanit).success).toBe(true);
+    expect(yanit.durum).toBe("hata");
+    if (yanit.durum === "hata") {
+      expect(yanit.kod).toBe("odev_degil");
+    }
+  });
+
+  it.each(["OKUNAMADI", "  okunamadı  ", "Okunamadi"])(
+    "baslik: '%s' + 1 soru → okunamadi",
+    async (baslik) => {
+      const modelCiktisi = {
+        odev_mi: true,
+        surum: 1,
+        ders: "sosyal",
+        sinif: 2,
+        baslik,
+        sorular: [
+          acikUcluSoru(
+            "s-1",
+            1,
+            "Görseldeki masada oturan öğrenciler ne yapıyor?"
+          ),
+        ],
+      };
+
+      const modelCagir = vi.fn<ModelCagirici>(async () =>
+        JSON.stringify(modelCiktisi)
+      );
+      const yanit = await parseOdev(
+        { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg" },
+        { modelCagir }
+      );
+
+      expect(modelCagir).toHaveBeenCalledTimes(1);
+      expect(parseYanitiSemasi.safeParse(yanit).success).toBe(true);
+      expect(yanit.durum).toBe("hata");
+      if (yanit.durum === "hata") {
+        expect(yanit.kod).toBe("okunamadi");
+      }
+    }
+  );
+
+  it("negatif: odev_mi: true + gerçek matematik ödevi → tamam ve dönen ödevde odev_mi yok", async () => {
+    const modelCiktisi = {
+      odev_mi: true,
+      surum: 1,
+      ders: "matematik",
+      sinif: 3,
+      baslik: "Bölme Alıştırmaları",
+      sorular: [bolmeSorusu("s-1", 1, 36, 4), bolmeSorusu("s-2", 2, 45, 5)],
+    };
+
+    const modelCagir = vi.fn<ModelCagirici>(async () =>
+      JSON.stringify(modelCiktisi)
+    );
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", ders: "matematik" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(1);
+    expect(yanit.durum).toBe("tamam");
+    if (yanit.durum === "tamam") {
+      expect("odev_mi" in yanit.odev).toBe(false);
+      expect(yanit.odev.sorular).toHaveLength(2);
+    }
+  });
+
+  it("negatif: odev_mi hiç olmayan eski biçim çıktı → tamam (regresyon)", async () => {
+    const eskiBicimOdev = {
+      surum: 1,
+      ders: "matematik",
+      sinif: 3,
+      baslik: "Bölme Çalışması",
+      sorular: [bolmeSorusu("s-1", 1, 28, 4)],
+    };
+
+    const modelCagir = vi.fn<ModelCagirici>(async () =>
+      JSON.stringify(eskiBicimOdev)
+    );
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", ders: "matematik" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(1);
+    expect(yanit.durum).toBe("tamam");
+    if (yanit.durum === "tamam") {
+      expect("odev_mi" in yanit.odev).toBe(false);
+    }
+  });
+
+  it("negatif: başlık 'Okunamadı Sözcükler' gibi tam eşleşmeyen başlık engellenmez", async () => {
+    const odev = {
+      odev_mi: true,
+      surum: 1,
+      ders: "turkce",
+      sinif: 3,
+      baslik: "Okunamadı Sözcükler",
+      sorular: [
+        acikUcluSoru("s-1", 1, "Metindeki anlamını bilmediğin sözcükleri yaz."),
+      ],
+    };
+
+    const modelCagir = vi.fn<ModelCagirici>(async () => JSON.stringify(odev));
+    const yanit = await parseOdev(
+      { gorsel: ORNEK_GORSEL, mimeTipi: "image/jpeg", ders: "turkce" },
+      { modelCagir }
+    );
+
+    expect(modelCagir).toHaveBeenCalledTimes(1);
+    expect(yanit.durum).toBe("tamam");
+    if (yanit.durum === "tamam") {
+      expect(yanit.odev.baslik).toBe("Okunamadı Sözcükler");
+    }
   });
 });
