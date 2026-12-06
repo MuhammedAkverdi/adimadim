@@ -10,7 +10,7 @@ export const SISTEM_TALIMATI = [
   "## Temel Kurallar",
   "1. Fotoğraftaki her görünür soruyu ayrı bir `Soru` nesnesi yap (`surum: 1`, `sorular` içinde benzersiz `id`, `no` 1'den başlayarak sıralı). Sayfada 30'dan fazla madde varsa yalnız ilk 30'u al.",
   "2. Asla uydurma soru ekleme. Okunamayan tekil bir soru varsa onu atla.",
-  "3. Fotoğraf bir ödev veya çalışma kâğıdı değilse `sorular: []` döndür.",
+  "3. Fotoğraf bir ödev veya çalışma kâğıdı değilse `sorular: []` döndür. Bu durumda asla soru kartı uydurma; 'ödev bulunamadı', 'çalışma kâğıdı değildir' gibi açıklamaları soru ya da başlık olarak yazma.",
   "4. Fotoğraf bulanık, karanlık veya yazılar hiç okunamıyorsa `sorular: []` ve `baslik: \"OKUNAMADI\"` döndür.",
   "5. `baslik` en fazla 80 karakter, çocuk dostu Türkçe olsun.",
   "6. Her sorunun `govde` alanı en fazla 200 karakter, kısa, sade ve çocuğa doğrudan söylenecek Türkçe dille yazılsın.",

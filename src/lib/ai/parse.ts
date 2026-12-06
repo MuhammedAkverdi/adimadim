@@ -1,4 +1,4 @@
-import { cevabiIceriyorMu } from "@/lib/metin";
+import { cevabiIceriyorMu, normalizeTr } from "@/lib/metin";
 import {
   odevDogrula,
   odevJsonSemasi,
@@ -593,6 +593,82 @@ function okunamadiIsaretiMi(veri: Record<string, unknown>): boolean {
   return false;
 }
 
+const ODEV_DEGIL_KONU_DESENLERI = [
+  /\bodev/,
+  /\bcalisma kagidi\b/,
+  /\bcalisma sayfasi\b/,
+  /\bders sayfasi\b/,
+] as const;
+
+const ODEV_DEGIL_OLUMSUZLUK_DESENLERI = [
+  /\bbulunamad/,
+  /\bbulunmad/,
+  /\bdegil/,
+  /\byok(?:tur|mus|sa)?\b/,
+  /\bicermiyor/,
+  /\btespit edilemed/,
+  /\balgilanamad/,
+  /\bgoremed/,
+] as const;
+
+const ODEV_DEGIL_ACIK_KALIPLAR = [
+  /\bsoru bulunamad/,
+  /\bsoru yok(?:tur|mus|sa)?\b/,
+  /\bsoru icermiyor/,
+] as const;
+
+function odevDegilIcinNormalle(metin: string): string {
+  return normalizeTr(metin)
+    .replace(/ç/g, "c")
+    .replace(/ğ/g, "g")
+    .replace(/ı/g, "i")
+    .replace(/ö/g, "o")
+    .replace(/ş/g, "s")
+    .replace(/ü/g, "u")
+    .replace(/â/g, "a")
+    .replace(/î/g, "i")
+    .replace(/û/g, "u");
+}
+
+function cumleOdevDegilBildirimiMi(cumle: string): boolean {
+  const norm = odevDegilIcinNormalle(cumle);
+  if (norm.length === 0) return false;
+
+  if (ODEV_DEGIL_ACIK_KALIPLAR.some((desen) => desen.test(norm))) {
+    return true;
+  }
+
+  const konuVar = ODEV_DEGIL_KONU_DESENLERI.some((desen) => desen.test(norm));
+  if (!konuVar) return false;
+
+  return ODEV_DEGIL_OLUMSUZLUK_DESENLERI.some((desen) => desen.test(norm));
+}
+
+function metinOdevDegilBildirimiMi(metin: string): boolean {
+  const cumleler = metin.split(/[.!?;\r\n…]+/);
+  return cumleler.some((cumle) => cumleOdevDegilBildirimiMi(cumle));
+}
+
+export function odevDegilIsaretiMi(veri: unknown): boolean {
+  if (!duzNesneMi(veri)) return false;
+  if (!Array.isArray(veri.sorular) || veri.sorular.length === 0) return false;
+
+  return veri.sorular.every((soru) => {
+    if (!duzNesneMi(soru)) return false;
+
+    const metinler: string[] = [];
+    if (typeof soru.govde === "string" && soru.govde.trim().length > 0) {
+      metinler.push(soru.govde);
+    }
+    if (typeof soru.metin === "string" && soru.metin.trim().length > 0) {
+      metinler.push(soru.metin);
+    }
+
+    if (metinler.length === 0) return false;
+    return metinler.every((metin) => metinOdevDegilBildirimiMi(metin));
+  });
+}
+
 export function parseYanitiHttpDurumu(yanit: ParseYaniti): number {
   if (yanit.durum === "tamam") return 200;
   switch (yanit.kod) {
@@ -664,8 +740,9 @@ export async function parseOdev(
     }
 
     if (
-      Array.isArray(ayristirilmis.sorular) &&
-      ayristirilmis.sorular.length === 0
+      (Array.isArray(ayristirilmis.sorular) &&
+        ayristirilmis.sorular.length === 0) ||
+      odevDegilIsaretiMi(ayristirilmis)
     ) {
       return hataYaniti("odev_degil");
     }
