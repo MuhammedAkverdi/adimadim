@@ -8,7 +8,7 @@ export const instant = false;
 export const metadata: Metadata = {
   title: "Fiyatlar — AdımAdım",
   description:
-    "AdımAdım Ücretsiz, Aile (149 TL/ay) ve Aile Yıllık (1.290 TL/yıl) planları.",
+    "AdımAdım Ücretsiz, Aile (299 TL/ay) ve Aile Yıllık (2.590 TL/yıl) planları.",
 };
 
 export default async function FiyatlarSayfasi() {

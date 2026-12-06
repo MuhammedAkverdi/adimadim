@@ -1,15 +1,31 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AILE_GUNLUK_LIMIT,
   PLAN_BILGILERI,
   PLAN_KULLANIM_STORAGE_KEY,
   PLAN_STORAGE_KEY,
+  planEtiketi,
   planGunlukLimiti,
   planOku,
   planOzetiOku,
   planYaz,
   UCRETSIZ_GUNLUK_LIMIT,
 } from "@/lib/plan";
+
+function dosyalariTopla(dizin: string): string[] {
+  const sonuc: string[] = [];
+  for (const girdi of readdirSync(dizin, { withFileTypes: true })) {
+    const tamYol = join(dizin, girdi.name);
+    if (girdi.isDirectory()) {
+      sonuc.push(...dosyalariTopla(tamYol));
+    } else if (girdi.isFile()) {
+      sonuc.push(tamYol);
+    }
+  }
+  return sonuc;
+}
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -77,5 +93,34 @@ describe("planOku / planYaz / planGunlukLimiti", () => {
 
     expect(() => planYaz("aile_aylik")).not.toThrow();
     expect(planYaz("aile_aylik")).toEqual({ tur: "aile_aylik" });
+  });
+
+  it("güncel fiyat etiketleri (299 TL / ay, 2.590 TL / yıl) ve 998 TL avantaj metni doğru tanımlıdır", () => {
+    const aileAylik = PLAN_BILGILERI.find((p) => p.tur === "aile_aylik")!;
+    const aileYillik = PLAN_BILGILERI.find((p) => p.tur === "aile_yillik")!;
+
+    expect(aileAylik.fiyatEtiketi).toBe("299 TL / ay");
+    expect(aileYillik.fiyatEtiketi).toBe("2.590 TL / yıl");
+    expect(aileYillik.rozet).toBe("%28 tasarruf");
+    expect(aileYillik.ozellikler).toContain("Aylık plana göre 998 TL avantaj");
+
+    expect(planEtiketi("aile_aylik")).toBe("Aile Planı · 299 TL/ay");
+    expect(planEtiketi("aile_yillik")).toBe("Aile Yıllık · 2.590 TL/yıl");
+    expect(planEtiketi("ucretsiz")).toBe("Ücretsiz Plan");
+  });
+
+  it("negatif: src altında eski fiyatlar (149 TL, 1.290 TL, 498 TL) hiç geçmez", () => {
+    const srcKoku = resolve(process.cwd(), "src");
+    const dosyalar = dosyalariTopla(srcKoku);
+    expect(dosyalar.length).toBeGreaterThan(0);
+
+    for (const dosya of dosyalar) {
+      const icerik = readFileSync(dosya, "utf8");
+      expect(icerik, `${dosya} içinde 149 TL geçmemeli`).not.toContain("149 TL");
+      expect(icerik, `${dosya} içinde 1.290 TL geçmemeli`).not.toContain(
+        "1.290 TL",
+      );
+      expect(icerik, `${dosya} içinde 498 TL geçmemeli`).not.toContain("498 TL");
+    }
   });
 });

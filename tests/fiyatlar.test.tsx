@@ -174,4 +174,16 @@ describe("FiyatlarIcerik — plan akışı ve düzen", () => {
       within(ustCubuk).getByRole("switch", { name: "Odak modu" }),
     ).toBeTruthy();
   });
+
+  it("güncel fiyatları (299 TL / ay, 2.590 TL / yıl) ve 998 TL avantajı gösterir; eski fiyatlar yoktur (negatif)", () => {
+    const { container } = render(<FiyatlarIcerik />);
+
+    expect(screen.getByText("299 TL / ay")).toBeTruthy();
+    expect(screen.getByText("2.590 TL / yıl")).toBeTruthy();
+    expect(screen.getByText("%28 tasarruf")).toBeTruthy();
+    expect(screen.getByText("Aylık plana göre 998 TL avantaj")).toBeTruthy();
+    expect(container.textContent).not.toContain("149 TL");
+    expect(container.textContent).not.toContain("1.290 TL");
+    expect(container.textContent).not.toContain("498 TL");
+  });
 });

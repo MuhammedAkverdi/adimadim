@@ -39,7 +39,7 @@ export const PLAN_BILGILERI: readonly PlanBilgisi[] = [
   {
     tur: "aile_aylik",
     ad: "Aile",
-    fiyatEtiketi: "149 TL / ay",
+    fiyatEtiketi: "299 TL / ay",
     aciklama: `Her akşam sakin ödev rutini için günde ${AILE_GUNLUK_LIMIT} ödeve kadar.`,
     rozet: "Önerilen",
     ozellikler: [
@@ -52,12 +52,12 @@ export const PLAN_BILGILERI: readonly PlanBilgisi[] = [
   {
     tur: "aile_yillik",
     ad: "Aile Yıllık",
-    fiyatEtiketi: "1.290 TL / yıl",
+    fiyatEtiketi: "2.590 TL / yıl",
     aciklama: "Tüm okul yılı boyunca kesintisiz ve avantajlı plan.",
     rozet: "%28 tasarruf",
     ozellikler: [
       `Günde ${AILE_GUNLUK_LIMIT} ödeve kadar`,
-      "Aylık plana göre 498 TL avantaj",
+      "Aylık plana göre 998 TL avantaj",
       "Akşam veli özeti ve çalışma ipuçları",
       "Odak modu ve cihazda gizlilik",
     ],
@@ -181,7 +181,7 @@ export function planOzetiOku(): PlanOzeti {
 }
 
 export function planEtiketi(tur: PlanTuru): string {
-  if (tur === "aile_aylik") return "Aile Planı · 149 TL/ay";
-  if (tur === "aile_yillik") return "Aile Yıllık · 1.290 TL/yıl";
+  if (tur === "aile_aylik") return "Aile Planı · 299 TL/ay";
+  if (tur === "aile_yillik") return "Aile Yıllık · 2.590 TL/yıl";
   return "Ücretsiz Plan";
 }
