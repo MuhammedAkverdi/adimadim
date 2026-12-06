@@ -9,7 +9,7 @@ Veli ödev sayfasının fotoğrafını çeker. Yapay zekâ sayfayı **tek seferd
 
 [![AdımAdım tanıtım videosu (50 sn)](docs/ekran/00-video-kapak.jpg)](docs/sunum/AdimAdim-Tanitim-50sn.mp4)
 
-**Tanıtım videosu:** [`docs/sunum/AdimAdim-Tanitim-50sn.mp4`](docs/sunum/AdimAdim-Tanitim-50sn.mp4) · **Sunum:** [`docs/sunum/AdimAdim-TensorMinds-Sunum.pptx`](docs/sunum/AdimAdim-TensorMinds-Sunum.pptx)
+**Tanıtım videosu (50 sn):** [`docs/sunum/AdimAdim-Tanitim-50sn.mp4`](docs/sunum/AdimAdim-Tanitim-50sn.mp4) (açılan sayfada "View raw" ile indirip izleyin, 37 MB) · **Sunum:** [`docs/sunum/AdimAdim-TensorMinds-Sunum.pptx`](docs/sunum/AdimAdim-TensorMinds-Sunum.pptx)
 
 | Çocuk: tek kart | Türkçe okuma | Veli paneli |
 |---|---|---|
@@ -38,14 +38,16 @@ Tüm kaynaklar ve doğrulama notları: [`docs/arastirma.md`](docs/arastirma.md).
 ## Mimari
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph Tarayici["Tarayıcı (veli ve çocuk)"]
+    direction LR
     V["/veli<br/>fotoğraf yükleme"]
     C["/cocuk/matematik · turkce · fen · sosyal<br/>tek kart akışı"]
     O["/ozet<br/>veli özeti"]
     LS[("localStorage<br/>oturum, ilerleme, plan")]
   end
   subgraph Sunucu["Next.js 16 sunucusu (App Router)"]
+    direction LR
     PX["proxy.ts<br/>veli kilidi (çerez)"]
     API["API rotaları<br/>/api/parse · ipucu · defter · icgoru · ses"]
     AI["src/lib/ai<br/>istem + responseJsonSchema"]
