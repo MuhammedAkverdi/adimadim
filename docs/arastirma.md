@@ -53,7 +53,7 @@ Sunumda önerilen ifade: "Türkiye'de 2–4. sınıflarda her 8 çocuktan yakla�
 
 Fark cümlesi (doğrulanabilir): "İncelediğimiz araçların hiçbiri ilkokul için, cevabı vermeden ödev sayfasını tek kartlara bölen bir akış sunmuyor."
 
-**AdımAdım fiyatı:** Ücretsiz (haftada 3 oturum) · Aile 149 TL/ay · Aile yıllık 1.290 TL (aylığa göre %28, yıllık 498 TL tasarruf). Ödeme demo sürümde simüle edilir.
+**AdımAdım fiyatı:** Ücretsiz (günde 1 ödev) · Aile 299 TL/ay · Aile yıllık 2.590 TL (günde 15 ödev; aylığa göre %28, yıllık 998 TL tasarruf). Ödeme demo sürümde simüle edilir.
 
 ## 6. Ürünün kendi ölçümleri (lider, gerçek ödev fotoğraflarıyla)
 

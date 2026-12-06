@@ -1,10 +1,15 @@
 # AdımAdım 🐢 — DEHB dostu, cevabı vermeyen ödev arkadaşı
 
-**YTU × Meta Yapay Zekâ Hackathonu 2026** · İlkokul (1–4. sınıf) · Matematik, Türkçe, Fen ve Sosyal
+**A1: Education & Learning** · YTU Startup House × Meta Yapay Zekâ Hackathonu 2026 · **TensorMinds**
+İlkokul (1–4. sınıf) · Matematik, Türkçe, Fen ve Sosyal · Web uygulaması (Next.js)
 
 Veli ödev sayfasının fotoğrafını çeker. Yapay zekâ sayfayı **tek seferde tek kart** olacak şekilde böler. Çocuk soruyu **kâğıt-kalemle kendisi** çözer; takıldığında cevabı değil, **3 kademeli Sokratik ipucu** alır. Akşam sonunda veliye 3 satırlık sakin bir özet düşer.
 
 > AdımAdım bir eğitim destek aracıdır; teşhis koymaz, tedavi etmez.
+
+[![AdımAdım tanıtım videosu (50 sn)](docs/ekran/00-video-kapak.jpg)](docs/sunum/AdimAdim-Tanitim-50sn.mp4)
+
+**Tanıtım videosu:** [`docs/sunum/AdimAdim-Tanitim-50sn.mp4`](docs/sunum/AdimAdim-Tanitim-50sn.mp4) · **Sunum:** [`docs/sunum/AdimAdim-TensorMinds-Sunum.pptx`](docs/sunum/AdimAdim-TensorMinds-Sunum.pptx)
 
 | Çocuk: tek kart | Türkçe okuma | Veli paneli |
 |---|---|---|
@@ -14,7 +19,7 @@ Veli ödev sayfasının fotoğrafını çeker. Yapay zekâ sayfayı **tek seferd
 
 ## Neden?
 
-- Türkiye'de 2–4. sınıf öğrencileriyle yapılan ulusal çalışmada DEHB yaygınlığı **%12,4** — her 8 çocuktan yaklaşık biri (Ercan vd., 2022, *J Atten Disord*).
+- Türkiye'de 2–4. sınıf öğrencileriyle yapılan ulusal çalışmada DEHB yaygınlığı **%12,4**: her 8 çocuktan yaklaşık biri (Ercan vd., 2022, *J Atten Disord*). 5,4 milyon ilkokul öğrencisinden yaklaşık **670 bini** (MEB 2025–26).
 - DEHB'li çocukların **%89**'unda en az bir yürütücü işlev alanında, **%62**'sinde çalışma belleğinde güçlük ölçülmüş (Kofler vd., 2019).
 - Uzun bir ödev sayfası çalışma belleğini aşar. Mevcut araçlar (fotoğraftan çözüm uygulamaları, genel sohbet botları) ise **cevabı verir**.
 - AdımAdım sayfayı küçük kartlara böler ve cevabı vermez; çocuğun kendi bulmasına eşlik eder.
@@ -23,12 +28,46 @@ Tüm kaynaklar ve doğrulama notları: [`docs/arastirma.md`](docs/arastirma.md).
 
 ## Nasıl çalışır?
 
-1. **Veli** (`/veli`) ödev fotoğrafını yükler → fotoğraf tarayıcıda küçültülür → `/api/parse`.
-2. **Gemini 3.8 Flash (Vertex AI)** sayfayı okur, her soruyu mikro adımlara ve 3 ipucuna böler; çıktı **katı JSON şemasıyla** gelir.
-3. Sunucu çıktıyı **zod ile doğrular**. Hiçbir ipucu doğru cevabı (rakamla ya da Türkçe yazıyla) içeremez — bunu **kod** denetler. Geçersizse bir kez yeniden denenir; yalnız tek tek sorular sorunluysa o sorular çıkarılır ve veliye söylenir; aksi hâlde net bir hata gösterilir. **İçerik asla onarılmaz ya da uydurulmaz.**
-4. **Çocuk** (`/cocuk`) tek kartla çalışır: eriyen dondurma sayacı, sesli okuma, ipucu balonu, her 3 kartta bir hareket molası. Doğru cevapta kısa bir yıldız kutlaması; yanlışta sakin "Bir daha bakalım". 3 yanlıştan sonra bile cevap gösterilmez: "Velinle birlikte bakın."
-5. **Türkçe okuma-anlama**: önce metin (Andika yazı tipi, cümle cümle dinleme), sonra sorular; 3. ipucunda doğru **kanıt cümlesi** vurgulanır.
-6. **Veli özeti** (`/ozet`): "Bugün 6 sorudan 5'ini kendi başına çözdü · En çok ipucu istediği soru · Toplam süre ve mola".
+1. **Veli** (`/veli`, demo veli kilidiyle korunur) ödev fotoğrafını yükler → fotoğraf tarayıcıda küçültülür → `/api/parse`.
+2. **Gemini 3.8 Flash (Vertex AI)** sayfayı okur, dersi kendisi tanır, her soruyu mikro adımlara ve 3 ipucuna böler; çıktı **katı JSON şemasıyla** gelir.
+3. Sunucu çıktıyı **zod ile doğrular**. Hiçbir ipucu doğru cevabı (rakamla ya da Türkçe yazıyla) içeremez; bunu **kod** denetler. Geçersizse bir kez yeniden denenir; yalnız tek tek sorular sorunluysa o sorular çıkarılır ve veliye söylenir; aksi hâlde net bir hata gösterilir. **İçerik asla onarılmaz ya da uydurulmaz.**
+4. **Çocuk** (`/cocuk`) tek kartla çalışır: eriyen dondurma sayacı, sesli okuma, ipucu balonu, her 3 kartta bir hareket molası, Odak modu. Doğru cevapta kısa bir yıldız kutlaması; yanlışta sakin "Bir daha bakalım". 3 yanlıştan sonra bile cevap gösterilmez: "Velinle birlikte bakın."
+5. **Türkçe, Fen ve Sosyal okuma-anlama**: önce metin (Andika yazı tipi, cümle cümle dinleme), sonra sorular; 3. ipucunda doğru **kanıt cümlesi** vurgulanır.
+6. **Veli özeti** (`/ozet`): "Bugün 6 sorudan 5'ini kendi başına çözdü · En çok ipucu istediği soru · Toplam süre ve mola" ve yapay zekâ içgörüsü.
+
+## Mimari
+
+```mermaid
+flowchart LR
+  subgraph Tarayici["Tarayıcı (veli ve çocuk)"]
+    V["/veli<br/>fotoğraf yükleme"]
+    C["/cocuk/matematik · turkce · fen · sosyal<br/>tek kart akışı"]
+    O["/ozet<br/>veli özeti"]
+    LS[("localStorage<br/>oturum, ilerleme, plan")]
+  end
+  subgraph Sunucu["Next.js 16 sunucusu (App Router)"]
+    PX["proxy.ts<br/>veli kilidi (çerez)"]
+    API["API rotaları<br/>/api/parse · ipucu · defter · icgoru · ses"]
+    AI["src/lib/ai<br/>istem + responseJsonSchema"]
+    K["Cevap Kalkanı<br/>zod doğrulama + sızıntı denetimi<br/>1 tekrar, fail-closed"]
+  end
+  G["Vertex AI<br/>Gemini 3.8 Flash · Flash TTS"]
+  V -- "küçültülmüş fotoğraf" --> API
+  C -- "yanlış cevap, düşünce, defter fotoğrafı" --> API
+  O -- "sayısal özet" --> API
+  PX -.-> V & O
+  API --> AI --> G
+  G --> K --> API
+  API -- "doğrulanmış JSON / WAV" --> Tarayici
+  C <--> LS
+  O <--> LS
+```
+
+- **İstemci:** React 19 bileşenleri (`src/components/{child,reading,parent,ui}`). Kart akışı, cevap kontrolü (`src/lib/check`), mola/sayaç ve ilerleme tamamen tarayıcıda çalışır; sayfa yenilenince kaldığı yerden devam eder.
+- **Sunucu:** her yapay zekâ işi kendi API rotasında (`src/app/api/*`). Model çağrısı tek bir arayüzün (`ModelCagirici`, `src/lib/ai/gemini.ts`) arkasındadır: zaman aşımı, istek başına en fazla 2 çağrı ve yedek model buradan yönetilir.
+- **Doğrulama katmanı:** veri sözleşmesi `src/lib/schema.ts` (zod), Türkçe normalleştirme ve sızıntı denetimi `src/lib/metin.ts`, teşhis dili filtresi `src/lib/ai/guvenlik.ts`. Model kararına bırakılmaz, testlerle korunur.
+- **Veri:** fotoğraf sunucuda saklanmaz ve loglanmaz; çocuk verisi yalnız cihazda (localStorage). Veritabanı yok.
+- **Çevrimdışı yedek:** `DEMO_MODE=true` ya da `?demo=1` → `fixtures/` altındaki elle doğrulanmış 4 örnek ödev (matematik, Türkçe, fen, sosyal), model çağrısı yok.
 
 ## Canlı yapay zekâ — çocukla birlikte düşünür
 
@@ -40,15 +79,42 @@ Gemini yalnız sayfayı bölmekle kalmaz; çocuk çalışırken de devrededir. H
 | **Yanlışa özel ipucu** | Yanlış cevaptan sonra, o yanlışa özel kısa bir yönlendirme | `/api/ipucu` | ~5 sn |
 | **Adım'a anlat** | Çocuk nasıl düşündüğünü söyler (Türkçe konuşma tanıma) ya da yazar; Adım düşüncesindeki yanılgıya göre soru sorar | `/api/ipucu` | ~5 sn |
 | **Veli içgörüsü** | Son oturumlardan güçlü yan, zorlanılan konu ve yarın evde 5 dakikalık oyun önerisi; teşhis dili kodla yasak | `/api/icgoru` | ~8 sn |
+| **Doğal Türkçe ses** | Soruları ve okuma metnini sakin bir sesle okur; servis yanıt vermezse tarayıcı sesine düşer | `/api/ses` | ~3 sn |
 | **Cevap Kalkanı rozeti** | Veliye gösterilir: "7 soru şemadan geçti · 21 ipucu kodla denetlendi · 0 sızıntı · Fotoğraf saklanmadı" | — | — |
 
 Örnek (gerçek Vertex çıktısı): defterde `14 ÷ 7 = 3` yazan bir çözüm için → *"14 sayısını 7'ye bölme adımında bir işlem hatası görünüyor. Yedişer ritmik saydığında 14 sayısına kaçıncı adımda ulaşırsın?"*
 
 Ayrıca: **Ödev sayfana bak** (soru "yukarıdaki tablo" gibi sayfaya atıf yapınca çocuk fotoğrafa bakabilir; fotoğraf yalnız cihazda), aşamalı bekleme ekranı, sürükle-bırak yükleme, yenilenince kaldığı yerden devam.
 
+## Model Usage
+
+Uygulamadaki tüm yapay zekâ işleri **Google Gemini** modelleriyle, **Vertex AI** üzerinden yapılır (`@google/genai`, ADC kimlik doğrulaması, konum `global`). Her çağrı sunucu tarafındaki bir API rotasından geçer; tarayıcıya anahtar gitmez.
+
+| # | Özellik | Model | Girdi → Çıktı | Kod |
+|---|---|---|---|---|
+| 1 | **Ödev sayfasını okuma** | `gemini-3.8-flash` (çok kipli) | Ödev fotoğrafı → katı JSON şemasında ödev: ders (otomatik), sorular, tablolar / şekil kutuları, 1–2 mikro adım, 0–3 Sokratik ipucu | `src/lib/ai/parse.ts`, `src/lib/ai/istem.ts`, `src/app/api/parse` |
+| 2 | **Yanlışa özel canlı ipucu / Adım'a anlat** | `gemini-3.8-flash` | Soru + çocuğun yanlış cevabı veya anlattığı düşünce → tek Sokratik yanıt + yanılgı türü | `src/lib/ai/ipucu.ts`, `src/app/api/ipucu` |
+| 3 | **Defter kontrolü** | `gemini-3.8-flash` (çok kipli) | Defter fotoğrafı **veya** yazılı cevap → durum (tamam / hata_bulundu / doğru_yolda / okunamadı) + hatalı adım açıklaması + Sokratik soru | `src/lib/ai/defter.ts`, `src/app/api/defter` |
+| 4 | **Veli içgörüsü** | `gemini-3.8-flash` | Son oturumların sayısal özeti + ödev başlığı → güçlü yan, zorlanılan konu, konuya özel 5 dk ekransız oyun | `src/lib/ai/icgoru.ts`, `src/app/api/icgoru` |
+| 5 | **Doğal Türkçe ses** | `gemini-3.8-flash-tts` | Okunacak metin (en çok 1.200 karakter) → WAV (kadın: Aoede, erkek: Puck) | `src/lib/ai/ses.ts`, `src/app/api/ses` |
+
+Yedek model: ana model hata verirse `GEMINI_MODEL_FALLBACK` (varsayılan `gemini-3-flash-preview`) ile aynı istek bir kez daha denenir; istek başına toplam çağrı sınırı (2) değişmez.
+
+**Kullanılan teknikler:**
+- **Yapılandırılmış çıktı:** her model çağrısı `responseJsonSchema` ile istenir ve sunucuda **zod** ile doğrulanır; geçersizse en fazla 1 tekrar (istek başına en fazla 2 model çağrısı).
+- **İstem tasarımı:** derse göre ayrı yönergeler (matematik, Türkçe, fen, sosyal), Sokratik ipucu merdiveni (1–2. ipucu yön gösterir, 3. ipucu son adımı işaret eder), yanılgı türü sınıflandırması (`src/lib/ai/istem.ts`).
+- **Çok kipli girdi:** ödev sayfası ve defter fotoğrafları doğrudan modele verilir; el yazısı ve tablolar okunur.
+- **Cevap Kalkanı:** ipuçları, yönergeler ve canlı yanıtlar doğru cevabı veya ara değerleri (rakamla ya da Türkçe yazıyla) içeremez: `src/lib/metin.ts` (`cevabiIceriyorMu`). Sızan ipucu ayıklanır; içerik uydurulmaz.
+- İçgörü metinlerinde teşhis/tedavi dili kodla yasaktır (`src/lib/ai/guvenlik.ts`).
+- Fotoğraflar sunucuda saklanmaz ve loglanmaz; çalışma verisi yalnız cihazda (localStorage).
+
+**Neden Gemini?** Brief Meta'nın Muse Glimmer modelini tercih ediyor ve kullanım durumu gerektirdiğinde başka modellere izin veriyor. Bizim çekirdek akışımız üç şeye birden dayanıyor: Türkçe el yazısı ve tablo içeren ödev fotoğraflarını okumak, sonucu katı bir JSON şemasıyla döndürmek ve çocuğa doğal Türkçe sesle okumak. Hackathon süresinde bu üçünü tek bir sağlayıcıda, gerçek ödev fotoğraflarıyla ölçerek doğrulayabildiğimiz model Gemini oldu. Model çağrısı tek bir arayüzün arkasında olduğu ve doğrulama katmanı modelden bağımsız olduğu için başka bir modele (ör. Muse Glimmer ya da Llama) geçmek yalnız `src/lib/ai/gemini.ts` istemcisini değiştirmeyi gerektirir.
+
+**Ölçülen süreler (gerçek Vertex):** sayfa → kartlar 20–50 sn · canlı ipucu ~5 sn · defter kontrolü ~8 sn · içgörü ~8–13 sn · ses ~3 sn.
+
 ## İş modeli
 
-**Ücretsiz** (haftada 3 oturum) · **Aile** 149 TL/ay · **Aile yıllık** 1.290 TL. Demo sürümde ödeme simüle edilir (`/fiyatlar`); kart bilgisi alınmaz.
+Veliye abonelik: **Ücretsiz** (günde 1 ödev) · **Aile** 299 TL/ay (günde 15 ödev) · **Aile yıllık** 2.590 TL (günde 15 ödev, aylığa göre %28 tasarruf). Demo sürümde ödeme simüle edilir (`/fiyatlar`); kart bilgisi alınmaz. Pazar, rakip ve büyüme planı: [sunum](docs/sunum/AdimAdim-TensorMinds-Sunum.pptx).
 
 ## Ürün kuralları (kodla ve testlerle korunur)
 
@@ -58,33 +124,11 @@ Ayrıca: **Ödev sayfana bak** (soru "yukarıdaki tablo" gibi sayfaya atıf yap�
 | Model çıktısı doğrulanır; geçersiz → 1 tekrar → soru düzeyinde fail-closed → açık hata | `src/lib/ai/parse.ts` |
 | Fotoğraf sunucuda saklanmaz, loglanmaz; oturum verisi yalnız cihazda (localStorage) | `src/app/api/parse/route.ts`, `src/lib/session/*` |
 | Sakin tasarım: çözerken hareket yok; Odak (DEHB) modu ve `prefers-reduced-motion` desteği | `src/components/ui/*`, `docs/design/README.md` |
-| Teşhis/tedavi iddiası yok | tüm arayüz metinleri |
-
-## Model Usage
-
-Uygulamadaki tüm yapay zekâ işleri **Google Gemini** modelleriyle, **Vertex AI** üzerinden (@google/genai, ADC kimlik doğrulaması, konum global) yapılır. Her çağrı sunucu tarafındaki bir API rotasından geçer; tarayıcıya anahtar gitmez.
-
-| # | Özellik | Model | Girdi → Çıktı | Kod |
-|---|---|---|---|---|
-| 1 | **Ödev sayfasını okuma** | gemini-3.8-flash (çok kipli) | Ödev fotoğrafı → katı JSON şemasında ödev: ders (otomatik), sorular, tablolar / şekil kutuları, 1–2 mikro adım, 0–3 Sokratik ipucu | src/lib/ai/parse.ts, src/lib/ai/istem.ts, src/app/api/parse |
-| 2 | **Yanlışa özel canlı ipucu / Adım'a anlat** | gemini-3.8-flash | Soru + çocuğun yanlış cevabı veya anlattığı düşünce → tek Sokratik yanıt + yanılgı türü | src/lib/ai/ipucu.ts, src/app/api/ipucu |
-| 3 | **Defter kontrolü** | gemini-3.8-flash (çok kipli) | Defter fotoğrafı **veya** yazılı cevap → durum (tamam / hata_bulundu / doğru_yolda / okunamadı) + hatalı adım açıklaması + Sokratik soru | src/lib/ai/defter.ts, src/app/api/defter |
-| 4 | **Veli içgörüsü** | gemini-3.8-flash | Son oturumların sayısal özeti + ödev başlığı → güçlü yan, zorlanılan konu, konuya özel 5 dk ekransız oyun | src/lib/ai/icgoru.ts, src/app/api/icgoru |
-| 5 | **Doğal Türkçe ses** | gemini-3.8-flash-tts | Okunacak metin → WAV (kadın: Aoede, erkek: Puck) | src/lib/ai/ses.ts, src/app/api/ses |
-
-**Güvenlik ve doğruluk (kodla korunur, model kararına bırakılmaz):**
-- Her model çıktısı esponseJsonSchema ile istenir ve sunucuda **zod** ile doğrulanır; geçersizse en fazla 1 tekrar (istek başına en fazla 2 model çağrısı).
-- **Cevap Kalkanı:** ipuçları, yönergeler ve canlı yanıtlar doğru cevabı veya ara değerleri (rakamla ya da Türkçe yazıyla) içeremez — src/lib/metin.ts (cevabiIceriyorMu). Sızan ipucu ayıklanır; içerik uydurulmaz.
-- İçgörü metinlerinde teşhis/tedavi dili kodla yasaktır.
-- Fotoğraflar sunucuda saklanmaz ve loglanmaz; çalışma verisi yalnız cihazda (localStorage).
-- İnternetsiz yedek: ?demo=1 / DEMO_MODE=true → elle doğrulanmış örnek ödevler, model çağrısı yok.
-
-**Ölçülen süreler (gerçek Vertex):** sayfa → kartlar 20–50 sn · canlı ipucu ~5 sn · defter kontrolü ~8 sn · içgörü ~8–13 sn · ses ~3 sn.
-## Teknoloji
-
-Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · `motion` · zod 4 · `@google/genai` (Vertex AI, ADC) · Vitest + Testing Library · Tasarım: Figma (tasarım sözleşmesi `docs/design/`).
+| Teşhis/tedavi iddiası yok | tüm arayüz metinleri, `src/lib/ai/guvenlik.ts` |
 
 ## Çalıştırma
+
+Gereksinimler: Node.js 20 veya üstü (v24 ile denendi), npm. Gerçek mod için Vertex AI etkin bir Google Cloud projesi ve `gcloud` CLI.
 
 ```bash
 npm install
@@ -93,31 +137,52 @@ gcloud auth application-default login
 npm run dev                     # http://localhost:3000
 ```
 
-- Gerçek mod (varsayılan): `DEMO_MODE=false`, model `GEMINI_MODEL=gemini-3.8-flash`, konum `GOOGLE_CLOUD_LOCATION=global`.
-- İnternetsiz yedek: çocuk ekranlarında `?demo=1` ya da `DEMO_MODE=true` — önceden hazırlanmış, elle doğrulanmış iki örnek ödev (`fixtures/`).
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| `GOOGLE_CLOUD_PROJECT` | — | Vertex AI'nin açık olduğu proje |
+| `GOOGLE_CLOUD_LOCATION` | `global` | Vertex konumu |
+| `GEMINI_MODEL` | `gemini-3.8-flash` | Ana model |
+| `GEMINI_MODEL_FALLBACK` | `gemini-3-flash-preview` | Ana model hata verirse yedek |
+| `DEMO_MODE` | `false` | `true`: internetsiz, kayıtlı örnek ödevlerle çalışır |
+| `VELI_KULLANICI` / `VELI_SIFRE` | `admin` / `admin` | Demo veli kilidi; gerçek kimlik doğrulama değildir, çocuğun veli ekranına yanlışlıkla girmesini önler |
+
+- **İnternetsiz deneme:** Google Cloud hesabı olmadan `DEMO_MODE=true` ile ya da çocuk ekranlarında `?demo=1` ile tüm akış çalışır.
+- **Üretim:** `npm run build` ardından `npm start`.
 
 Komutlar: `npx vitest run` · `npm run typecheck` · `npm run lint` · `npm run build`
 
-## Ölçümler (gerçek ödev fotoğraflarıyla)
+## Ölçümler ve testler
 
-- Altı gerçek çalışma sayfasının altısı da kartlara bölündü (tipik 23–49 sn; Vertex yavaşken bir sayfa 148 sn). Üç sayfada, ipucu cevabı ele veren birkaç soru otomatik olarak çıkarıldı ve veliye bildirildi — hiçbir ipucu cevabı içermedi.
-- Bağımsız denetim (yapay zekâ denetçi, salt okunur): 8 kuralın 5'i temiz; 3 bulgu düzeltildi (yönerge sızıntı denetimi, istek başına en fazla 2 model çağrısı, sesli okuma koruması).
-- 324 otomatik test: veri sözleşmesi, sızıntı kuralları (4 AI uç noktasının hepsi), cevap kontrolü, akışlar, plan/kota, oturum, gizlilik, dil ve sağlamlık.
-- İkinci bağımsız denetim (19 bulgu: kota atlatma, biten ödevin geri gelmesi, Türkçe mikro adımlar vb.) — hepsi düzeltildi ve testlendi.
+- Altı gerçek çalışma sayfasının altısı da kartlara bölündü (tipik 23–49 sn; Vertex yavaşken bir sayfa 148 sn). Üç sayfada, ipucu cevabı ele veren birkaç soru otomatik olarak çıkarıldı ve veliye bildirildi; hiçbir ipucu cevabı içermedi.
+- **815 otomatik test** (Vitest + Testing Library): veri sözleşmesi, sızıntı kuralları (4 AI uç noktasının hepsi), cevap kontrolü, kart akışları, plan/kota, oturum ve devam, gizlilik, Türkçe dil kuralları, erişilebilirlik ve taşma/yerleşim regresyonları.
+- Birden çok tur bağımsız yapay zekâ denetimi (salt okunur denetçi ajanlar) yapıldı: ürün kuralları, kota atlatma, uçtan uca akış, tasarım taşmaları. Bulunan her gerçek hata düzeltildi ve teste bağlandı.
 
 ## Proje yapısı
 
 ```
-src/app/            sayfalar: / · /fiyatlar · /veli · /ozet · /cocuk · /cocuk/{matematik,turkce,bitti} · /api/{parse,defter,ipucu,icgoru}
-src/lib/            schema (sözleşme) · metin (Türkçe normalleştirme, sızıntı) · ai · check · session · plan
-src/components/     ui (tasarım kiti) · child · reading · parent
+src/app/            sayfalar: / · /tanitim · /fiyatlar · /giris · /veli · /ozet · /cocuk
+                    /cocuk/{matematik,turkce,fen,sosyal,bitti}
+                    /api/{parse,ipucu,defter,icgoru,ses,veli-giris}
+src/proxy.ts        veli ekranları için demo kilidi
+src/lib/            schema (sözleşme) · metin (Türkçe normalleştirme, sızıntı) · ai · check · session · plan · ses
+src/components/     ui (tasarım kiti) · child · reading · parent · ayarlar · giris
 fixtures/           demo ödevleri (özgün içerik)
-docs/               PLAN · veri-sozlesmesi · arastirma · design
+tests/              birim ve bileşen testleri
+docs/               PLAN · veri-sozlesmesi · arastirma · design · ekran · sunum
 ```
+
+## Teknoloji
+
+Next.js 16 (App Router, TypeScript) · React 19 · Tailwind CSS 4 · `motion` · zod 4 · `@google/genai` (Vertex AI, ADC) · Vitest + Testing Library · Tasarım: Figma (tasarım sözleşmesi `docs/design/`).
 
 ## Ekip
 
-**TensorMinds** — Abdulsamet Arslan (Mekatronik Müh., UI/UX tasarım) · Muhammed Ali Akverdi (Mekatronik Müh., geliştirme) · Eren Kıraç (Matematik Müh., ürün yönetimi ve sunum). Geliştirme, bir lider yapay zekâ ajanının koordinasyonunda birden çok kodlama ajanıyla yürütüldü; her iş birim testleri, gerçek API ölçümü ve tarayıcı kontrolüyle kabul edildi.
+**TensorMinds**
+- **Muhammed Ali Akverdi**: yapay zekâ ve geliştirme (Mekatronik Mühendisliği, 1. sınıf)
+- **Abdulsamet Arslan**: UI/UX tasarım (Mekatronik Mühendisliği, hazırlık)
+- **Eren Kıraç**: ürün yönetimi ve sunum (Matematik Mühendisliği, 4. sınıf)
+
+Geliştirme, bir lider yapay zekâ ajanının koordinasyonunda birden çok kodlama ajanıyla yürütüldü; her iş birim testleri, gerçek API ölçümü ve tarayıcı kontrolüyle kabul edildi.
 
 ## Lisans
 

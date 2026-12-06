@@ -56,8 +56,8 @@ Canlı akış:
 - Yedek: kayıtlı video + internetsiz demo modu.
 
 ## 6. İş Modeli (30 sn) ✅
-- **Freemium B2C, ödeyen veli:** Ücretsiz (günde 1 ödev) · **Aile 149 TL/ay** · **Aile yıllık 1.290 TL** (günde 15 ödev).
-- Karşılaştırma: Morpa Kampüs 12 ay 7.200 TL ✅ → AdımAdım yıllık 1.290 TL.
+- **Freemium B2C, ödeyen veli:** Ücretsiz (günde 1 ödev) · **Aile 299 TL/ay** · **Aile yıllık 2.590 TL** (günde 15 ödev).
+- Karşılaştırma: Morpa Kampüs 12 ay 7.200 TL ✅ → AdımAdım yıllık 2.590 TL (≈ 2,8 kat daha uygun).
 - Maliyet: hızlı ve düşük maliyetli model; fotoğraf saklanmadığı için depolama maliyeti yok, veri cihazda.
 - Büyüme: 0–3 ay pilot (30 aile) → 3–6 ay DEHB veli toplulukları, rehber öğretmenler, okul aile birlikleri → 6–12 ay ücretli aile tabanı.
 
