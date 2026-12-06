@@ -106,6 +106,7 @@ Yedek model: ana model hata verirse `GEMINI_MODEL_FALLBACK` (varsayılan `gemini
 - **Yapılandırılmış çıktı:** her model çağrısı `responseJsonSchema` ile istenir ve sunucuda **zod** ile doğrulanır; geçersizse en fazla 1 tekrar (istek başına en fazla 2 model çağrısı).
 - **İstem tasarımı:** derse göre ayrı yönergeler (matematik, Türkçe, fen, sosyal), Sokratik ipucu merdiveni (1–2. ipucu yön gösterir, 3. ipucu son adımı işaret eder), yanılgı türü sınıflandırması (`src/lib/ai/istem.ts`).
 - **Çok kipli girdi:** ödev sayfası ve defter fotoğrafları doğrudan modele verilir; el yazısı ve tablolar okunur.
+- **Fotoğraf sınıflandırması:** model önce fotoğrafın gerçekten bir ödev ya da çalışma kâğıdı olup olmadığını ayrı bir alanda (`odev_mi`) bildirir; "hayır" ise kod ödev oluşturmaz, veliye "Bu fotoğrafta ödev sorusu göremedik" denir ve günlük hak düşmez.
 - **Cevap Kalkanı:** ipuçları, yönergeler ve canlı yanıtlar doğru cevabı veya ara değerleri (rakamla ya da Türkçe yazıyla) içeremez: `src/lib/metin.ts` (`cevabiIceriyorMu`). Sızan ipucu ayıklanır; içerik uydurulmaz.
 - İçgörü metinlerinde teşhis/tedavi dili kodla yasaktır (`src/lib/ai/guvenlik.ts`).
 - Fotoğraflar sunucuda saklanmaz ve loglanmaz; çalışma verisi yalnız cihazda (localStorage).
@@ -156,7 +157,7 @@ Komutlar: `npx vitest run` · `npm run typecheck` · `npm run lint` · `npm run 
 ## Ölçümler ve testler
 
 - Altı gerçek çalışma sayfasının altısı da kartlara bölündü (tipik 23–49 sn; Vertex yavaşken bir sayfa 148 sn). Üç sayfada, ipucu cevabı ele veren birkaç soru otomatik olarak çıkarıldı ve veliye bildirildi; hiçbir ipucu cevabı içermedi.
-- **815 otomatik test** (Vitest + Testing Library): veri sözleşmesi, sızıntı kuralları (4 AI uç noktasının hepsi), cevap kontrolü, kart akışları, plan/kota, oturum ve devam, gizlilik, Türkçe dil kuralları, erişilebilirlik ve taşma/yerleşim regresyonları.
+- **837 otomatik test** (Vitest + Testing Library): veri sözleşmesi, sızıntı kuralları (4 AI uç noktasının hepsi), cevap kontrolü, kart akışları, plan/kota, oturum ve devam, gizlilik, Türkçe dil kuralları, erişilebilirlik ve taşma/yerleşim regresyonları.
 - Birden çok tur bağımsız yapay zekâ denetimi (salt okunur denetçi ajanlar) yapıldı: ürün kuralları, kota atlatma, uçtan uca akış, tasarım taşmaları. Bulunan her gerçek hata düzeltildi ve teste bağlandı.
 
 ## Proje yapısı
