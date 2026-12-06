@@ -83,6 +83,34 @@ export function vertexSemasi(
   return vertexSemasiTemizle(sema) as Record<string, unknown>;
 }
 
+const ODEV_MI_SEMA_ALANI = {
+  type: "boolean",
+  description:
+    "Fotoğraf basılı ya da elle yazılmış bir ödev, çalışma kâğıdı, test veya ders kitabı sayfası mı?",
+} as const;
+
+export function modelCevapSemasiOlustur(): Record<string, unknown> {
+  const temel = vertexSemasi(odevJsonSemasi());
+  const mevcutOzellikler = duzNesneMi(temel.properties) ? temel.properties : {};
+  const properties: Record<string, unknown> = {
+    odev_mi: { ...ODEV_MI_SEMA_ALANI },
+    ...mevcutOzellikler,
+  };
+
+  const mevcutZorunlular = Array.isArray(temel.required)
+    ? temel.required.filter((alan): alan is string => typeof alan === "string")
+    : [];
+  const required = mevcutZorunlular.includes("odev_mi")
+    ? mevcutZorunlular
+    : ["odev_mi", ...mevcutZorunlular];
+
+  return {
+    ...temel,
+    properties,
+    required,
+  };
+}
+
 function hataYaniti(kod: ParseHataKodu, ozelMesaj?: string): ParseYaniti {
   return parseYanitiSemasi.parse({
     durum: "hata",
@@ -581,13 +609,19 @@ function okunamadiIsaretiMi(veri: Record<string, unknown>): boolean {
   if (veri.okunamadi === true) return true;
   if (veri.hata === "okunamadi" || veri.kod === "okunamadi") return true;
 
-  if (
-    Array.isArray(veri.sorular) &&
-    veri.sorular.length === 0 &&
-    typeof veri.baslik === "string" &&
-    /okunamad[ıi]|bulan[ıi]k|net\s*de[ğg]il/i.test(veri.baslik)
-  ) {
-    return true;
+  if (typeof veri.baslik === "string") {
+    const temizBaslik = veri.baslik.trim();
+    if (/^okunamad[ıiİI]$/i.test(temizBaslik)) {
+      return true;
+    }
+
+    if (
+      Array.isArray(veri.sorular) &&
+      veri.sorular.length === 0 &&
+      /okunamad[ıi]|bulan[ıi]k|net\s*de[ğg]il/i.test(temizBaslik)
+    ) {
+      return true;
+    }
   }
 
   return false;
@@ -688,7 +722,7 @@ export async function parseOdev(
   bagimliliklar: ParseOdevBagimliliklari
 ): Promise<ParseYaniti> {
   const ders: DersTercihi = girdi.ders ?? "otomatik";
-  const cevapSemasi = vertexSemasi(odevJsonSemasi());
+  const cevapSemasi = modelCevapSemasiOlustur();
   const zamanAsimiMs =
     bagimliliklar.zamanAsimiMs ?? VARSAYILAN_ZAMAN_ASIMI_MS;
 
@@ -733,6 +767,14 @@ export async function parseOdev(
         "Çıktı bir JSON nesnesi olmalıdır. Yalnızca şemaya uygun JSON nesnesi döndür.",
       ];
       continue;
+    }
+
+    if (ayristirilmis.odev_mi === false) {
+      return hataYaniti("odev_degil");
+    }
+
+    if ("odev_mi" in ayristirilmis) {
+      delete ayristirilmis.odev_mi;
     }
 
     if (okunamadiIsaretiMi(ayristirilmis)) {
