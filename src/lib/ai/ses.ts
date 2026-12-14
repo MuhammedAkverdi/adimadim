@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import type { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import {
   CagriSiniriAsildiHatasi,
@@ -6,6 +6,7 @@ import {
   VARSAYILAN_MAKS_CAGRI,
   hataDurumKodunuAl,
   hataMetniniAl,
+  vertexIstemciOlustur,
 } from "./gemini";
 
 export const IZINLI_SESLER = [
@@ -369,11 +370,7 @@ export function geminiSesIstemciOlustur(
     }
 
     if (!istemci) {
-      istemci = new GoogleGenAI({
-        vertexai: true,
-        project: proje,
-        location: konum,
-      });
+      istemci = vertexIstemciOlustur(proje, konum);
     }
 
     cagriSayisi += 1;

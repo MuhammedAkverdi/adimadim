@@ -8,6 +8,8 @@ import {
   type SesHataKodu,
 } from "@/lib/ai/ses";
 
+export const maxDuration = 30;
+
 const ONBELLEK_BASLIGI = "private, max-age=86400";
 
 function hataYaniti(kod: SesHataKodu, mesaj?: string): Response {

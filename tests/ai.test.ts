@@ -11,6 +11,8 @@ import {
   VARSAYILAN_MODEL,
   VARSAYILAN_ZAMAN_ASIMI_MS,
   geminiIstemciOlustur,
+  serviceAccountKimligiOku,
+  vertexIstemciOlustur,
   type ModelCagirici,
 } from "@/lib/ai/gemini";
 import {
@@ -905,5 +907,112 @@ describe("geminiIstemciOlustur — Vertex SDK sarmalayıcı", () => {
     ).rejects.toThrow("RESOURCE_EXHAUSTED");
 
     expect(mockGenerateContent).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("serviceAccountKimligiOku & vertexIstemciOlustur", () => {
+  const eskiSaJson = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+
+  beforeEach(() => {
+    mockGoogleGenAIConstructor.mockReset();
+    delete process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+  });
+
+  afterEach(() => {
+    if (eskiSaJson === undefined) {
+      delete process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+    } else {
+      process.env.GOOGLE_SERVICE_ACCOUNT_JSON = eskiSaJson;
+    }
+    vi.restoreAllMocks();
+  });
+
+  it("GOOGLE_SERVICE_ACCOUNT_JSON tanımsız veya boşsa googleAuthOptions eklemez", () => {
+    expect(serviceAccountKimligiOku(undefined)).toBeUndefined();
+    expect(serviceAccountKimligiOku("   ")).toBeUndefined();
+
+    vertexIstemciOlustur("test-proj", "global");
+    expect(mockGoogleGenAIConstructor).toHaveBeenCalledWith({
+      vertexai: true,
+      project: "test-proj",
+      location: "global",
+    });
+  });
+
+  it("ham JSON kimliğini okur, kaçışlı yeni satırları düzeltir ve project_id yedeğini kullanır", () => {
+    const hamJson = JSON.stringify({
+      type: "service_account",
+      project_id: "sa-proj-123",
+      client_email: "bot@sa-proj-123.iam.gserviceaccount.com",
+      private_key: "-----BEGIN PRIVATE KEY-----\\nABC\\n-----END PRIVATE KEY-----\\n",
+    });
+    process.env.GOOGLE_SERVICE_ACCOUNT_JSON = hamJson;
+
+    vertexIstemciOlustur(undefined, "global");
+
+    expect(mockGoogleGenAIConstructor).toHaveBeenCalledWith({
+      vertexai: true,
+      project: "sa-proj-123",
+      location: "global",
+      googleAuthOptions: {
+        credentials: expect.objectContaining({
+          client_email: "bot@sa-proj-123.iam.gserviceaccount.com",
+          private_key:
+            "-----BEGIN PRIVATE KEY-----\nABC\n-----END PRIVATE KEY-----\n",
+          project_id: "sa-proj-123",
+        }),
+      },
+    });
+  });
+
+  it("base64 kodlu service account JSON kimliğini çözer ve GoogleGenAI'a geçirir", () => {
+    const ornek = {
+      project_id: "b64-proj",
+      client_email: "sa@b64-proj.iam.gserviceaccount.com",
+      private_key: "-----BEGIN PRIVATE KEY-----\nXYZ\n-----END PRIVATE KEY-----\n",
+    };
+    process.env.GOOGLE_SERVICE_ACCOUNT_JSON = Buffer.from(
+      JSON.stringify(ornek),
+      "utf8"
+    ).toString("base64");
+
+    vertexIstemciOlustur("acik-proje", "us-central1");
+
+    expect(mockGoogleGenAIConstructor).toHaveBeenCalledWith({
+      vertexai: true,
+      project: "acik-proje",
+      location: "us-central1",
+      googleAuthOptions: {
+        credentials: expect.objectContaining({
+          client_email: "sa@b64-proj.iam.gserviceaccount.com",
+          private_key:
+            "-----BEGIN PRIVATE KEY-----\nXYZ\n-----END PRIVATE KEY-----\n",
+        }),
+      },
+    });
+  });
+
+  it("negatif: bozuk JSON veya geçersiz base64 değerinde gizli metni sızdırmadan hata fırlatır", () => {
+    const gizliDeger = "bozuk-gizli-deger-12345";
+    expect(() => serviceAccountKimligiOku(gizliDeger)).toThrow(
+      /GOOGLE_SERVICE_ACCOUNT_JSON/
+    );
+    try {
+      serviceAccountKimligiOku(gizliDeger);
+    } catch (err) {
+      expect((err as Error).message).not.toContain(gizliDeger);
+    }
+  });
+
+  it("negatif: client_email veya private_key eksikse hata fırlatır", () => {
+    expect(() =>
+      serviceAccountKimligiOku(JSON.stringify({ project_id: "p1" }))
+    ).toThrow(/client_email ve private_key/);
+
+    expect(() =>
+      serviceAccountKimligiOku(
+        JSON.stringify({ client_email: "a@b.com", private_key: "  " })
+      )
+    ).toThrow(/client_email ve private_key/);
   });
 });

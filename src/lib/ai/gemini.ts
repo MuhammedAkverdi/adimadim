@@ -1,10 +1,103 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, type GoogleGenAIOptions } from "@google/genai";
 
 export const VARSAYILAN_MODEL = "gemini-3.8-flash";
 export const VARSAYILAN_KONUM = "global";
 export const VARSAYILAN_ZAMAN_ASIMI_MS = 75_000;
 export const VARSAYILAN_SICAKLIK = 0.2;
 export const VARSAYILAN_MAKS_CAGRI = 2;
+
+export interface ServiceAccountKimligi {
+  client_email: string;
+  private_key: string;
+  project_id?: string;
+  [anahtar: string]: unknown;
+}
+
+export function serviceAccountKimligiOku(
+  hamDeger: string | undefined = process.env.GOOGLE_SERVICE_ACCOUNT_JSON
+): ServiceAccountKimligi | undefined {
+  if (typeof hamDeger !== "string") return undefined;
+  const temiz = hamDeger.trim();
+  if (temiz.length === 0) return undefined;
+
+  let jsonMetni = temiz;
+  if (!temiz.startsWith("{")) {
+    try {
+      jsonMetni = Buffer.from(temiz, "base64").toString("utf8").trim();
+    } catch {
+      throw new Error(
+        "GOOGLE_SERVICE_ACCOUNT_JSON geçerli bir JSON veya base64 JSON değil."
+      );
+    }
+    if (!jsonMetni.startsWith("{")) {
+      throw new Error(
+        "GOOGLE_SERVICE_ACCOUNT_JSON geçerli bir JSON veya base64 JSON değil."
+      );
+    }
+  }
+
+  let ayristirilmis: unknown;
+  try {
+    ayristirilmis = JSON.parse(jsonMetni);
+  } catch {
+    throw new Error(
+      "GOOGLE_SERVICE_ACCOUNT_JSON geçerli bir JSON veya base64 JSON değil."
+    );
+  }
+
+  if (
+    !ayristirilmis ||
+    typeof ayristirilmis !== "object" ||
+    Array.isArray(ayristirilmis)
+  ) {
+    throw new Error(
+      "GOOGLE_SERVICE_ACCOUNT_JSON içinde client_email ve private_key alanları zorunludur."
+    );
+  }
+
+  const kayit = ayristirilmis as Record<string, unknown>;
+  if (
+    typeof kayit.client_email !== "string" ||
+    kayit.client_email.trim().length === 0 ||
+    typeof kayit.private_key !== "string" ||
+    kayit.private_key.trim().length === 0
+  ) {
+    throw new Error(
+      "GOOGLE_SERVICE_ACCOUNT_JSON içinde client_email ve private_key alanları zorunludur."
+    );
+  }
+
+  return {
+    ...kayit,
+    client_email: kayit.client_email,
+    private_key: kayit.private_key.replace(/\\n/g, "\n"),
+    ...(typeof kayit.project_id === "string"
+      ? { project_id: kayit.project_id }
+      : {}),
+  };
+}
+
+export function vertexIstemciOlustur(
+  proje?: string,
+  konum: string = VARSAYILAN_KONUM
+): GoogleGenAI {
+  const kimlik = serviceAccountKimligiOku();
+  const projeKimlikten =
+    typeof kimlik?.project_id === "string" &&
+    kimlik.project_id.trim().length > 0
+      ? kimlik.project_id
+      : undefined;
+  const cozulmusProje = proje ?? projeKimlikten;
+
+  const secenekler: GoogleGenAIOptions = {
+    vertexai: true,
+    project: cozulmusProje,
+    location: konum,
+    ...(kimlik ? { googleAuthOptions: { credentials: kimlik } } : {}),
+  };
+
+  return new GoogleGenAI(secenekler);
+}
 
 export class CagriSiniriAsildiHatasi extends Error {
   constructor() {
@@ -171,11 +264,7 @@ export function geminiIstemciOlustur(
     }
 
     if (!istemci) {
-      istemci = new GoogleGenAI({
-        vertexai: true,
-        project: proje,
-        location: konum,
-      });
+      istemci = vertexIstemciOlustur(proje, konum);
     }
 
     const base64Gorsel = Buffer.from(girdi.gorsel).toString("base64");

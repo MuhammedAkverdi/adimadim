@@ -9,6 +9,8 @@ import {
   type IcgoruSonuc,
 } from "@/lib/ai/icgoru";
 
+export const maxDuration = 30;
+
 function jsonYanit(yanit: IcgoruSonuc, durum: number): Response {
   const guvenli = icgoruSonucSemasi.parse(yanit);
   return Response.json(guvenli, { status: durum });

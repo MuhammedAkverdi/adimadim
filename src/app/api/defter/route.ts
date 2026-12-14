@@ -17,6 +17,8 @@ import {
   type DefterYaniti,
 } from "@/lib/ai/defter";
 
+export const maxDuration = 60;
+
 const DEMO_DEFTER_YANITI: DefterYaniti = {
   durum: "hata_bulundu",
   adim_aciklamasi: "Onlar basamağını toplarken eldeyi eklemeyi atlamışsın.",

@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import type { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { cevabiIceriyorMu } from "@/lib/metin";
 import {
@@ -10,6 +10,7 @@ import {
   hataDurumKodunuAl,
   hataMetniniAl,
   modelErisimHatasiMi,
+  vertexIstemciOlustur,
   type GeminiAyarlari,
 } from "./gemini";
 import {
@@ -539,11 +540,7 @@ export function geminiMetinIstemciOlustur(
     }
 
     if (!istemci) {
-      istemci = new GoogleGenAI({
-        vertexai: true,
-        project: proje,
-        location: konum,
-      });
+      istemci = vertexIstemciOlustur(proje, konum);
     }
 
     const zamanAsimiMs = girdi.zamanAsimiMs ?? varsayilanSure;

@@ -11,6 +11,8 @@ import {
   type CanliIpucuSonucu,
 } from "@/lib/ai/ipucu";
 
+export const maxDuration = 30;
+
 function jsonYanit(sonuc: CanliIpucuSonucu): Response {
   return Response.json(sonuc, { status: ipucuYanitiHttpDurumu(sonuc) });
 }

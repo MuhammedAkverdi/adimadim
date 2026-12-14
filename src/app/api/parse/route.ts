@@ -12,6 +12,8 @@ import {
 import matematikFixture from "../../../../fixtures/matematik-bolme.json";
 import turkceFixture from "../../../../fixtures/turkce-okuma.json";
 
+export const maxDuration = 120;
+
 function jsonYanit(yanit: ParseYaniti, durum: number): Response {
   const guvenli = parseYanitiSemasi.parse(yanit);
   return Response.json(guvenli, { status: durum });
