@@ -66,14 +66,14 @@ flowchart TB
 ```
 
 - **İstemci:** React 19 bileşenleri (`src/components/{child,reading,parent,ui}`). Kart akışı, cevap kontrolü (`src/lib/check`), mola/sayaç ve ilerleme tamamen tarayıcıda çalışır; sayfa yenilenince kaldığı yerden devam eder.
-- **Sunucu:** her yapay zekâ işi kendi API rotasında (`src/app/api/*`). Model çağrısı tek bir arayüzün (`ModelCagirici`, `src/lib/ai/gemini.ts`) arkasındadır: zaman aşımı, istek başına en fazla 2 çağrı ve yedek model buradan yönetilir.
+- **Sunucu:** her yapay zekâ işi kendi API rotasında (`src/app/api/*`). Model çağrıları enjekte edilebilir istemci fonksiyonlarının (ör. `ModelCagirici`) arkasındadır; zaman aşımı ve istek başına en fazla 2 çağrı sınırı bu istemcilerde uygulanır. Vertex AI istemcisi tek yerde kurulur (`vertexIstemciOlustur`, `src/lib/ai/gemini.ts`).
 - **Doğrulama katmanı:** veri sözleşmesi `src/lib/schema.ts` (zod), Türkçe normalleştirme ve sızıntı denetimi `src/lib/metin.ts`, teşhis dili filtresi `src/lib/ai/guvenlik.ts`. Model kararına bırakılmaz, testlerle korunur.
-- **Veri:** fotoğraf sunucuda saklanmaz ve loglanmaz; çocuk verisi yalnız cihazda (localStorage). Veritabanı yok.
-- **Çevrimdışı yedek:** `DEMO_MODE=true` ya da `?demo=1` → `fixtures/` altındaki elle doğrulanmış 4 örnek ödev (matematik, Türkçe, fen, sosyal), model çağrısı yok.
+- **Veri:** fotoğraf sunucuda saklanmaz ve loglanmaz; kalıcı çocuk verisi yalnız cihazda (localStorage). Yapay zekâ özellikleri gerekli girdiyi (fotoğraf, cevap, metin) işlenmek üzere sunucu üzerinden Vertex AI'ye gönderir. Veritabanı yok.
+- **Demo:** `DEMO_MODE=true` → API rotaları model çağırmaz, kayıtlı yanıtlar döner. Çocuk ekranlarında `?demo=1`, `fixtures/` altındaki elle doğrulanmış 4 örnek ödevden (matematik, Türkçe, fen, sosyal) ilgili dersinkini açar.
 
 ## Canlı yapay zekâ — çocukla birlikte düşünür
 
-Gemini yalnız sayfayı bölmekle kalmaz; çocuk çalışırken de devrededir. Hepsi aynı **Cevap Kalkanı**ndan geçer: model çıktısı zod ile doğrulanır, cevap veya ara değer içeren her yanıt **kodla reddedilir**, en fazla 2 model çağrısı yapılır.
+Gemini yalnız sayfayı bölmekle kalmaz; çocuk çalışırken de devrededir. Çocuğa ve veliye metin üreten özellikler **Cevap Kalkanı** yaklaşımıyla korunur: model çıktısı zod ile doğrulanır, çocuğa giden ve cevap veya ara değer içeren yanıt **kodla reddedilir**, en fazla 2 model çağrısı yapılır.
 
 | Özellik | Ne yapar | Uç nokta | Ölçülen süre |
 |---|---|---|---|
@@ -90,7 +90,7 @@ Ayrıca: **Ödev sayfana bak** (soru "yukarıdaki tablo" gibi sayfaya atıf yap�
 
 ## Model Usage
 
-Uygulamadaki tüm yapay zekâ işleri **Google Gemini** modelleriyle, **Vertex AI** üzerinden yapılır (`@google/genai`, ADC kimlik doğrulaması, konum `global`). Her çağrı sunucu tarafındaki bir API rotasından geçer; tarayıcıya anahtar gitmez.
+Uygulamadaki tüm yapay zekâ işleri **Google Gemini** modelleriyle, **Vertex AI** üzerinden yapılır (`@google/genai`; kimlik doğrulama ADC ya da isteğe bağlı servis hesabı JSON'u; varsayılan konum `global`). Her çağrı sunucu tarafındaki bir API rotasından geçer; tarayıcıya anahtar gitmez.
 
 | # | Özellik | Model | Girdi → Çıktı | Kod |
 |---|---|---|---|---|
@@ -100,18 +100,18 @@ Uygulamadaki tüm yapay zekâ işleri **Google Gemini** modelleriyle, **Vertex A
 | 4 | **Veli içgörüsü** | `gemini-3.8-flash` | Son oturumların sayısal özeti + ödev başlığı → güçlü yan, zorlanılan konu, konuya özel 5 dk ekransız oyun | `src/lib/ai/icgoru.ts`, `src/app/api/icgoru` |
 | 5 | **Doğal Türkçe ses** | `gemini-3.8-flash-tts` | Okunacak metin (en çok 1.200 karakter) → WAV (kadın: Aoede, erkek: Puck) | `src/lib/ai/ses.ts`, `src/app/api/ses` |
 
-Yedek model: ana model hata verirse `GEMINI_MODEL_FALLBACK` (varsayılan `gemini-3-flash-preview`) ile aynı istek bir kez daha denenir; istek başına toplam çağrı sınırı (2) değişmez.
+Yedek model: `GEMINI_MODEL_FALLBACK` tanımlıysa ve ana modele erişilemezse (403/404, `NOT_FOUND`, `PERMISSION_DENIED`) aynı istek yedek modelle denenir; istek başına toplam çağrı sınırı (2) değişmez. Seslendirmede yedek model yoktur.
 
 **Kullanılan teknikler:**
-- **Yapılandırılmış çıktı:** her model çağrısı `responseJsonSchema` ile istenir ve sunucuda **zod** ile doğrulanır; geçersizse en fazla 1 tekrar (istek başına en fazla 2 model çağrısı).
+- **Yapılandırılmış çıktı:** ses dışındaki her model çağrısı `responseJsonSchema` ile istenir ve sunucuda **zod** ile doğrulanır; geçersizse en fazla 1 tekrar (istek başına en fazla 2 model çağrısı).
 - **İstem tasarımı:** derse göre ayrı yönergeler (matematik, Türkçe, fen, sosyal), Sokratik ipucu merdiveni (1–2. ipucu yön gösterir, 3. ipucu son adımı işaret eder), yanılgı türü sınıflandırması (`src/lib/ai/istem.ts`).
 - **Çok kipli girdi:** ödev sayfası ve defter fotoğrafları doğrudan modele verilir; el yazısı ve tablolar okunur.
 - **Fotoğraf sınıflandırması:** model önce fotoğrafın gerçekten bir ödev ya da çalışma kâğıdı olup olmadığını ayrı bir alanda (`odev_mi`) bildirir; "hayır" ise kod ödev oluşturmaz, veliye "Bu fotoğrafta ödev sorusu göremedik" denir ve günlük hak düşmez.
 - **Cevap Kalkanı:** ipuçları, yönergeler ve canlı yanıtlar doğru cevabı veya ara değerleri (rakamla ya da Türkçe yazıyla) içeremez: `src/lib/metin.ts` (`cevabiIceriyorMu`). Sızan ipucu ayıklanır; içerik uydurulmaz.
 - İçgörü metinlerinde teşhis/tedavi dili kodla yasaktır (`src/lib/ai/guvenlik.ts`).
-- Fotoğraflar sunucuda saklanmaz ve loglanmaz; çalışma verisi yalnız cihazda (localStorage).
+- Fotoğraflar sunucuda saklanmaz ve loglanmaz; çalışma verisi yalnız cihazda (localStorage) tutulur. İşlenmek üzere gönderilen girdiler Vertex AI'ye iletilir.
 
-**Neden Gemini?** Brief Meta'nın Muse Glimmer modelini tercih ediyor ve kullanım durumu gerektirdiğinde başka modellere izin veriyor. Bizim çekirdek akışımız üç şeye birden dayanıyor: Türkçe el yazısı ve tablo içeren ödev fotoğraflarını okumak, sonucu katı bir JSON şemasıyla döndürmek ve çocuğa doğal Türkçe sesle okumak. Hackathon süresinde bu üçünü tek bir sağlayıcıda, gerçek ödev fotoğraflarıyla ölçerek doğrulayabildiğimiz model Gemini oldu. Model çağrısı tek bir arayüzün arkasında olduğu ve doğrulama katmanı modelden bağımsız olduğu için başka bir modele (ör. Muse Glimmer ya da Llama) geçmek yalnız `src/lib/ai/gemini.ts` istemcisini değiştirmeyi gerektirir.
+**Neden Gemini?** Brief Meta'nın Muse Glimmer modelini tercih ediyor ve kullanım durumu gerektirdiğinde başka modellere izin veriyor. Bizim çekirdek akışımız üç şeye birden dayanıyor: Türkçe el yazısı ve tablo içeren ödev fotoğraflarını okumak, sonucu katı bir JSON şemasıyla döndürmek ve çocuğa doğal Türkçe sesle okumak. Hackathon süresinde bu üçünü tek bir sağlayıcıda, gerçek ödev fotoğraflarıyla ölçerek doğrulayabildiğimiz model Gemini oldu. Model çağrısı tek bir arayüzün arkasında olduğu ve doğrulama katmanı modelden bağımsız olduğu için başka bir modele (ör. Muse Glimmer ya da Llama) geçmek doğrulama katmanını değil, `src/lib/ai/` altındaki model istemcilerini (`gemini.ts`, `ipucu.ts`, `defter.ts`, `icgoru.ts`, `ses.ts`) değiştirmeyi gerektirir.
 
 **Ölçülen süreler (gerçek Vertex):** sayfa → kartlar 20–50 sn · canlı ipucu ~5 sn · defter kontrolü ~8 sn · içgörü ~8–13 sn · ses ~3 sn.
 
@@ -131,7 +131,7 @@ Veliye abonelik: **Ücretsiz** (günde 1 ödev) · **Aile** 299 TL/ay (günde 15
 
 ## Çalıştırma
 
-Gereksinimler: Node.js 20 veya üstü (v24 ile denendi), npm. Gerçek mod için Vertex AI etkin bir Google Cloud projesi ve `gcloud` CLI.
+Gereksinimler: Node.js 20.9 veya üstü (v24 ile denendi), npm. Gerçek mod için Vertex AI etkin bir Google Cloud projesi ve `gcloud` CLI.
 
 ```bash
 npm install
@@ -142,15 +142,19 @@ npm run dev                     # http://localhost:3000
 
 | Değişken | Varsayılan | Açıklama |
 |---|---|---|
-| `GOOGLE_CLOUD_PROJECT` | — | Vertex AI'nin açık olduğu proje |
+| `GOOGLE_CLOUD_PROJECT` | — | Vertex AI'nin açık olduğu proje; boşsa servis hesabı JSON'undaki `project_id` kullanılır |
 | `GOOGLE_CLOUD_LOCATION` | `global` | Vertex konumu |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | — | İsteğe bağlı servis hesabı JSON'u (ham ya da base64; `client_email` ve `private_key` zorunlu). Boşsa ADC kullanılır |
 | `GEMINI_MODEL` | `gemini-3.8-flash` | Ana model |
-| `GEMINI_MODEL_FALLBACK` | `gemini-3-flash-preview` | Ana model hata verirse yedek |
-| `DEMO_MODE` | `false` | `true`: internetsiz, kayıtlı örnek ödevlerle çalışır |
+| `GEMINI_MODEL_FALLBACK` | — (`.env.example`: `gemini-3-flash-preview`) | Ana modele erişilemezse yedek |
+| `GEMINI_TTS_MODEL` | `gemini-3.8-flash-tts` | Seslendirme modeli |
+| `ADIM_SES` | `Aoede` | İstekte ses belirtilmezse kullanılan ses |
+| `DEMO_MODE` | `false` | `true`: model çağrısı yapılmaz, kayıtlı örnek ödev ve yanıtlarla çalışır |
 | `VELI_KULLANICI` / `VELI_SIFRE` | `admin` / `admin` | Demo veli kilidi; gerçek kimlik doğrulama değildir, çocuğun veli ekranına yanlışlıkla girmesini önler |
 
-- **İnternetsiz deneme:** Google Cloud hesabı olmadan `DEMO_MODE=true` ile ya da çocuk ekranlarında `?demo=1` ile tüm akış çalışır.
+- **İnternetsiz deneme:** Google Cloud hesabı olmadan `.env.local` içinde `DEMO_MODE=true` yapın. Bu modda yüklenen fotoğraf okunmaz (matematik ya da Türkçe örnek ödevi döner) ve doğal ses kapalıdır. `?demo=1` tek başına yalnız örnek ödevi açar; canlı ipucu, defter kontrolü ve ses yine modele istek gönderir.
 - **Üretim:** `npm run build` ardından `npm start`.
+- **Sunucusuz ortam (ör. Vercel):** `gcloud` oturumu yerine `GOOGLE_SERVICE_ACCOUNT_JSON` değişkenini ortam ayarlarına gizli değer olarak girin; anahtarı repoya koymayın. Herkese açık yayında `VELI_KULLANICI` / `VELI_SIFRE` varsayılanlarını değiştirin.
 
 Komutlar: `npx vitest run` · `npm run typecheck` · `npm run lint` · `npm run build`
 
@@ -176,7 +180,7 @@ docs/               PLAN · veri-sozlesmesi · arastirma · design · ekran · s
 
 ## Teknoloji
 
-Next.js 16 (App Router, TypeScript) · React 19 · Tailwind CSS 4 · `motion` · zod 4 · `@google/genai` (Vertex AI, ADC) · Vitest + Testing Library · Tasarım: Figma (tasarım sözleşmesi `docs/design/`).
+Next.js 16 (App Router, TypeScript) · React 19 · Tailwind CSS 4 · `motion` · zod 4 · `@google/genai` (Vertex AI; ADC ya da servis hesabı) · Vitest + Testing Library · Tasarım: Figma (tasarım sözleşmesi `docs/design/`).
 
 ## Ekip
 
